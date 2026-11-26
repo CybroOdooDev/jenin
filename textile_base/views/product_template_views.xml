@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_view_form_textile" model="ir.ui.view">
+        <field name="name">product.template.view.form.textile</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="is_material" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_view_search_textile" model="ir.ui.view">
+        <field name="name">product.template.view.search.textile</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <filter string="Materials" name="filter_is_material" domain="[('is_material', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

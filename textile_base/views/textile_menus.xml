@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_vendor_action" model="ir.actions.act_window">
+        <field name="name">Customer</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_vendors', '=', True)]</field>
+        <field name="context">{'default_is_vendors': True}</field>
+    </record>
+
+    <record id="textile_customer_action" model="ir.actions.act_window">
+        <field name="name">Vendor</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_customer', '=', True)]</field>
+        <field name="context">{'default_is_customer': True}</field>
+    </record>
+
+    <record id="textile_agent_action" model="ir.actions.act_window">
+        <field name="name">Agents</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_agent', '=', True)]</field>
+        <field name="context">{'default_is_agent': True}</field>
+    </record>
+
+    <record id="textile_broker_action" model="ir.actions.act_window">
+        <field name="name">Brokers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_broker', '=', True)]</field>
+        <field name="context">{'default_is_broker': True}</field>
+    </record>
+
+    <record id="textile_job_worker_action" model="ir.actions.act_window">
+        <field name="name">Job Workers</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+
+    <record id="textile_transporter_action" model="ir.actions.act_window">
+        <field name="name">Transporters</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_transporter', '=', True)]</field>
+        <field name="context">{'default_is_transporter': True}</field>
+    </record>
+
+    <record id="textile_product_action" model="ir.actions.act_window">
+        <field name="name">Products</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_material', '=', False)]</field>
+    </record>
+
+    <record id="textile_material_action" model="ir.actions.act_window">
+        <field name="name">Materials</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_material', '=', True)]</field>
+        <field name="context">{'default_is_material': True}</field>
+    </record>
+
+    <menuitem id="textile_menu_root" name="Textile Management" sequence="1"
+              web_icon="base,static/description/icon.png"/>
+
+    <menuitem id="textile_menu_trade_partners" name="Trade Partners"
+              parent="textile_menu_root" sequence="10"/>
+
+    <menuitem id="textile_menu_vendors" name="Vendors"
+              parent="textile_menu_trade_partners" sequence="10"
+              action="textile_vendor_action"/>
+
+    <menuitem id="textile_menu_customers" name="Customers"
+              parent="textile_menu_trade_partners" sequence="20"
+              action="textile_customer_action"/>
+
+    <menuitem id="textile_menu_agents" name="Agents"
+              parent="textile_menu_trade_partners" sequence="30"
+              action="textile_agent_action"/>
+
+    <menuitem id="textile_menu_brokers" name="Brokers"
+              parent="textile_menu_trade_partners" sequence="35"
+              action="textile_broker_action"/>
+
+    <menuitem id="textile_menu_job_workers" name="Job Workers"
+              parent="textile_menu_trade_partners" sequence="40"
+              action="textile_job_worker_action"
+              groups="hr.group_hr_user"/>
+
+    <menuitem id="textile_menu_transporters" name="Transporters"
+              parent="textile_menu_trade_partners" sequence="50"
+              action="textile_transporter_action"/>
+
+    <menuitem id="textile_menu_products" name="Products"
+              parent="textile_menu_root" sequence="20"
+              action="textile_product_action"/>
+
+    <menuitem id="textile_menu_materials" name="Materials"
+              parent="textile_menu_root" sequence="30"
+              action="textile_material_action"/>
+</odoo>
