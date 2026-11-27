@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Material RFQs -->
+    <record id="textile_purchase_action" model="ir.actions.act_window">
+        <field name="name">Material RFQs</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar,activity</field>
+        <field name="view_id" ref="purchase.purchase_order_kpis_tree"/>
+        <field name="search_view_id" ref="purchase.view_purchase_order_filter"/>
+        <field name="domain">[('is_material_po', '=', True)]</field>
+        <field name="context">{'default_is_material_po': True, 'quotation_only': True}</field>
+    </record>
+
+    <!-- Confirmed Material Purchase Orders -->
+    <record id="textile_purchase_orders_action" model="ir.actions.act_window">
+        <field name="name">Material Purchase Orders</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar,activity</field>
+        <field name="view_id" ref="purchase.purchase_order_view_tree"/>
+        <field name="search_view_id" ref="purchase.purchase_order_view_search"/>
+        <field name="domain">[('is_material_po', '=', True), ('state', '=', 'purchase')]</field>
+        <field name="context">{'default_is_material_po': True}</field>
+    </record>
+
+    <!-- Material Receipts into Quality Check Centre -->
+    <record id="textile_material_receipts_action" model="ir.actions.act_window">
+        <field name="name">Material Receipts (QC)</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,kanban,form,calendar</field>
+        <field name="domain">[('is_material_qc_receipt', '=', True)]</field>
+        <field name="context">{'restricted_picking_type_code': 'incoming'}</field>
+    </record>
+
+    <!-- Vendor Returns for Failed QC -->
+    <record id="textile_material_returns_action" model="ir.actions.act_window">
+        <field name="name">QC Vendor Returns</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,kanban,form,calendar</field>
+        <field name="domain">[('return_id.is_material_qc_receipt', '=', True)]</field>
+        <field name="context">{'restricted_picking_type_code': 'outgoing'}</field>
+    </record>
+
+    <menuitem id="textile_menu_purchase" name="Purchase"
+              parent="textile_base.textile_menu_root" sequence="40"/>
+
+    <menuitem id="textile_menu_material_rfq" name="Material RFQs"
+              parent="textile_menu_purchase" sequence="10"
+              action="textile_purchase_action"/>
+
+    <menuitem id="textile_menu_material_po" name="Material Purchase Orders"
+              parent="textile_menu_purchase" sequence="20"
+              action="textile_purchase_orders_action"/>
+
+    <menuitem id="textile_menu_material_receipts" name="Material Receipts (QC)"
+              parent="textile_menu_purchase" sequence="30"
+              action="textile_material_receipts_action"/>
+
+    <menuitem id="textile_menu_material_qc" name="Quality Checks"
+              parent="textile_menu_purchase" sequence="40"
+              action="textile_material_qc_action"/>
+
+    <menuitem id="textile_menu_material_returns" name="Vendor Returns"
+              parent="textile_menu_purchase" sequence="50"
+              action="textile_material_returns_action"/>
+</odoo>

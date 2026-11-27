@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_template_view_form_textile_purchase" model="ir.ui.view">
+        <field name="name">product.template.view.form.textile.purchase</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="textile_base.product_template_view_form_textile"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='is_material']" position="after">
+                <field name="material_type" invisible="not is_material"/>
+                <field name="material_composition" invisible="not is_material" placeholder="e.g. 100% Combed Cotton"/>
+                <field name="material_spec" invisible="not is_material" placeholder="e.g. 40s Ne / 180 GSM / 60 in"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+
