@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Same effect as ticking these options in Inventory > Configuration > Settings -->
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[
+            Command.link(ref('stock.group_stock_multi_locations')),
+            Command.link(ref('stock.group_adv_location')),
+            Command.link(ref('stock.group_production_lot')),
+            Command.link(ref('stock.group_lot_on_delivery_slip')),
+            Command.link(ref('stock.group_tracking_lot')),
+            Command.link(ref('product.group_product_variant')),
+        ]"/>
+    </record>
+
+    <!-- Incoming shipments: Receive, Quality Control, then Store -->
+    <record id="stock.warehouse0" model="stock.warehouse">
+        <field name="reception_steps">three_steps</field>
+    </record>
+</odoo>

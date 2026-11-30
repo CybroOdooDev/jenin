@@ -92,6 +92,11 @@
               parent="textile_menu_trade_partners" sequence="50"
               action="textile_transporter_action"/>
 
+    <menuitem id="textile_menu_sale_orders" name="Sales Orders"
+              parent="textile_menu_root" sequence="15"
+              action="sale.action_orders"
+              groups="sales_team.group_sale_salesman"/>
+
     <menuitem id="textile_menu_products" name="Products"
               parent="textile_menu_root" sequence="20"
               action="textile_product_action"/>

@@ -7,6 +7,12 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='categ_id']" position="after">
                 <field name="is_material" invisible="1"/>
+                <label for="secondary_uom_id" string="Secondary Unit"/>
+                <div class="o_row">
+                    <field name="secondary_uom_id" options="{'no_create': True}"/>
+                    <field name="secondary_factor" invisible="not secondary_uom_id"/>
+                    <span invisible="not secondary_uom_id">per main unit</span>
+                </div>
             </xpath>
         </field>
     </record>
