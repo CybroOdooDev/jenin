@@ -1,0 +1,25 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'Textile Lab',
+    'version': '1.0',
+    'summary': 'Shades, lab dips, dye recipes, approvals and dye batches',
+    'category': 'Manufacturing',
+    'author': 'Shabeer',
+    'depends': ['textile_base'],
+    'data': [
+        'security/textile_security.xml',
+        'security/ir.access.csv',
+        'data/textile_sequences.xml',
+        'views/textile_shade_views.xml',
+        'views/textile_lab_recipe_views.xml',
+        'views/textile_lab_dip_views.xml',
+        'views/textile_dye_batch_views.xml',
+        'views/sale_order_views.xml',
+        'views/stock_lot_views.xml',
+        'views/textile_lab_menus.xml',
+    ],
+    'license': 'LGPL-3',
+    'installable': True,
+    'application': False,
+    'auto_install': False,
+}

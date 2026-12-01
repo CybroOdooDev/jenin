@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_lab_recipe_view_list" model="ir.ui.view">
+        <field name="name">textile.lab.recipe.view.list</field>
+        <field name="model">textile.lab.recipe</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'approved'" decoration-muted="state == 'obsolete'">
+                <field name="name"/>
+                <field name="shade_id"/>
+                <field name="version"/>
+                <field name="fabric_product_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_lab_recipe_view_form" model="ir.ui.view">
+        <field name="name">textile.lab.recipe.view.form</field>
+        <field name="model">textile.lab.recipe</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary"
+                            invisible="state != 'draft'" groups="textile_lab.group_textile_lab_manager"/>
+                    <button name="action_new_version" string="New Version" type="object"
+                            invisible="state == 'draft'"/>
+                    <button name="action_set_draft" string="Set to Draft" type="object"
+                            invisible="state != 'obsolete'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="shade_id" readonly="state != 'draft'"/>
+                            <field name="fabric_product_id" readonly="state != 'draft'"/>
+                            <field name="version"/>
+                        </group>
+                        <group>
+                            <field name="liquor_ratio" readonly="state != 'draft'"/>
+                            <field name="temperature" readonly="state != 'draft'"/>
+                            <field name="duration" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Materials" name="materials">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"/>
+                                    <field name="amount"/>
+                                    <field name="basis"/>
+                                    <field name="stage"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="textile_lab_recipe_view_search" model="ir.ui.view">
+        <field name="name">textile.lab.recipe.view.search</field>
+        <field name="model">textile.lab.recipe</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="shade_id"/>
+                <filter string="Approved" name="approved" domain="[('state', '=', 'approved')]"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter string="Shade" name="group_shade" context="{'group_by': 'shade_id'}"/>
+                <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="textile_lab_recipe_action" model="ir.actions.act_window">
+        <field name="name">Recipes</field>
+        <field name="res_model">textile.lab.recipe</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
