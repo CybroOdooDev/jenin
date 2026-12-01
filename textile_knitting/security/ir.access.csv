@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_knitting_program_user,knitting.program.user,knitting.program,base.group_user,crud,
+access_knitting_program_line_user,knitting.program.line.user,knitting.program.line,base.group_user,crud,

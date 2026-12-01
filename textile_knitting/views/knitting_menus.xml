@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Knitting Section under Textile ERP Root Menu -->
+      <menuitem id="menu_knitting_root" name="Knitting" sequence="25" parent="textile_base.textile_menu_root"/>
+    <menuitem id="menu_knitting_program" name="Programmes"
+              parent="menu_knitting_root" action="action_knitting_program" sequence="10"/>
+    <menuitem id="menu_knitting_orders"
+              name="Knitting Orders"
+              parent="menu_knitting_root"
+              action="action_knitting_orders"
+              sequence="20"/>
+</odoo>

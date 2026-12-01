@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View -->
+    <record id="knitting_program_view_list" model="ir.ui.view">
+        <field name="name">knitting.program.view.list</field>
+        <field name="model">knitting.program</field>
+        <field name="arch" type="xml">
+            <list string="Knitting Programmes" decoration-info="state == 'draft'"
+                  decoration-primary="state == 'confirmed'"
+                  decoration-warning="state == 'in_progress'"
+                  decoration-success="state == 'done'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="product_id"/>
+                <field name="planned_qty"/>
+                <field name="uom_id"/>
+                <field name="machine_id"/>
+                <field name="operator_id"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="knitting_program_view_form" model="ir.ui.view">
+        <field name="name">knitting.program.view.form</field>
+        <field name="model">knitting.program</field>
+        <field name="arch" type="xml">
+           <form string="Knitting Programme">
+                <header>
+                    <button name="action_confirm"
+                            string="Confirm Programme"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <button name="action_create_knitting_order"
+                            string="Create Knitting Order"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="state != 'confirmed' or production_count > 0"/>
+                    <button name="action_cancel"
+                            string="Cancel"
+                            type="object"
+                            invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_reset_draft"
+                            string="Reset to Draft"
+                            type="object"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchase_orders"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-shopping-cart"
+                                invisible="purchase_order_count == 0">
+                            <field name="purchase_order_count" widget="statinfo" string="Purchase Orders"/>
+                        </button>
+                        <button name="action_view_knitting_orders"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-industry"
+                                invisible="production_count == 0">
+                            <field name="production_count" widget="statinfo" string="Knitting Orders"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="product_id" readonly="state != 'draft'"/>
+                            <label for="planned_qty"/>
+                            <div class="o_row">
+                                <field name="planned_qty" readonly="state != 'draft'"/>
+                                <field name="uom_id" readonly="state != 'draft'"/>
+                            </div>
+                            <field name="date" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="machine_id" readonly="state != 'draft'"/>
+                            <field name="operator_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Yarn Requirements" name="yarn_requirements">
+                            <field name="yarn_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="yarn_product_id"/>
+                                    <field name="yarn_count"/>
+                                    <field name="required_qty"/>
+                                    <field name="uom_id"/>
+                                    <field name="preferred_lot_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Knitting instructions, tension, or stitch remarks..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action & Menus -->
+    <record id="action_knitting_program" model="ir.actions.act_window">
+        <field name="name">Knitting Programmes</field>
+        <field name="res_model">knitting.program</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
