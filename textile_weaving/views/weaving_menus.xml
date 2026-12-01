@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Root Menu -->
+    <menuitem
+        id="menu_textile_weaving_root"
+        name="Weaving"
+        parent="textile_base.textile_menu_root"
+        sequence="50"
+    />
+    <menuitem
+        id="menu_weaving_planning"
+        name="Planning"
+        parent="menu_textile_weaving_root"
+        action="action_textile_warp_planning"
+        sequence="10"
+    />
+</odoo>

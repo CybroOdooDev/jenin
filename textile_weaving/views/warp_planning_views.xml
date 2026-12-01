@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Warp Planning Action -->
+    <record id="action_textile_warp_planning" model="ir.actions.act_window">
+        <field name="name">Warp Planning</field>
+        <field name="res_model">textile.warp.planning</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_textile_warp_planning_form" model="ir.ui.view">
+        <field name="name">textile.warp.planning.form</field>
+        <field name="model">textile.warp.planning</field>
+        <field name="arch" type="xml">
+            <form string="Warp Planning">
+                <header>
+                    <button name="action_confirm"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_done"
+                            type="object"
+                            string="Mark as Done"
+                            class="btn-primary"
+                            invisible="state != 'confirmed'"/>
+
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel"
+                            invisible="state in ('done', 'cancelled')"/>
+
+                    <button name="action_reset_to_draft"
+                            type="object"
+                            string="Reset to Draft"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,done"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchase_orders"
+                                type="object"
+                                class="oe_stat_button"
+                                invisible="purchase_count == 0">
+
+                            <field name="purchase_count" widget="statinfo"
+                                   string="Purchase Orders"/>
+                        </button>
+                        <button name="action_view_production"
+                                type="object"
+                                class="oe_stat_button"
+                                invisible="not production_id">
+
+                            <field name="production_count" widget="statinfo"
+                                   string="Manufacturing Order"/>
+
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="planning_date"/>
+                            <field name="fabric_id"/>
+                        </group>
+                        <group>
+                            <field name="planned_length"/>
+                            <field name="total_ends"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Warp Yarn Details">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="yarn_id"/>
+                                    <field name="ends"/>
+                                    <field name="required_length"/>
+                                    <field name="required_quantity"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+
+    <!-- List View -->
+    <record id="view_textile_warp_planning_list" model="ir.ui.view">
+        <field name="name">textile.warp.planning.list</field>
+        <field name="model">textile.warp.planning</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="planning_date"/>
+                <field name="fabric_id"/>
+                <field name="total_ends"/>
+                <field name="planned_length"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

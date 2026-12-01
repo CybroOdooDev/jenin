@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_textile_warp_planning_user,Warp Planning User,textile.warp.planning,base.group_user,crud,
+access_textile_warp_planning_line_user,Warp Planning Line User,textile.warp.planning.line,base.group_user,crud,
