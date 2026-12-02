@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="view_purchase_order_form_weaving" model="ir.ui.view">
+        <field name="name">purchase.order.form.weaving</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_production"
+                        type="object"
+                        class="oe_stat_button"
+                        invisible="not production_id">
+                    <field name="production_count" widget="statinfo"
+                           string="Manufacturing Order"/>
+                </button>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="view_mrp_production_form_warping" model="ir.ui.view">
+        <field name="name">mrp.production.form.warp.planning</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//field[@name='product_id']" position="after">
+                <field name="warp_planning_id"/>
+            </xpath>
+
+            <xpath expr="//notebook//field[@name='workorder_ids']" position="attributes">
+                <attribute name="readonly">warp_planning_id or state in ('done', 'cancel')</attribute>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

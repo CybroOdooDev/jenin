@@ -1,0 +1,23 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'Textile Weaving',
+    'version': '20.0.1.0.0',
+    'summary': 'Manages weaving operations, including warping, sizing, loom production, quality inspection, and grey fabric tracking.',
+    'category': 'Manufacturing',
+    'author': 'Jenin',
+    'depends': ['base', 'mail', 'textile_base', 'stock', 'mrp', 'purchase'],
+    'data': ['security/ir.access.csv',
+
+            'data/weaving_sequence.xml',
+            'data/weaving_operations_data.xml',
+
+             'views/mrp_production_views.xml',
+             'views/purchase_order_views.xml',
+             'views/warp_planning_views.xml',
+             'views/weaving_menus.xml'
+    ],
+    'license': 'LGPL-3',
+    'installable': True,
+    'application': True,
+    'auto_install': False,
+}
