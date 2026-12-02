@@ -43,4 +43,9 @@
               parent="menu_knitting_config"
               action="action_knitting_break_reason"
               sequence="20"/>
+    <menuitem id="menu_knitting_knit_structures"
+              name="Knit Structures"
+              parent="menu_knitting_config"
+              action="action_knitting_knit_structure"
+              sequence="30"/>
 </odoo>

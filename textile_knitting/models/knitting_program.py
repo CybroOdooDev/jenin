@@ -2,6 +2,16 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 
+class KnittingKnitStructure(models.Model):
+    _name = 'knitting.knit.structure'
+    _description = 'Knitting Knit Structure'
+    _order = 'name'
+
+    name = fields.Char(string='Knit Structure', required=True, translate=True)
+    code = fields.Char(string='Code')
+    active = fields.Boolean(default=True)
+
+
 class KnittingProgram(models.Model):
     _name = 'knitting.program'
     _description = 'Knitting Programme'
@@ -38,19 +48,8 @@ class KnittingProgram(models.Model):
         related='product_id.material_spec',
         readonly=True,
     )
-    knit_type = fields.Selection(
-        selection=[
-            ('single_jersey', 'Single Jersey'),
-            ('rib', 'Rib'),
-            ('interlock', 'Interlock'),
-            ('pique', 'Pique'),
-            ('fleece', 'Fleece'),
-            ('auto_stripe', 'Auto-Stripe'),
-            ('honeycomb', 'Honeycomb'),
-            ('flat_knit', 'Flat Knit (Collar/Cuff)'),
-            ('warp_knit', 'Warp Knit'),
-            ('other', 'Other'),
-        ],
+    knit_structure_id = fields.Many2one(
+        'knitting.knit.structure',
         string='Knit Structure',
         tracking=True,
     )
@@ -58,6 +57,7 @@ class KnittingProgram(models.Model):
         selection=[
             ('tubular', 'Tubular'),
             ('open_width', 'Open Width'),
+            ('piece', 'Piece / Trim'),
         ],
         string='Fabric Form',
         default='tubular',
@@ -210,7 +210,7 @@ class KnittingProgram(models.Model):
             'knitting_machine_id': self.machine_id.id,
             'operator_id': self.operator_id.id,
             'rpm': self.rpm,
-            'knit_type': self.knit_type,
+            'knit_structure_id': self.knit_structure_id.id,
             'fabric_form': self.fabric_form,
             'target_gsm': self.target_gsm,
             'target_width': self.target_width,

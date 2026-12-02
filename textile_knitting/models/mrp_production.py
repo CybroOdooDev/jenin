@@ -53,19 +53,8 @@ class MrpProduction(models.Model):
         related='product_id.material_spec',
         readonly=True,
     )
-    knit_type = fields.Selection(
-        selection=[
-            ('single_jersey', 'Single Jersey'),
-            ('rib', 'Rib'),
-            ('interlock', 'Interlock'),
-            ('pique', 'Pique'),
-            ('fleece', 'Fleece'),
-            ('auto_stripe', 'Auto-Stripe'),
-            ('honeycomb', 'Honeycomb'),
-            ('flat_knit', 'Flat Knit (Collar/Cuff)'),
-            ('warp_knit', 'Warp Knit'),
-            ('other', 'Other'),
-        ],
+    knit_structure_id = fields.Many2one(
+        'knitting.knit.structure',
         string='Knit Structure',
         tracking=True,
     )
@@ -73,6 +62,7 @@ class MrpProduction(models.Model):
         selection=[
             ('tubular', 'Tubular'),
             ('open_width', 'Open Width'),
+            ('piece', 'Piece / Trim'),
         ],
         string='Fabric Form',
         default='tubular',

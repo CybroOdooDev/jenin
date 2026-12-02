@@ -35,8 +35,8 @@
             <xpath expr="//field[@name='user_id']" position="after">
                 <field name="production_type" invisible="1"/>
                 <field name="knitting_program_id" invisible="production_type != 'knitting'"/>
-                <field name="knitting_machine_id" invisible="production_type != 'knitting'"/>
-                <field name="operator_id" invisible="production_type != 'knitting'"/>
+                <field name="knitting_machine_id" invisible="production_type != 'knitting'" options="{'no_create': True}"/>
+                <field name="operator_id" invisible="production_type != 'knitting'" options="{'no_create': True}"/>
                 <field name="rpm" invisible="production_type != 'knitting'"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
@@ -45,7 +45,7 @@
                         <group string="Fabric Details">
                             <field name="fabric_composition" readonly="1"/>
                             <field name="fabric_spec" readonly="1"/>
-                            <field name="knit_type"/>
+                            <field name="knit_structure_id" options="{'no_create': True}"/>
                             <field name="fabric_form"/>
                         </group>
                         <group string="Target Parameters">
@@ -77,8 +77,8 @@
                            }">
                         <list editable="bottom">
                             <field name="date"/>
-                            <field name="machine_id"/>
-                            <field name="operator_id"/>
+                            <field name="machine_id" options="{'no_create': True}"/>
+                            <field name="operator_id" options="{'no_create': True}"/>
                             <field name="rpm"/>
                             <field name="produced_qty" sum="Total Produced"/>
                             <field name="waste_qty" sum="Total Waste"/>
@@ -97,9 +97,9 @@
                                'default_operator_id': operator_id,
                            }">
                         <list editable="bottom">
-                            <field name="reason_id"/>
-                            <field name="machine_id"/>
-                            <field name="operator_id"/>
+                            <field name="reason_id" options="{'no_create': True}"/>
+                            <field name="machine_id" options="{'no_create': True}"/>
+                            <field name="operator_id" options="{'no_create': True}"/>
                             <field name="start_time"/>
                             <field name="end_time"/>
                             <field name="duration_minutes" sum="Total Stoppage (Min)"/>

@@ -13,6 +13,7 @@
         "security/ir.access.csv",
         "data/sequence.xml",
         "data/knitting_break_reasons.xml",
+        "data/knitting_knit_structures.xml",
         "views/knititng_program_views.xml",
         "views/mrp_production_views.xml",
         "views/knitting_log_views.xml",
