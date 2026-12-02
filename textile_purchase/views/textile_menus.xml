@@ -24,20 +24,11 @@
 
     <!-- Material Receipts into Quality Check Centre -->
     <record id="textile_material_receipts_action" model="ir.actions.act_window">
-        <field name="name">Material Receipts (QC)</field>
+        <field name="name">Material Receipts</field>
         <field name="res_model">stock.picking</field>
         <field name="view_mode">list,kanban,form,calendar</field>
-        <field name="domain">[('is_material_qc_receipt', '=', True)]</field>
+        <field name="domain">[('purchase_id.is_material_po', '=', True), ('picking_type_code', '=', 'incoming')]</field>
         <field name="context">{'restricted_picking_type_code': 'incoming'}</field>
-    </record>
-
-    <!-- Vendor Returns for Failed QC -->
-    <record id="textile_material_returns_action" model="ir.actions.act_window">
-        <field name="name">QC Vendor Returns</field>
-        <field name="res_model">stock.picking</field>
-        <field name="view_mode">list,kanban,form,calendar</field>
-        <field name="domain">[('return_id.is_material_qc_receipt', '=', True)]</field>
-        <field name="context">{'restricted_picking_type_code': 'outgoing'}</field>
     </record>
 
     <menuitem id="textile_menu_purchase" name="Purchase"
@@ -51,15 +42,7 @@
               parent="textile_menu_purchase" sequence="20"
               action="textile_purchase_orders_action"/>
 
-    <menuitem id="textile_menu_material_receipts" name="Material Receipts (QC)"
+    <menuitem id="textile_menu_material_receipts" name="Material Receipts"
               parent="textile_menu_purchase" sequence="30"
               action="textile_material_receipts_action"/>
-
-    <menuitem id="textile_menu_material_qc" name="Quality Checks"
-              parent="textile_menu_purchase" sequence="40"
-              action="textile_material_qc_action"/>
-
-    <menuitem id="textile_menu_material_returns" name="Vendor Returns"
-              parent="textile_menu_purchase" sequence="50"
-              action="textile_material_returns_action"/>
 </odoo>
