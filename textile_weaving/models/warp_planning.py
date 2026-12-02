@@ -596,13 +596,21 @@ class TextileWarpPlanning(models.Model):
 
         return shortages
 
+    def _get_uom_field_name(self, model_name):
+        model_fields = self.env[model_name]._fields
+        for field_name in ('uom_id', 'product_uom_id', 'product_uom'):
+            if field_name in model_fields:
+                return field_name
+        return None
+
     def _get_uncovered_shortages(self, shortages, active_purchases):
+        po_uom_field = self._get_uom_field_name('purchase.order.line')
         ordered_by_yarn = {}
         for po_line in active_purchases.mapped('order_line'):
             product = po_line.product_id
             if not product or po_line.product_qty <= 0:
                 continue
-            line_uom = po_line.product_uom_id or product.uom_id
+            line_uom = (po_line[po_uom_field] if po_uom_field else False) or product.uom_id
             qty_in_product_uom = line_uom._compute_quantity(
                 po_line.product_qty, product.uom_id
             )
@@ -625,6 +633,8 @@ class TextileWarpPlanning(models.Model):
         self.ensure_one()
 
         company = self.company_id or self.env.company
+        seller_uom_field = self._get_uom_field_name('product.supplierinfo')
+        po_uom_field = self._get_uom_field_name('purchase.order.line')
         # Group yarn shortages by vendor
         vendor_orders = {}
 
@@ -646,7 +656,7 @@ class TextileWarpPlanning(models.Model):
             if vendor not in vendor_orders:
                 vendor_orders[vendor] = []
 
-            po_uom = product.uom_po_id or product.uom_id
+            po_uom = (seller[seller_uom_field] if seller_uom_field else False) or product.uom_id
             po_qty = product.uom_id._compute_quantity(quantity, po_uom)
             vendor_orders[vendor].append({
                 'product': product,
@@ -665,13 +675,15 @@ class TextileWarpPlanning(models.Model):
             for line in lines:
                 product = line['product']
 
-                order_lines.append(fields.Command.create({
+                line_vals = {
                     'product_id': product.id,
                     'name': product.display_name,
                     'product_qty': line['quantity'],
-                    'product_uom_id': line['uom_id'],
                     'price_unit': line['price'],
-                }))
+                }
+                if po_uom_field:
+                    line_vals[po_uom_field] = line['uom_id']
+                order_lines.append(fields.Command.create(line_vals))
 
             po_vals = {
                 'partner_id': vendor.id,
