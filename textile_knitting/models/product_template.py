@@ -27,9 +27,18 @@ class ProductTemplate(models.Model):
     def _onchange_material_type(self):
         if not self.material_type:
             return
-        if self.material_type in ('greige_fabric', 'finished_fabric'):
-            self.is_material = False
-        else:
-            self.is_material = True
+        self.is_material = self.material_type != 'finished_fabric'
         if self.material_type == 'yarn':
             self.tracking = 'lot'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('material_type'):
+                vals['is_material'] = vals['material_type'] != 'finished_fabric'
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if vals.get('material_type'):
+            vals = dict(vals, is_material=vals['material_type'] != 'finished_fabric')
+        return super().write(vals)

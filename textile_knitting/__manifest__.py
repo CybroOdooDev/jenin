@@ -12,11 +12,12 @@
     'data': [
         "security/ir.access.csv",
         "data/sequence.xml",
+        "data/knitting_break_reasons.xml",
         "views/knititng_program_views.xml",
         "views/mrp_production_views.xml",
+        "views/knitting_log_views.xml",
         "views/product_template_views.xml",
-"views/knitting_menus.xml"
-
+        "views/knitting_menus.xml",
     ],
     'license': 'LGPL-3',
     'installable': True,

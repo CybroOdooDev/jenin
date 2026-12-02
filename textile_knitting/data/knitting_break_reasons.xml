@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="break_reason_yarn" model="knitting.break.reason">
+            <field name="name">Yarn Break</field>
+            <field name="code">YARN</field>
+        </record>
+        <record id="break_reason_needle" model="knitting.break.reason">
+            <field name="name">Needle Break</field>
+            <field name="code">NEEDLE</field>
+        </record>
+        <record id="break_reason_sinker_cam" model="knitting.break.reason">
+            <field name="name">Sinker / Cam Fault</field>
+            <field name="code">CAM</field>
+        </record>
+        <record id="break_reason_feeder" model="knitting.break.reason">
+            <field name="name">Feeder Jam</field>
+            <field name="code">FEEDER</field>
+        </record>
+        <record id="break_reason_creeling" model="knitting.break.reason">
+            <field name="name">Cone Change / Creeling</field>
+            <field name="code">CREEL</field>
+        </record>
+        <record id="break_reason_power" model="knitting.break.reason">
+            <field name="name">Power Failure</field>
+            <field name="code">POWER</field>
+        </record>
+        <record id="break_reason_maintenance" model="knitting.break.reason">
+            <field name="name">Cleaning / Maintenance</field>
+            <field name="code">MAINT</field>
+        </record>
+    </data>
+</odoo>

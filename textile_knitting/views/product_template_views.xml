@@ -58,7 +58,7 @@
         <field name="domain">[('material_type', '=', 'greige_fabric')]</field>
         <field name="context">{
             'default_material_type': 'greige_fabric',
-            'default_is_material': False,
+            'default_is_material': True,
             'default_type': 'consu',
             'default_is_storable': True,
         }</field>

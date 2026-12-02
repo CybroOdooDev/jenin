@@ -1,3 +1,6 @@
 id,name,model_id,group_id/id,operation,domain
 access_knitting_program_user,knitting.program.user,knitting.program,base.group_user,crud,
 access_knitting_program_line_user,knitting.program.line.user,knitting.program.line,base.group_user,crud,
+access_knitting_production_log_user,knitting.production.log.user,knitting.production.log,base.group_user,crud,
+access_knitting_machine_break_user,knitting.machine.break.user,knitting.machine.break,base.group_user,crud,
+access_knitting_break_reason_user,knitting.break.reason.user,knitting.break.reason,base.group_user,crud,
