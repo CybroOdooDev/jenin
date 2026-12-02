@@ -19,7 +19,7 @@
                             type="object"
                             string="Confirm"
                             class="btn-primary"
-                            invisible="state != 'draft'"/>
+                            invisible="state not in ('draft', 'waiting_material')"/>
 
                     <button name="action_done"
                             type="object"
@@ -37,7 +37,7 @@
                             string="Reset to Draft"
                             invisible="state != 'cancelled'"/>
                     <field name="state" widget="statusbar"
-                           statusbar_visible="draft,confirmed,done"/>
+                           statusbar_visible="draft,waiting_material,confirmed,done"/>
                 </header>
 
                 <sheet>
@@ -68,15 +68,19 @@
 
                     <group>
                         <group>
-                            <field name="planning_date"/>
-                            <field name="fabric_id" context="{'default_is_material': True}"/>
-                            <field name="fabric_type_id"/>
+                            <field name="planning_date" readonly="state != 'draft'"/>
+                            <field name="fabric_id" context="{'default_is_material': True}"
+                                   readonly="state != 'draft'"/>
+                            <field name="fabric_type_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   readonly="state != 'draft'"/>
                         </group>
                         <group>
                             <label for="planned_length"/>
                             <div class="o_row">
-                                <field name="planned_length"/>
+                                <field name="planned_length" readonly="state != 'draft'"/>
                                 <field name="planned_length_uom_id"
+                                       readonly="state != 'draft'"
                                        options="{'no_open': True, 'no_create': True}"/>
                             </div>
                             <field name="total_ends"/>
@@ -85,12 +89,13 @@
 
                     <notebook>
                         <page string="Warp Yarn Details" name="warp_yarn_details">
-                            <field name="line_ids">
+                            <field name="line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
                                     <field name="yarn_id" context="{'default_is_material': True}"/>
                                     <field name="ends"/>
                                     <field name="required_length"/>
                                     <field name="required_quantity"/>
+                                    <field name="uom_id" optional="show"/>
                                     <field name="remarks"/>
                                 </list>
                             </field>
@@ -108,6 +113,7 @@
                         </page>
                     </notebook>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
@@ -126,6 +132,7 @@
                 <field name="total_ends"/>
                 <field name="planned_length"/>
                 <field name="planned_length_uom_id" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
                 <field name="state"/>
             </list>
         </field>

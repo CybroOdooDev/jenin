@@ -31,13 +31,27 @@ class PurchaseOrder(models.Model):
 
     def _create_warp_manufacturing_order(self):
         for order in self:
+            planning = order.warp_planning_id
             if (
-                order.warp_planning_id
-                and order.state in ('purchase', 'done')
-                and not order.production_id
+                not planning
+                or order.state not in ('purchase', 'done')
+                or order.production_id
+                or planning.state == 'cancelled'
             ):
-                production = order.warp_planning_id._create_manufacturing_order()
-                order.production_id = production.id
+                continue
+
+            active_pos = planning.purchase_ids.filtered(
+                lambda po: po.state != 'cancel'
+            )
+            if active_pos.filtered(lambda po: po.state not in ('purchase', 'done')):
+                continue
+
+            production = planning._create_manufacturing_order()
+            confirmed_pos = active_pos.filtered(
+                lambda po: po.state in ('purchase', 'done') and not po.production_id
+            )
+            if confirmed_pos:
+                confirmed_pos.write({'production_id': production.id})
 
     def button_confirm(self):
         res = super().button_confirm()

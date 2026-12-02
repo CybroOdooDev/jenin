@@ -11,6 +11,7 @@ WEAVING_OPERATION_XML_IDS = (
 class TextileWarpPlanning(models.Model):
     _name = 'textile.warp.planning'
     _description = 'Warp Planning'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'name'
     _order = 'id desc'
 
@@ -34,6 +35,7 @@ class TextileWarpPlanning(models.Model):
         'product.product',
         string='Fabric',
         required=True,
+        tracking=True,
         domain=[('is_material', '=', True)],
         context={'default_is_material': True},
         help='Fabric material to be produced from this warp plan.',
@@ -42,7 +44,16 @@ class TextileWarpPlanning(models.Model):
     fabric_type_id = fields.Many2one(
         'textile.fabric.type',
         string='Fabric Type',
+        tracking=True,
         help='Fabric type used to assign matching work centers when confirming.',
+    )
+
+    company_id = fields.Many2one(
+        'res.company',
+        string='Company',
+        required=True,
+        default=lambda self: self.env.company,
+        help='Company associated with this warp planning record.',
     )
 
     total_ends = fields.Integer(
@@ -54,6 +65,7 @@ class TextileWarpPlanning(models.Model):
 
     planned_length = fields.Float(
         string='Planned Length',
+        tracking=True,
         help='Planned warp length to be produced, used as the manufacturing order quantity.',
     )
 
@@ -85,15 +97,17 @@ class TextileWarpPlanning(models.Model):
         string='Manufacturing Order',
         readonly=True,
         copy=False,
+        tracking=True,
         help='Manufacturing order created when this warp plan is confirmed.',
     )
 
     state = fields.Selection([
         ('draft', 'Draft'),
+        ('waiting_material', 'Waiting for Materials'),
         ('confirmed', 'Confirmed'),
         ('done', 'Done'),
         ('cancelled', 'Cancelled')
-    ], default='draft', string='Status',
+    ], default='draft', string='Status', tracking=True,
         help='Current status of the warp planning workflow.')
 
     production_count = fields.Integer(
@@ -188,10 +202,26 @@ class TextileWarpPlanning(models.Model):
             }
 
         if not self.fabric_id:
-            raise UserError("Please select a fabric.")
+            raise UserError(_("Please select a fabric."))
+
+        if self.planned_length <= 0:
+            raise UserError(_("Planned length must be greater than zero."))
 
         if not self.line_ids:
-            raise UserError("Please add at least one yarn line.")
+            raise UserError(_("Please add at least one yarn line."))
+
+        for line in self.line_ids:
+            if line.ends <= 0:
+                raise UserError(
+                    _("Ends must be greater than zero for yarn '%s'.")
+                    % line.yarn_id.display_name
+                )
+            if line.required_quantity <= 0:
+                raise UserError(
+                    _("Required quantity must be greater than zero for yarn '%s'.")
+                    % line.yarn_id.display_name
+                )
+
         # Check yarn availability
         shortages = self._get_yarn_shortages()
 
@@ -199,14 +229,20 @@ class TextileWarpPlanning(models.Model):
             active_purchases = self.purchase_ids.filtered(
                 lambda po: po.state != 'cancel'
             )
+            uncovered_shortages = self._get_uncovered_shortages(
+                shortages, active_purchases
+            )
 
-            # Prevent duplicate Purchase Orders
-            if active_purchases:
-                return self._action_open_purchase_orders(active_purchases)
+            if uncovered_shortages:
+                purchase_orders = self._create_shortage_purchase_orders(
+                    uncovered_shortages
+                )
+                active_purchases |= purchase_orders
 
-            # Create Purchase Orders for shortages
-            purchase_orders = self._create_shortage_purchase_orders(shortages)
-            return self._action_open_purchase_orders(purchase_orders)
+            if self.state == 'draft':
+                self.state = 'waiting_material'
+
+            return self._action_open_purchase_orders(active_purchases)
 
         production = self._create_manufacturing_order()
 
@@ -249,6 +285,9 @@ class TextileWarpPlanning(models.Model):
         if not self.fabric_id:
             raise UserError(_("Please select a fabric."))
 
+        if self.planned_length <= 0:
+            raise UserError(_("Planned length must be greater than zero."))
+
         workorder_commands = self._prepare_workorder_commands()
 
         production_create_vals = {
@@ -256,16 +295,24 @@ class TextileWarpPlanning(models.Model):
             'product_qty': self.planned_length,
             'warp_planning_id': self.id,
             'origin': self.name,
+            'company_id': (self.company_id or self.env.company).id,
         }
+        if self.planning_date:
+            production_create_vals['date_start'] = fields.Datetime.to_datetime(
+                self.planning_date
+            )
         if self.planned_length_uom_id:
             try:
                 self.planned_length_uom_id._compute_quantity(
                     1.0, self.fabric_id.uom_id, raise_if_failure=True
                 )
             except UserError:
-                pass
-            else:
-                production_create_vals['uom_id'] = self.planned_length_uom_id.id
+                raise UserError(_(
+                    "Length UoM '%(plan_uom)s' is incompatible with Fabric UoM '%(fabric_uom)s'.",
+                    plan_uom=self.planned_length_uom_id.display_name,
+                    fabric_uom=self.fabric_id.uom_id.display_name,
+                ))
+            production_create_vals['uom_id'] = self.planned_length_uom_id.id
 
         # Create Manufacturing Order
         production = self.env['mrp.production'].create(production_create_vals)
@@ -375,7 +422,7 @@ class TextileWarpPlanning(models.Model):
         if not fabric_type:
             return default_wc
 
-        company = self.env.company
+        company = self.company_id or self.env.company
         if default_wc.fabric_type_id == fabric_type and (
             not default_wc.company_id or default_wc.company_id == company
         ):
@@ -462,15 +509,48 @@ class TextileWarpPlanning(models.Model):
 
     def action_done(self):
         for record in self:
+            if record.production_id and record.production_id.state != 'done':
+                raise UserError(_(
+                    "Cannot mark warp plan '%(plan)s' as done until Manufacturing Order '%(mo)s' is completed.",
+                    plan=record.name,
+                    mo=record.production_id.name,
+                ))
             record.state = 'done'
 
     def action_cancel(self):
         for record in self:
+            if record.state == 'done':
+                raise UserError(_("You cannot cancel a completed warp plan."))
+            if record.production_id:
+                if record.production_id.state == 'done':
+                    raise UserError(_(
+                        "Cannot cancel warp plan '%(plan)s' because Manufacturing Order '%(mo)s' is already done.",
+                        plan=record.name,
+                        mo=record.production_id.name,
+                    ))
+                if record.production_id.state != 'cancel':
+                    record.production_id.with_context(
+                        skip_warp_planning_cancel=True
+                    ).action_cancel()
+            active_pos = record.purchase_ids.filtered(
+                lambda po: po.state not in ('cancel', 'done')
+            )
+            if active_pos:
+                active_pos.button_cancel()
             record.state = 'cancelled'
 
     def action_reset_to_draft(self):
         for record in self:
-            record.state = 'draft'
+            if record.production_id and record.production_id.state != 'cancel':
+                raise UserError(_(
+                    "Cannot reset warp plan '%(plan)s' to draft while Manufacturing Order '%(mo)s' is active.",
+                    plan=record.name,
+                    mo=record.production_id.name,
+                ))
+            vals = {'state': 'draft'}
+            if record.production_id and record.production_id.state == 'cancel':
+                vals['production_id'] = False
+            record.write(vals)
 
     def _compute_production_count(self):
         for record in self:
@@ -516,9 +596,35 @@ class TextileWarpPlanning(models.Model):
 
         return shortages
 
+    def _get_uncovered_shortages(self, shortages, active_purchases):
+        ordered_by_yarn = {}
+        for po_line in active_purchases.mapped('order_line'):
+            product = po_line.product_id
+            if not product or po_line.product_qty <= 0:
+                continue
+            line_uom = po_line.product_uom_id or product.uom_id
+            qty_in_product_uom = line_uom._compute_quantity(
+                po_line.product_qty, product.uom_id
+            )
+            ordered_by_yarn[product] = (
+                ordered_by_yarn.get(product, 0.0) + qty_in_product_uom
+            )
+
+        uncovered = []
+        for shortage in shortages:
+            product = shortage['product']
+            remaining_qty = shortage['quantity'] - ordered_by_yarn.get(product, 0.0)
+            if remaining_qty > 0:
+                uncovered.append({
+                    'product': product,
+                    'quantity': remaining_qty,
+                })
+        return uncovered
+
     def _create_shortage_purchase_orders(self, shortages):
         self.ensure_one()
 
+        company = self.company_id or self.env.company
         # Group yarn shortages by vendor
         vendor_orders = {}
 
@@ -526,11 +632,13 @@ class TextileWarpPlanning(models.Model):
             product = shortage['product']
             quantity = shortage['quantity']
 
-            seller = product.seller_ids[:1]
+            seller = product.seller_ids.filtered(
+                lambda s: not s.company_id or s.company_id == company
+            )[:1]
 
             if not seller:
                 raise UserError(
-                    f"No vendor configured for yarn: {product.display_name}"
+                    _("No vendor configured for yarn: %s") % product.display_name
                 )
 
             vendor = seller.partner_id
@@ -538,9 +646,12 @@ class TextileWarpPlanning(models.Model):
             if vendor not in vendor_orders:
                 vendor_orders[vendor] = []
 
+            po_uom = product.uom_po_id or product.uom_id
+            po_qty = product.uom_id._compute_quantity(quantity, po_uom)
             vendor_orders[vendor].append({
                 'product': product,
-                'quantity': quantity,
+                'quantity': po_qty,
+                'uom_id': po_uom.id,
                 'price': seller.price,
             })
 
@@ -558,14 +669,22 @@ class TextileWarpPlanning(models.Model):
                     'product_id': product.id,
                     'name': product.display_name,
                     'product_qty': line['quantity'],
+                    'product_uom_id': line['uom_id'],
                     'price_unit': line['price'],
                 }))
 
-            purchase_order = self.env['purchase.order'].create({
+            po_vals = {
                 'partner_id': vendor.id,
                 'warp_planning_id': self.id,
+                'company_id': company.id,
                 'order_line': order_lines,
-            })
+            }
+            if self.planning_date:
+                po_vals['date_planned'] = fields.Datetime.to_datetime(
+                    self.planning_date
+                )
+
+            purchase_order = self.env['purchase.order'].create(po_vals)
 
             purchase_orders |= purchase_order
 
@@ -621,14 +740,27 @@ class TextileWarpPlanningLine(models.Model):
     )
 
     required_quantity = fields.Float(
-        string='Required Yarn Quantity (Kg)',
-        help='Required quantity of warp yarn in kilograms.',
+        string='Required Yarn Quantity',
+        help='Required quantity of warp yarn in the yarn unit of measure.',
+    )
+
+    uom_id = fields.Many2one(
+        'uom.uom',
+        string='UoM',
+        related='yarn_id.uom_id',
+        readonly=True,
+        help='Unit of measure of the selected warp yarn.',
     )
 
     remarks = fields.Char(
         string='Remarks',
         help='Additional notes or remarks for this warp yarn line.',
     )
+
+    @api.onchange('yarn_id')
+    def _onchange_yarn_id(self):
+        if self.yarn_id and not self.required_length and self.planning_id.planned_length:
+            self.required_length = self.planning_id.planned_length
 
 
 class TextileWarpPlanningOperation(models.Model):
