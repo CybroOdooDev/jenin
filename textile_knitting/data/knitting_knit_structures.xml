@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="knit_structure_single_jersey" model="knitting.knit.structure">
+            <field name="name">Single Jersey</field>
+            <field name="code">SJ</field>
+        </record>
+        <record id="knit_structure_auto_stripe" model="knitting.knit.structure">
+            <field name="name">Auto-Stripe</field>
+            <field name="code">AS</field>
+        </record>
+        <record id="knit_structure_honeycomb" model="knitting.knit.structure">
+            <field name="name">Honeycomb</field>
+            <field name="code">HC</field>
+        </record>
+        <record id="knit_structure_pique" model="knitting.knit.structure">
+            <field name="name">Pique</field>
+            <field name="code">PQ</field>
+        </record>
+        <record id="knit_structure_mock_rib" model="knitting.knit.structure">
+            <field name="name">Mock Rib</field>
+            <field name="code">MR</field>
+        </record>
+        <record id="knit_structure_fleece_2t" model="knitting.knit.structure">
+            <field name="name">2-Thread Fleece</field>
+            <field name="code">FL2</field>
+        </record>
+        <record id="knit_structure_fleece_3t" model="knitting.knit.structure">
+            <field name="name">3-Thread Fleece</field>
+            <field name="code">FL3</field>
+        </record>
+        <record id="knit_structure_plain_rib" model="knitting.knit.structure">
+            <field name="name">Plain Rib</field>
+            <field name="code">PRIB</field>
+        </record>
+        <record id="knit_structure_double_needle_rib" model="knitting.knit.structure">
+            <field name="name">Double Needle Rib</field>
+            <field name="code">DRIB</field>
+        </record>
+        <record id="knit_structure_plain_interlock" model="knitting.knit.structure">
+            <field name="name">Plain Interlock</field>
+            <field name="code">PINT</field>
+        </record>
+        <record id="knit_structure_double_needle_interlock" model="knitting.knit.structure">
+            <field name="name">Double Needle Interlock</field>
+            <field name="code">DINT</field>
+        </record>
+        <record id="knit_structure_flat_knit" model="knitting.knit.structure">
+            <field name="name">Flat Knit (Collar / Cuff)</field>
+            <field name="code">FLAT</field>
+        </record>
+        <record id="knit_structure_warp_knit" model="knitting.knit.structure">
+            <field name="name">Warp Knit</field>
+            <field name="code">WARP</field>
+        </record>
+    </data>
+</odoo>

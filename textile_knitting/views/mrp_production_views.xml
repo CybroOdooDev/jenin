@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit MRP Production Form View -->
+    <record id="mrp_production_view_form_knitting" model="ir.ui.view">
+        <field name="name">mrp.production.view.form.knitting</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_start']" position="attributes">
+                <attribute name="invisible">state != 'confirmed' or production_type == 'knitting'</attribute>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_start_knitting"
+                        string="Start Knitting"
+                        type="object"
+                        class="oe_highlight"
+                        invisible="production_type != 'knitting' or state not in ('draft', 'confirmed')"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_production_logs"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-list-alt"
+                        invisible="production_type != 'knitting'">
+                    <field name="log_count" widget="statinfo" string="Logs"/>
+                </button>
+                <button name="action_view_machine_breaks"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-exclamation-triangle"
+                        invisible="production_type != 'knitting'">
+                    <field name="break_count" widget="statinfo" string="Breaks"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="production_type" invisible="1"/>
+                <field name="knitting_program_id" invisible="production_type != 'knitting'"/>
+                <field name="knitting_machine_id" invisible="production_type != 'knitting'" options="{'no_create': True}"/>
+                <field name="operator_id" invisible="production_type != 'knitting'" options="{'no_create': True}"/>
+                <field name="rpm" invisible="production_type != 'knitting'"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Fabric Specifications" name="knitting_fabric_specs" invisible="production_type != 'knitting'">
+                    <group>
+                        <group string="Fabric Details">
+                            <field name="fabric_composition" readonly="1"/>
+                            <field name="fabric_spec" readonly="1"/>
+                            <field name="knit_structure_id" options="{'no_create': True}"/>
+                            <field name="fabric_form"/>
+                        </group>
+                        <group string="Target Parameters">
+                            <field name="target_gsm"/>
+                            <field name="target_width"/>
+                            <field name="stitch_length"/>
+                            <field name="machine_gauge"/>
+                            <field name="machine_diameter"/>
+                        </group>
+                    </group>
+                </page>
+                <page string="Production Logs" name="knitting_logs" invisible="production_type != 'knitting'">
+                    <group>
+                        <group>
+                            <field name="total_logged_qty" readonly="1"/>
+                            <field name="total_waste_qty" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="process_loss_pct" readonly="1"/>
+                            <field name="avg_rpm" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="production_log_ids"
+                           context="{
+                               'default_production_id': id,
+                               'default_machine_id': knitting_machine_id,
+                               'default_operator_id': operator_id,
+                               'default_rpm': rpm,
+                           }">
+                        <list editable="bottom">
+                            <field name="date"/>
+                            <field name="machine_id" options="{'no_create': True}"/>
+                            <field name="operator_id" options="{'no_create': True}"/>
+                            <field name="rpm"/>
+                            <field name="produced_qty" sum="Total Produced"/>
+                            <field name="waste_qty" sum="Total Waste"/>
+                            <field name="notes"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Machine Breaks" name="knitting_breaks" invisible="production_type != 'knitting'">
+                    <group>
+                        <field name="total_break_minutes" readonly="1"/>
+                    </group>
+                    <field name="machine_break_ids"
+                           context="{
+                               'default_production_id': id,
+                               'default_machine_id': knitting_machine_id,
+                               'default_operator_id': operator_id,
+                           }">
+                        <list editable="bottom">
+                            <field name="reason_id" options="{'no_create': True}"/>
+                            <field name="machine_id" options="{'no_create': True}"/>
+                            <field name="operator_id" options="{'no_create': True}"/>
+                            <field name="start_time"/>
+                            <field name="end_time"/>
+                            <field name="duration_minutes" sum="Total Stoppage (Min)"/>
+                            <field name="remarks"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Knitting Orders Search View -->
+    <record id="mrp_production_view_search_knitting" model="ir.ui.view">
+        <field name="name">mrp.production.view.search.knitting</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.view_mrp_production_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="knitting_program_id"/>
+                <field name="knitting_machine_id"/>
+                <field name="operator_id"/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter string="Knitting Programme" name="group_knitting_program" context="{'group_by': 'knitting_program_id'}"/>
+                <filter string="Knitting Machine" name="group_knitting_machine" context="{'group_by': 'knitting_machine_id'}"/>
+                <filter string="Operator" name="group_knitting_operator" context="{'group_by': 'operator_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Knitting Orders Window Action -->
+    <record id="action_knitting_orders" model="ir.actions.act_window">
+        <field name="name">Knitting Orders</field>
+        <field name="res_model">mrp.production</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="mrp_production_view_search_knitting"/>
+        <field name="domain">[('production_type', '=', 'knitting')]</field>
+        <field name="context">{'default_production_type': 'knitting'}</field>
+    </record>
+</odoo>
