@@ -71,6 +71,15 @@ class TextileWarpPlanning(models.Model):
         help='Warp yarn lines detailing the yarns, ends, lengths, and quantities required.',
     )
 
+    operation_line_ids = fields.One2many(
+        'textile.warp.planning.operation',
+        'planning_id',
+        string='Operations',
+        copy=True,
+        default=lambda self: self._default_operation_line_ids(),
+        help='Operations to be created on the manufacturing order in sequence order.',
+    )
+
     production_id = fields.Many2one(
         'mrp.production',
         string='Manufacturing Order',
@@ -107,6 +116,36 @@ class TextileWarpPlanning(models.Model):
         help="Number of purchase orders linked to this warp plan.",
     )
 
+    @api.model
+    def _default_operation_line_ids(self):
+        commands = []
+        for xml_id in WEAVING_OPERATION_XML_IDS:
+            operation = self.env.ref(xml_id, raise_if_not_found=False)
+            if not operation:
+                continue
+            commands.append(fields.Command.create({
+                'sequence': operation.sequence,
+                'operation_id': operation.id,
+                'name': operation.name,
+                'workcenter_id': operation.workcenter_id.id if operation.workcenter_id else False,
+                'duration_expected': operation.time_cycle or operation.time_cycle_manual,
+            }))
+        return commands
+
+    @api.onchange('fabric_type_id')
+    def _onchange_fabric_type_id(self):
+        self._sync_operation_workcenters(raise_on_mismatch=False)
+
+    def _sync_operation_workcenters(self, raise_on_mismatch=True):
+        for record in self:
+            for op_line in record.operation_line_ids:
+                if op_line.operation_id:
+                    workcenter = record._get_workcenter_for_operation(
+                        op_line.operation_id, raise_on_mismatch=raise_on_mismatch
+                    )
+                    if workcenter:
+                        op_line.workcenter_id = workcenter
+
     @api.depends('line_ids.ends')
     def _compute_total_ends(self):
         for record in self:
@@ -120,7 +159,19 @@ class TextileWarpPlanning(models.Model):
                     'textile.warp.planning'
                 ) or 'New'
 
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        for record, vals in zip(records, vals_list):
+            if vals.get('fabric_type_id') and 'operation_line_ids' not in vals:
+                record._sync_operation_workcenters(raise_on_mismatch=False)
+        return records
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'fabric_type_id' in vals and 'operation_line_ids' not in vals:
+            self.filtered(lambda r: r.state == 'draft')._sync_operation_workcenters(
+                raise_on_mismatch=False
+            )
+        return res
 
     def action_confirm(self):
         self.ensure_one()
@@ -258,6 +309,39 @@ class TextileWarpPlanning(models.Model):
 
     def _prepare_workorder_commands(self):
         self.ensure_one()
+        if not self.operation_line_ids:
+            return self._prepare_default_workorder_commands()
+
+        workorder_commands = []
+        for op_line in self.operation_line_ids.sorted(key=lambda r: (r.sequence, r.id)):
+            workcenter = op_line.workcenter_id
+            if op_line.operation_id:
+                default_wc = op_line.operation_id.workcenter_id
+                if not workcenter or (
+                    self.fabric_type_id
+                    and default_wc
+                    and workcenter == default_wc
+                    and default_wc.fabric_type_id != self.fabric_type_id
+                ):
+                    workcenter = self._get_workcenter_for_operation(op_line.operation_id)
+            if not workcenter:
+                raise UserError(
+                    _("No work center configured for operation '%s'.")
+                    % op_line.name
+                )
+            vals = {
+                'name': op_line.name,
+                'workcenter_id': workcenter.id,
+                'sequence': op_line.sequence,
+                'duration_expected': op_line.duration_expected,
+            }
+            if op_line.operation_id:
+                vals['operation_id'] = op_line.operation_id.id
+            workorder_commands.append(fields.Command.create(vals))
+        return workorder_commands
+
+    def _prepare_default_workorder_commands(self):
+        self.ensure_one()
         workorder_commands = []
         for xml_id in WEAVING_OPERATION_XML_IDS:
             operation = self.env.ref(xml_id, raise_if_not_found=False)
@@ -276,14 +360,16 @@ class TextileWarpPlanning(models.Model):
             }))
         return workorder_commands
 
-    def _get_workcenter_for_operation(self, operation):
+    def _get_workcenter_for_operation(self, operation, raise_on_mismatch=True):
         self.ensure_one()
         default_wc = operation.workcenter_id
         if not default_wc:
-            raise UserError(
-                _("No work center configured on operation '%s'.")
-                % operation.name
-            )
+            if raise_on_mismatch:
+                raise UserError(
+                    _("No work center configured on operation '%s'.")
+                    % operation.name
+                )
+            return self.env['mrp.workcenter']
 
         fabric_type = self.fabric_type_id
         if not fabric_type:
@@ -329,10 +415,12 @@ class TextileWarpPlanning(models.Model):
                     return general_wcs[0]
 
         if default_wc.fabric_type_id and default_wc.fabric_type_id != fabric_type:
-            raise UserError(
-                _("No work center is configured for operation '%s' and fabric type '%s'.")
-                % (operation.name, fabric_type.display_name)
-            )
+            if raise_on_mismatch:
+                raise UserError(
+                    _("No work center is configured for operation '%s' and fabric type '%s'.")
+                    % (operation.name, fabric_type.display_name)
+                )
+            return self.env['mrp.workcenter']
 
         return default_wc
 
@@ -541,3 +629,67 @@ class TextileWarpPlanningLine(models.Model):
         string='Remarks',
         help='Additional notes or remarks for this warp yarn line.',
     )
+
+
+class TextileWarpPlanningOperation(models.Model):
+    _name = 'textile.warp.planning.operation'
+    _description = 'Warp Planning Operation'
+    _order = 'sequence, id'
+
+    planning_id = fields.Many2one(
+        'textile.warp.planning',
+        string='Warp Planning',
+        required=True,
+        ondelete='cascade',
+        help='Parent warp planning record for this operation.',
+    )
+
+    sequence = fields.Integer(
+        string='Sequence',
+        default=10,
+        help='Execution order of the operation.',
+    )
+
+    operation_id = fields.Many2one(
+        'mrp.routing.workcenter',
+        string='Operation',
+        help='Optional template operation to copy name, duration, and work center from.',
+    )
+
+    name = fields.Char(
+        string='Operation Name',
+        required=True,
+        help='Name of the operation created on the manufacturing order.',
+    )
+
+    workcenter_id = fields.Many2one(
+        'mrp.workcenter',
+        string='Work Center',
+        required=True,
+        help='Work center assigned to execute this operation.',
+    )
+
+    duration_expected = fields.Float(
+        string='Expected Duration',
+        default=60.0,
+        help='Expected operation duration in minutes.',
+    )
+
+    @api.onchange('operation_id')
+    def _onchange_operation_id(self):
+        if not self.operation_id:
+            return
+        self.name = self.operation_id.name
+        if self.operation_id.time_cycle or self.operation_id.time_cycle_manual:
+            self.duration_expected = (
+                self.operation_id.time_cycle or self.operation_id.time_cycle_manual
+            )
+        if self.planning_id:
+            workcenter = self.planning_id._get_workcenter_for_operation(
+                self.operation_id, raise_on_mismatch=False
+            )
+            if workcenter:
+                self.workcenter_id = workcenter
+                return
+        if self.operation_id.workcenter_id:
+            self.workcenter_id = self.operation_id.workcenter_id

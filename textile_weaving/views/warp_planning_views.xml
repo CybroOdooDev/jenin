@@ -84,7 +84,7 @@
                     </group>
 
                     <notebook>
-                        <page string="Warp Yarn Details">
+                        <page string="Warp Yarn Details" name="warp_yarn_details">
                             <field name="line_ids">
                                 <list editable="bottom">
                                     <field name="yarn_id" context="{'default_is_material': True}"/>
@@ -92,6 +92,17 @@
                                     <field name="required_length"/>
                                     <field name="required_quantity"/>
                                     <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Operations" name="operations">
+                            <field name="operation_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="operation_id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="workcenter_id"/>
+                                    <field name="duration_expected"/>
                                 </list>
                             </field>
                         </page>
