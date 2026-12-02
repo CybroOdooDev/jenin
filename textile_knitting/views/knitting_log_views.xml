@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Production Logs -->
+    <record id="knitting_production_log_view_list" model="ir.ui.view">
+        <field name="name">knitting.production.log.view.list</field>
+        <field name="model">knitting.production.log</field>
+        <field name="arch" type="xml">
+            <list string="Knitting Production Logs">
+                <field name="date"/>
+                <field name="production_id"/>
+                <field name="program_id" optional="show"/>
+                <field name="product_id"/>
+                <field name="machine_id"/>
+                <field name="operator_id"/>
+                <field name="rpm"/>
+                <field name="produced_qty" sum="Total Produced"/>
+                <field name="waste_qty" sum="Total Waste"/>
+                <field name="uom_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="knitting_production_log_view_form" model="ir.ui.view">
+        <field name="name">knitting.production.log.view.form</field>
+        <field name="model">knitting.production.log</field>
+        <field name="arch" type="xml">
+            <form string="Knitting Production Log">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="production_id" options="{'no_create': True}"/>
+                            <field name="program_id"/>
+                            <field name="product_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="machine_id" options="{'no_create': True}"/>
+                            <field name="operator_id" options="{'no_create': True}"/>
+                            <field name="rpm"/>
+                            <label for="produced_qty"/>
+                            <div class="o_row">
+                                <field name="produced_qty"/>
+                                <field name="uom_id"/>
+                            </div>
+                            <field name="waste_qty"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Observations, tension adjustments, yarn changes..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="knitting_production_log_view_search" model="ir.ui.view">
+        <field name="name">knitting.production.log.view.search</field>
+        <field name="model">knitting.production.log</field>
+        <field name="arch" type="xml">
+            <search string="Search Production Logs">
+                <field name="production_id"/>
+                <field name="program_id"/>
+                <field name="product_id"/>
+                <field name="machine_id"/>
+                <field name="operator_id"/>
+                <group>
+                    <filter string="Knitting Order" name="group_production" context="{'group_by': 'production_id'}"/>
+                    <filter string="Machine" name="group_machine" context="{'group_by': 'machine_id'}"/>
+                    <filter string="Operator" name="group_operator" context="{'group_by': 'operator_id'}"/>
+                    <filter string="Date" name="group_date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_knitting_production_log" model="ir.actions.act_window">
+        <field name="name">Production Logs</field>
+        <field name="res_model">knitting.production.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Machine Breaks -->
+    <record id="knitting_machine_break_view_list" model="ir.ui.view">
+        <field name="name">knitting.machine.break.view.list</field>
+        <field name="model">knitting.machine.break</field>
+        <field name="arch" type="xml">
+            <list string="Knitting Machine Breaks">
+                <field name="production_id"/>
+                <field name="program_id" optional="show"/>
+                <field name="machine_id"/>
+                <field name="operator_id"/>
+                <field name="reason_id"/>
+                <field name="start_time"/>
+                <field name="end_time"/>
+                <field name="duration_minutes" sum="Total Stoppage (Min)"/>
+                <field name="remarks"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="knitting_machine_break_view_form" model="ir.ui.view">
+        <field name="name">knitting.machine.break.view.form</field>
+        <field name="model">knitting.machine.break</field>
+        <field name="arch" type="xml">
+            <form string="Knitting Machine Break">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="production_id" options="{'no_create': True}"/>
+                            <field name="program_id"/>
+                            <field name="machine_id" options="{'no_create': True}"/>
+                            <field name="operator_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="reason_id" options="{'no_create': True}"/>
+                            <field name="start_time"/>
+                            <field name="end_time"/>
+                            <field name="duration_minutes" readonly="1"/>
+                            <field name="remarks"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="knitting_machine_break_view_search" model="ir.ui.view">
+        <field name="name">knitting.machine.break.view.search</field>
+        <field name="model">knitting.machine.break</field>
+        <field name="arch" type="xml">
+            <search string="Search Machine Breaks">
+                <field name="production_id"/>
+                <field name="machine_id"/>
+                <field name="operator_id"/>
+                <field name="reason_id"/>
+                <filter string="Ongoing Breaks" name="filter_ongoing" domain="[('end_time', '=', False)]"/>
+                <group>
+                    <filter string="Reason" name="group_reason" context="{'group_by': 'reason_id'}"/>
+                    <filter string="Machine" name="group_machine" context="{'group_by': 'machine_id'}"/>
+                    <filter string="Knitting Order" name="group_production" context="{'group_by': 'production_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_knitting_machine_break" model="ir.actions.act_window">
+        <field name="name">Machine Breaks</field>
+        <field name="res_model">knitting.machine.break</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Break Reasons -->
+    <record id="knitting_break_reason_view_list" model="ir.ui.view">
+        <field name="name">knitting.break.reason.view.list</field>
+        <field name="model">knitting.break.reason</field>
+        <field name="arch" type="xml">
+            <list string="Break Reasons" editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_knitting_break_reason" model="ir.actions.act_window">
+        <field name="name">Break Reasons</field>
+        <field name="res_model">knitting.break.reason</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Knitting Section under Textile ERP Root Menu -->
+    <menuitem id="menu_knitting_root" name="Knitting" sequence="25" parent="textile_base.textile_menu_root"/>
+    <menuitem id="menu_knitting_program" name="Programmes"
+              parent="menu_knitting_root" action="action_knitting_program" sequence="10"/>
+    <menuitem id="menu_knitting_orders"
+              name="Knitting Orders"
+              parent="menu_knitting_root"
+              action="action_knitting_orders"
+              sequence="20"/>
+    <menuitem id="menu_knitting_production_logs"
+              name="Production Logs"
+              parent="menu_knitting_root"
+              action="action_knitting_production_log"
+              sequence="30"/>
+    <menuitem id="menu_knitting_machine_breaks"
+              name="Machine Breaks"
+              parent="menu_knitting_root"
+              action="action_knitting_machine_break"
+              sequence="40"/>
+
+    <menuitem id="menu_knitting_products" name="Products" parent="menu_knitting_root" sequence="50"/>
+    <menuitem id="menu_knitting_yarns"
+              name="Yarns"
+              parent="menu_knitting_products"
+              action="action_knitting_yarn_products"
+              sequence="10"/>
+    <menuitem id="menu_knitting_greige_fabrics"
+              name="Greige Fabrics"
+              parent="menu_knitting_products"
+              action="action_knitting_greige_fabrics"
+              sequence="20"/>
+
+    <menuitem id="menu_knitting_config" name="Configuration" parent="menu_knitting_root" sequence="90"/>
+    <menuitem id="menu_knitting_machines"
+              name="Knitting Machines"
+              parent="menu_knitting_config"
+              action="mrp.mrp_workcenter_action"
+              sequence="10"/>
+    <menuitem id="menu_knitting_break_reasons"
+              name="Break Reasons"
+              parent="menu_knitting_config"
+              action="action_knitting_break_reason"
+              sequence="20"/>
+    <menuitem id="menu_knitting_knit_structures"
+              name="Knit Structures"
+              parent="menu_knitting_config"
+              action="action_knitting_knit_structure"
+              sequence="30"/>
+</odoo>
