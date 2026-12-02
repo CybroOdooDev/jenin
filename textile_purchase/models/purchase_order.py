@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-from odoo import _, api, fields, models
+from dateutil.relativedelta import relativedelta
+
+from odoo import _, api, Command, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 
@@ -12,8 +14,7 @@ class PurchaseOrder(models.Model):
         default=lambda self: bool(self.env.context.get('default_is_material_po')),
         copy=True,
         tracking=True,
-        help='If enabled, restricts vendors to suppliers and products to textile materials, '
-             'and routes receipts through the Quality Check Centre.',
+        help='If enabled, restricts vendors to suppliers and products to textile materials.',
     )
     broker_id = fields.Many2one(
         'res.partner',
@@ -36,64 +37,6 @@ class PurchaseOrder(models.Model):
         check_company=True,
         tracking=True,
     )
-    material_qc_ids = fields.One2many(
-        'textile.material.qc',
-        'purchase_id',
-        string='Quality Checks',
-    )
-    material_qc_count = fields.Integer(
-        string='Quality Check Count',
-        compute='_compute_material_qc_count',
-    )
-
-    @api.depends('material_qc_ids')
-    def _compute_material_qc_count(self):
-        for order in self:
-            order.material_qc_count = len(order.material_qc_ids)
-
-    @api.model
-    def _get_material_picking_type(self, company_id):
-        """Return the incoming Quality Check Centre picking type for the company."""
-        Warehouse = self.env['stock.warehouse'].sudo()
-        warehouse = Warehouse.search([('company_id', '=', company_id)], limit=1)
-        if not warehouse:
-            warehouse = Warehouse.search([], limit=1)
-        if warehouse:
-            warehouse._ensure_material_qc_setup()
-            if warehouse.material_qc_in_type_id:
-                return warehouse.material_qc_in_type_id
-        return self._get_picking_type(company_id)
-
-    @api.model
-    def _default_picking_type(self):
-        if self.env.context.get('default_is_material_po'):
-            company_id = self.env.context.get('company_id') or self.env.company.id
-            return self._get_material_picking_type(company_id)
-        return super()._default_picking_type()
-
-    @api.onchange('is_material_po', 'company_id')
-    def _onchange_is_material_po_picking_type(self):
-        for order in self:
-            company_id = order.company_id.id or self.env.company.id
-            if order.is_material_po:
-                qc_type = order._get_material_picking_type(company_id)
-                if qc_type:
-                    order.picking_type_id = qc_type
-            elif order.picking_type_id and order.picking_type_id == order.picking_type_id.warehouse_id.material_qc_in_type_id:
-                order.picking_type_id = order._get_picking_type(company_id)
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            if vals.get('is_material_po'):
-                company_id = vals.get('company_id') or self.env.company.id
-                qc_type = self._get_material_picking_type(company_id)
-                if qc_type and (
-                    not vals.get('picking_type_id')
-                    or vals['picking_type_id'] == qc_type.warehouse_id.in_type_id.id
-                ):
-                    vals['picking_type_id'] = qc_type.id
-        return super().create(vals_list)
 
     def _get_product_catalog_domain(self):
         domain = super()._get_product_catalog_domain()
@@ -120,14 +63,6 @@ class PurchaseOrder(models.Model):
 
     def button_confirm(self):
         self._validate_material_po_constraints()
-        for order in self.filtered('is_material_po'):
-            qc_type = order._get_material_picking_type(order.company_id.id)
-            if (
-                qc_type
-                and (not order.picking_type_id or order.picking_type_id.code == 'incoming')
-                and order.picking_type_id.default_location_dest_id != qc_type.default_location_dest_id
-            ):
-                order.picking_type_id = qc_type
         return super().button_confirm()
 
     def _create_picking(self):
@@ -140,13 +75,98 @@ class PurchaseOrder(models.Model):
                 open_pickings.write({'transporter_id': order.transporter_id.id})
         return res
 
-    def action_view_material_qc(self):
-        self.ensure_one()
-        action = self.env['ir.actions.actions']._for_xml_id('textile_purchase.textile_material_qc_action')
-        qcs = self.material_qc_ids
-        if len(qcs) == 1:
-            action['views'] = [(self.env.ref('textile_purchase.textile_material_qc_view_form').id, 'form')]
-            action['res_id'] = qcs.id
-        else:
-            action['domain'] = [('id', 'in', qcs.ids)]
-        return action
+    @api.model
+    def _ensure_demo_material_po(self, xml_id, po_vals, confirm=False):
+        """Create or recover a demo Material PO without touching existing done moves."""
+        po = self.env.ref(xml_id, raise_if_not_found=False)
+        if po and po._name == 'purchase.order':
+            if not po.is_material_po:
+                po.is_material_po = True
+            if confirm:
+                if po.state == 'draft' and po.picking_ids:
+                    po.write({'state': 'purchase'})
+                elif po.state == 'draft':
+                    po.button_confirm()
+            return po, False
+
+        po = self.create(po_vals)
+        self.env['ir.model.data'].sudo()._update_xmlids([{
+            'xml_id': xml_id,
+            'record': po,
+            'noupdate': True,
+        }])
+        if confirm:
+            po.button_confirm()
+        return po, True
+
+    @api.model
+    def _load_textile_purchase_demo(self):
+        """Idempotently load demo RFQs and Purchase Orders for Textile Purchase."""
+        today = fields.Datetime.today()
+        yarn = self.env.ref('textile_purchase.demo_material_yarn').product_variant_id
+        poplin = self.env.ref('textile_purchase.demo_material_poplin').product_variant_id
+        greige = self.env.ref('textile_purchase.demo_material_greige').product_variant_id
+        dye = self.env.ref('textile_purchase.demo_material_dye').product_variant_id
+        kg_uom = self.env.ref('uom.product_uom_kgm')
+        meter_uom = self.env.ref('uom.product_uom_meter')
+        admin = self.env.ref('base.user_admin')
+
+        self._ensure_demo_material_po(
+            'textile_purchase.demo_po_draft_rfq',
+            {
+                'partner_id': self.env.ref('textile_purchase.demo_partner_supplier_kaveri').id,
+                'is_material_po': True,
+                'broker_id': self.env.ref('textile_purchase.demo_partner_broker_laxmi').id,
+                'transporter_id': self.env.ref('textile_purchase.demo_partner_transporter_bluestar').id,
+                'user_id': admin.id,
+                'order_line': [
+                    Command.create({
+                        'product_id': yarn.id,
+                        'product_qty': 150.0,
+                        'uom_id': kg_uom.id,
+                        'price_unit': 240.0,
+                        'shade_lot_ref': 'RAW-ECRU-01',
+                        'date_planned': today + relativedelta(days=5),
+                    }),
+                    Command.create({
+                        'product_id': poplin.id,
+                        'product_qty': 200.0,
+                        'uom_id': meter_uom.id,
+                        'price_unit': 145.0,
+                        'shade_lot_ref': 'NAVY-SHADE-04',
+                        'date_planned': today + relativedelta(days=5),
+                    }),
+                ],
+            },
+            confirm=False,
+        )
+
+        self._ensure_demo_material_po(
+            'textile_purchase.demo_po_ready_receipt',
+            {
+                'partner_id': self.env.ref('textile_purchase.demo_partner_supplier_lotus').id,
+                'is_material_po': True,
+                'agent_id': self.env.ref('textile_purchase.demo_partner_agent_deccan').id,
+                'transporter_id': self.env.ref('textile_purchase.demo_partner_transporter_bluestar').id,
+                'user_id': admin.id,
+                'order_line': [
+                    Command.create({
+                        'product_id': greige.id,
+                        'product_qty': 100.0,
+                        'uom_id': kg_uom.id,
+                        'price_unit': 310.0,
+                        'shade_lot_ref': 'GREIGE-KNIT-22',
+                        'date_planned': today + relativedelta(days=2),
+                    }),
+                    Command.create({
+                        'product_id': dye.id,
+                        'product_qty': 50.0,
+                        'uom_id': kg_uom.id,
+                        'price_unit': 520.0,
+                        'shade_lot_ref': 'RB-BATCH-09',
+                        'date_planned': today + relativedelta(days=2),
+                    }),
+                ],
+            },
+            confirm=True,
+        )

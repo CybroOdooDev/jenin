@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
-        <!-- Ensure Quality Check Centre & QC operation types exist before demo POs are confirmed -->
-        <function model="stock.warehouse" name="_ensure_material_qc_setup">
-            <value model="stock.warehouse" search="[]"/>
-        </function>
-
         <!-- Trade Partners -->
         <record id="demo_partner_supplier_kaveri" model="res.partner">
             <field name="name">Kaveri Spinning Mills</field>
@@ -132,124 +127,7 @@
             <field name="list_price">699.0</field>
         </record>
 
-        <!-- PO #1: Draft Material RFQ -->
-        <record id="demo_po_draft_rfq" model="purchase.order">
-            <field name="partner_id" ref="demo_partner_supplier_kaveri"/>
-            <field name="is_material_po">True</field>
-            <field name="broker_id" ref="demo_partner_broker_laxmi"/>
-            <field name="transporter_id" ref="demo_partner_transporter_bluestar"/>
-            <field name="user_id" ref="base.user_admin"/>
-            <field name="state">draft</field>
-            <field name="order_line" model="purchase.order.line" eval="[(5, 0, 0),
-                (0, 0, {
-                    'product_id': obj().env.ref('textile_purchase.demo_material_yarn').product_variant_id.id,
-                    'product_qty': 150.0,
-                    'uom_id': ref('uom.product_uom_kgm'),
-                    'price_unit': 240.0,
-                    'shade_lot_ref': 'RAW-ECRU-01',
-                    'date_planned': DateTime.today() + relativedelta(days=5),
-                }),
-                (0, 0, {
-                    'product_id': obj().env.ref('textile_purchase.demo_material_poplin').product_variant_id.id,
-                    'product_qty': 200.0,
-                    'uom_id': ref('uom.product_uom_meter'),
-                    'price_unit': 145.0,
-                    'shade_lot_ref': 'NAVY-SHADE-04',
-                    'date_planned': DateTime.today() + relativedelta(days=5),
-                }),
-            ]"/>
-        </record>
-
-        <!-- PO #2: Confirmed PO with Ready Receipt into Quality Check Centre -->
-        <record id="demo_po_ready_receipt" model="purchase.order">
-            <field name="partner_id" ref="demo_partner_supplier_lotus"/>
-            <field name="is_material_po">True</field>
-            <field name="agent_id" ref="demo_partner_agent_deccan"/>
-            <field name="transporter_id" ref="demo_partner_transporter_bluestar"/>
-            <field name="user_id" ref="base.user_admin"/>
-            <field name="state">draft</field>
-            <field name="order_line" model="purchase.order.line" eval="[(5, 0, 0),
-                (0, 0, {
-                    'product_id': obj().env.ref('textile_purchase.demo_material_greige').product_variant_id.id,
-                    'product_qty': 100.0,
-                    'uom_id': ref('uom.product_uom_kgm'),
-                    'price_unit': 310.0,
-                    'shade_lot_ref': 'GREIGE-KNIT-22',
-                    'date_planned': DateTime.today() + relativedelta(days=2),
-                }),
-                (0, 0, {
-                    'product_id': obj().env.ref('textile_purchase.demo_material_dye').product_variant_id.id,
-                    'product_qty': 50.0,
-                    'uom_id': ref('uom.product_uom_kgm'),
-                    'price_unit': 520.0,
-                    'shade_lot_ref': 'RB-BATCH-09',
-                    'date_planned': DateTime.today() + relativedelta(days=2),
-                }),
-            ]"/>
-        </record>
-        <function model="purchase.order" name="button_confirm" eval="[[ref('demo_po_ready_receipt')]]"/>
-
-        <!-- PO #3: Received into Quality Check Centre with Pending Quality Check -->
-        <record id="demo_po_pending_qc" model="purchase.order">
-            <field name="partner_id" ref="demo_partner_supplier_kaveri"/>
-            <field name="is_material_po">True</field>
-            <field name="broker_id" ref="demo_partner_broker_laxmi"/>
-            <field name="transporter_id" ref="demo_partner_transporter_bluestar"/>
-            <field name="user_id" ref="base.user_admin"/>
-            <field name="state">draft</field>
-            <field name="order_line" model="purchase.order.line" eval="[(5, 0, 0),
-                (0, 0, {
-                    'product_id': obj().env.ref('textile_purchase.demo_material_yarn').product_variant_id.id,
-                    'product_qty': 120.0,
-                    'uom_id': ref('uom.product_uom_kgm'),
-                    'price_unit': 240.0,
-                    'shade_lot_ref': 'WHITE-CONE-12',
-                    'date_planned': DateTime.today(),
-                }),
-            ]"/>
-        </record>
-        <function model="purchase.order" name="button_confirm" eval="[[ref('demo_po_pending_qc')]]"/>
-        <function model="stock.picking" name="write">
-            <value model="stock.picking" search="[('purchase_id', '=', ref('demo_po_pending_qc'))]"/>
-            <value eval="{'lr_no': 'LR-2026-4410', 'vehicle_no': 'TN-39-AB-7788'}"/>
-        </function>
-        <function model="stock.picking" name="button_validate">
-            <value model="stock.picking" search="[('purchase_id', '=', ref('demo_po_pending_qc'))]"/>
-        </function>
-
-        <!-- PO #4: Partial QC Completed (80 kg Passed to Inventory, 20 kg Ready for Vendor Return) -->
-        <record id="demo_po_partial_qc_done" model="purchase.order">
-            <field name="partner_id" ref="demo_partner_supplier_lotus"/>
-            <field name="is_material_po">True</field>
-            <field name="transporter_id" ref="demo_partner_transporter_bluestar"/>
-            <field name="user_id" ref="base.user_admin"/>
-            <field name="state">draft</field>
-            <field name="order_line" model="purchase.order.line" eval="[(5, 0, 0),
-                (0, 0, {
-                    'product_id': obj().env.ref('textile_purchase.demo_material_greige').product_variant_id.id,
-                    'product_qty': 100.0,
-                    'uom_id': ref('uom.product_uom_kgm'),
-                    'price_unit': 310.0,
-                    'shade_lot_ref': 'GREIGE-B18',
-                    'date_planned': DateTime.today(),
-                }),
-            ]"/>
-        </record>
-        <function model="purchase.order" name="button_confirm" eval="[[ref('demo_po_partial_qc_done')]]"/>
-        <function model="stock.picking" name="write">
-            <value model="stock.picking" search="[('purchase_id', '=', ref('demo_po_partial_qc_done'))]"/>
-            <value eval="{'lr_no': 'LR-2026-4395', 'vehicle_no': 'GJ-05-TC-1122'}"/>
-        </function>
-        <function model="stock.picking" name="button_validate">
-            <value model="stock.picking" search="[('purchase_id', '=', ref('demo_po_partial_qc_done'))]"/>
-        </function>
-        <function model="textile.material.qc.line" name="write">
-            <value model="textile.material.qc.line" search="[('qc_id.purchase_id', '=', ref('demo_po_partial_qc_done'))]"/>
-            <value eval="{'passed_qty': 80.0, 'failed_qty': 20.0, 'shade_match': 'variation', 'fail_reason': 'shade', 'remarks': '20 kg rejected due to off-shade variation'}"/>
-        </function>
-        <function model="textile.material.qc" name="action_validate_qc">
-            <value model="textile.material.qc" search="[('purchase_id', '=', ref('demo_po_partial_qc_done'))]"/>
-        </function>
+        <!-- Demo Material POs (idempotent across reinstalls and Load Demo Data) -->
+        <function model="purchase.order" name="_load_textile_purchase_demo"/>
     </data>
 </odoo>
-

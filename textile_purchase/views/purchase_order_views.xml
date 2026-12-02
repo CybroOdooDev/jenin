@@ -5,15 +5,6 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//div[@name='button_box']" position="inside">
-                <button type="object"
-                        name="action_view_material_qc"
-                        class="oe_stat_button"
-                        icon="fact_check"
-                        invisible="material_qc_count == 0">
-                    <field name="material_qc_count" widget="statinfo" string="Quality Checks"/>
-                </button>
-            </xpath>
             <xpath expr="//field[@name='partner_id']" position="attributes">
                 <attribute name="domain">[('is_vendors', '=', True)] if is_material_po else []</attribute>
                 <attribute name="context">{'res_partner_search_mode': 'supplier', 'show_vat': True, 'default_is_vendors': is_material_po}</attribute>
@@ -61,4 +52,3 @@
         </field>
     </record>
 </odoo>
-

@@ -5,17 +5,7 @@
         <field name="model">stock.picking</field>
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//div[@name='button_box']" position="inside">
-                <button type="object"
-                        name="action_view_material_qc"
-                        class="oe_stat_button"
-                        icon="fact_check"
-                        invisible="material_qc_count == 0">
-                    <field name="material_qc_count" widget="statinfo" string="Quality Checks"/>
-                </button>
-            </xpath>
             <xpath expr="//field[@name='origin']" position="after">
-                <field name="is_material_qc_receipt" invisible="1"/>
                 <field name="transporter_id" invisible="picking_type_code not in ('incoming', 'outgoing')" readonly="state in ['cancel', 'done']" context="{'default_is_transporter': True}"/>
                 <field name="lr_no" invisible="picking_type_code not in ('incoming', 'outgoing')" readonly="state in ['cancel', 'done']"/>
                 <field name="vehicle_no" invisible="picking_type_code not in ('incoming', 'outgoing')" readonly="state in ['cancel', 'done']"/>
@@ -23,4 +13,3 @@
         </field>
     </record>
 </odoo>
-
