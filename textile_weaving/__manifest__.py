@@ -9,8 +9,10 @@
     'data': ['security/ir.access.csv',
 
             'data/weaving_sequence.xml',
+            'data/weaving_operations_data.xml',
 
              'views/mrp_production_views.xml',
+             'views/purchase_order_views.xml',
              'views/warp_planning_views.xml',
              'views/weaving_menus.xml'
     ],

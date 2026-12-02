@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_textile_fabric_type_user,Fabric Type User,textile.fabric.type,base.group_user,crud,

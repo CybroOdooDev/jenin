@@ -99,4 +99,11 @@
     <menuitem id="textile_menu_materials" name="Materials"
               parent="textile_menu_root" sequence="30"
               action="textile_material_action"/>
+
+    <menuitem id="textile_menu_configuration" name="Configuration"
+              parent="textile_menu_root" sequence="100"/>
+
+    <menuitem id="textile_menu_fabric_types" name="Fabric Types"
+              parent="textile_menu_configuration" sequence="10"
+              action="textile_fabric_type_action"/>
 </odoo>

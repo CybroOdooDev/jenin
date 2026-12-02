@@ -69,10 +69,16 @@
                     <group>
                         <group>
                             <field name="planning_date"/>
-                            <field name="fabric_id"/>
+                            <field name="fabric_id" context="{'default_is_material': True}"/>
+                            <field name="fabric_type_id"/>
                         </group>
                         <group>
-                            <field name="planned_length"/>
+                            <label for="planned_length"/>
+                            <div class="o_row">
+                                <field name="planned_length"/>
+                                <field name="planned_length_uom_id"
+                                       options="{'no_open': True, 'no_create': True}"/>
+                            </div>
                             <field name="total_ends"/>
                         </group>
                     </group>
@@ -81,7 +87,7 @@
                         <page string="Warp Yarn Details">
                             <field name="line_ids">
                                 <list editable="bottom">
-                                    <field name="yarn_id"/>
+                                    <field name="yarn_id" context="{'default_is_material': True}"/>
                                     <field name="ends"/>
                                     <field name="required_length"/>
                                     <field name="required_quantity"/>
@@ -105,8 +111,10 @@
                 <field name="name"/>
                 <field name="planning_date"/>
                 <field name="fabric_id"/>
+                <field name="fabric_type_id" optional="show"/>
                 <field name="total_ends"/>
                 <field name="planned_length"/>
+                <field name="planned_length_uom_id" optional="show"/>
                 <field name="state"/>
             </list>
         </field>

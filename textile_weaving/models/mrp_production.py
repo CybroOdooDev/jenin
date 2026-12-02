@@ -7,4 +7,5 @@ class MrpProduction(models.Model):
     warp_planning_id = fields.Many2one(
         'textile.warp.planning',
         string='Warp Planning',
+        help='Warp planning record associated with this manufacturing order.',
     )

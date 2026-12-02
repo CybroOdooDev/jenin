@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+    <!-- Work Centers -->
+    <record id="workcenter_warping" model="mrp.workcenter">
+        <field name="name">Warping</field>
+        <field name="code">WARP</field>
+    </record>
+
+    <record id="workcenter_sizing" model="mrp.workcenter">
+        <field name="name">Sizing</field>
+        <field name="code">SIZE</field>
+    </record>
+
+    <record id="workcenter_weaving" model="mrp.workcenter">
+        <field name="name">Weaving</field>
+        <field name="code">WEAV</field>
+    </record>
+
+    <!-- Operations -->
+    <record id="operation_warping" model="mrp.routing.workcenter">
+        <field name="name">Warping</field>
+        <field name="workcenter_id" ref="workcenter_warping"/>
+        <field name="sequence">10</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">60.0</field>
+    </record>
+
+    <record id="operation_sizing" model="mrp.routing.workcenter">
+        <field name="name">Sizing</field>
+        <field name="workcenter_id" ref="workcenter_sizing"/>
+        <field name="sequence">20</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">60.0</field>
+    </record>
+
+    <record id="operation_weaving" model="mrp.routing.workcenter">
+        <field name="name">Weaving</field>
+        <field name="workcenter_id" ref="workcenter_weaving"/>
+        <field name="sequence">30</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">60.0</field>
+    </record>
+</odoo>
