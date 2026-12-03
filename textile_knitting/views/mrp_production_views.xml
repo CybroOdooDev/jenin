@@ -43,6 +43,9 @@
                 <field name="operator_id" invisible="production_type != 'knitting'" options="{'no_create': True}"/>
                 <field name="rpm" invisible="production_type != 'knitting'"/>
             </xpath>
+            <xpath expr="//notebook/page[@name='operations']" position="attributes">
+                <attribute name="invisible">production_type == 'knitting'</attribute>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Fabric Specifications" name="knitting_fabric_specs" invisible="production_type != 'knitting'">
                     <group>
@@ -69,6 +72,8 @@
                         </group>
                         <group>
                             <field name="process_loss_pct" readonly="1"/>
+                            <field name="expected_wastage_pct" readonly="knitting_program_id or state in ('done', 'cancel')"/>
+                            <field name="wastage_variance_pct" readonly="1"/>
                             <field name="avg_rpm" readonly="1"/>
                         </group>
                     </group>

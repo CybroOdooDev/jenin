@@ -1,5 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import float_round, sql
 
 
 class KnittingKnitStructure(models.Model):
@@ -79,7 +80,11 @@ class KnittingProgram(models.Model):
         tracking=True,
     )
     target_gsm = fields.Float(string='Target GSM', tracking=True)
-    target_width = fields.Float(string='Target Width (in)', tracking=True)
+    target_width = fields.Float(
+        string='Target Width (in)',
+        tracking=True,
+        help='Flat tube width in inches for Tubular fabric, or full open width for Open Width fabric.',
+    )
     stitch_length = fields.Float(string='Stitch Length (mm)', tracking=True)
     machine_gauge = fields.Char(
         string='Gauge / Needles',
@@ -100,6 +105,18 @@ class KnittingProgram(models.Model):
         'uom.uom',
         string='Unit of Measure',
         required=True,
+    )
+    expected_wastage_pct = fields.Float(
+        string='Expected Wastage (%)',
+        default=2.0,
+        tracking=True,
+        help='Expected knitting wastage percentage added on top of theoretical net yarn weight.',
+    )
+    estimated_fabric_weight = fields.Float(
+        string='Estimated Fabric Weight (kg)',
+        compute='_compute_estimated_fabric_weight',
+        store=True,
+        help='Planned fabric weight in kg, converted directly for weight UoMs or computed from GSM and width for length UoMs.',
     )
     knitting_type = fields.Selection(
         selection=[
@@ -211,6 +228,36 @@ class KnittingProgram(models.Model):
             action.update({'view_mode': 'list,form'})
         return action
 
+    def _compute_fabric_weight_kg(self):
+        """Return planned fabric weight in kilograms, or 0.0 when weight cannot be derived."""
+        self.ensure_one()
+        if self.planned_qty <= 0 or not self.uom_id:
+            return 0.0
+
+        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
+        if kg_uom and self.uom_id._has_common_reference(kg_uom):
+            return self.uom_id._compute_quantity(self.planned_qty, kg_uom, round=False)
+
+        meter_uom = self.env.ref('uom.product_uom_meter', raise_if_not_found=False)
+        if (
+            meter_uom
+            and self.uom_id._has_common_reference(meter_uom)
+            and self.target_gsm > 0
+            and self.target_width > 0
+            and self.fabric_form != 'piece'
+        ):
+            length_m = self.uom_id._compute_quantity(self.planned_qty, meter_uom, round=False)
+            width_factor = 2.0 if self.fabric_form == 'tubular' else 1.0
+            width_m = self.target_width * 0.0254 * width_factor
+            return (length_m * width_m * self.target_gsm) / 1000.0
+
+        return 0.0
+
+    @api.depends('planned_qty', 'uom_id', 'target_gsm', 'target_width', 'fabric_form')
+    def _compute_estimated_fabric_weight(self):
+        for rec in self:
+            rec.estimated_fabric_weight = round(rec._compute_fabric_weight_kg(), 4)
+
     @api.depends('yarn_line_ids.required_qty')
     def _compute_total_yarn_qty(self):
         for rec in self:
@@ -251,6 +298,7 @@ class KnittingProgram(models.Model):
             'target_gsm': self.target_gsm,
             'target_width': self.target_width,
             'stitch_length': self.stitch_length,
+            'expected_wastage_pct': self.expected_wastage_pct,
             'production_type': 'knitting',
             'origin': self.name,
             'move_raw_ids': [
@@ -292,29 +340,75 @@ class KnittingProgram(models.Model):
         return action
 
     def _populate_yarn_lines_from_bom(self):
-        """Auto-fill yarn requirement lines from bom_id scaled to planned_qty."""
+        """Auto-fill yarn requirement lines from bom_id with mix % and expected wastage."""
         self.ensure_one()
         if not self.bom_id or not self.product_id:
             return
+
+        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
         qty = self.planned_qty if self.planned_qty > 0 else self.bom_id.product_qty
-        if self.uom_id and self.bom_id.uom_id and self.uom_id._has_common_reference(self.bom_id.uom_id):
-            qty = self.uom_id._compute_quantity(qty, self.bom_id.uom_id, round=False)
+        if self.uom_id and self.bom_id.uom_id:
+            if self.uom_id._has_common_reference(self.bom_id.uom_id):
+                qty = self.uom_id._compute_quantity(qty, self.bom_id.uom_id, round=False)
+            elif kg_uom and self.bom_id.uom_id._has_common_reference(kg_uom):
+                fabric_weight_kg = self._compute_fabric_weight_kg()
+                if fabric_weight_kg > 0:
+                    qty = kg_uom._compute_quantity(fabric_weight_kg, self.bom_id.uom_id, round=False)
+
         _boms, lines_done = self.bom_id.explode(self.product_id, qty)
-        new_lines = []
+        raw_items = []
+        total_weight_kg = 0.0
         for bom_line, line_data in lines_done:
             if bom_line.product_id.material_type != 'yarn':
                 continue
             line_qty = line_data.get('qty', 0.0)
             if line_qty <= 0:
                 continue
+            line_kg = 0.0
+            if kg_uom and bom_line.uom_id and bom_line.uom_id._has_common_reference(kg_uom):
+                line_kg = bom_line.uom_id._compute_quantity(line_qty, kg_uom, round=False)
+                total_weight_kg += line_kg
+            raw_items.append((bom_line, line_qty, line_kg))
+
+        if not raw_items:
+            return
+
+        wastage_factor = 1.0 + ((self.expected_wastage_pct or 0.0) / 100.0)
+        total_raw_qty = sum(item[1] for item in raw_items)
+        new_lines = []
+        for bom_line, line_qty, line_kg in raw_items:
+            if total_weight_kg > 0:
+                yarn_pct = round((line_kg / total_weight_kg) * 100.0, 2)
+            elif total_raw_qty > 0:
+                yarn_pct = round((line_qty / total_raw_qty) * 100.0, 2)
+            else:
+                yarn_pct = 100.0
+            gross_qty = (
+                bom_line.uom_id.round(line_qty * wastage_factor)
+                if bom_line.uom_id
+                else float_round(line_qty * wastage_factor, precision_digits=4)
+            )
             new_lines.append(fields.Command.create({
                 'yarn_product_id': bom_line.product_id.id,
                 'yarn_count': bom_line.product_id.material_spec,
-                'required_qty': line_qty,
+                'yarn_pct': yarn_pct,
+                'required_qty': gross_qty,
                 'uom_id': bom_line.uom_id.id,
             }))
-        if new_lines:
-            self.yarn_line_ids = [fields.Command.clear()] + new_lines
+
+        self.yarn_line_ids = [fields.Command.clear()] + new_lines
+
+    def _recompute_yarn_lines_from_specs(self):
+        """Update line net and gross required quantities when fabric specs or wastage change."""
+        self.ensure_one()
+        fabric_weight_kg = self._compute_fabric_weight_kg()
+        if fabric_weight_kg <= 0:
+            return
+        for line in self.yarn_line_ids:
+            net_qty = line._compute_line_net_qty(fabric_weight_kg=fabric_weight_kg)
+            line.net_yarn_qty = net_qty
+            if net_qty > 0:
+                line.required_qty = line._get_gross_required_qty(net_qty)
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
@@ -343,10 +437,14 @@ class KnittingProgram(models.Model):
             self.uom_id = self.bom_id.uom_id
         self._populate_yarn_lines_from_bom()
 
-    @api.onchange('planned_qty', 'uom_id')
+    @api.onchange('planned_qty', 'uom_id', 'expected_wastage_pct', 'target_gsm', 'target_width', 'fabric_form')
     def _onchange_planned_qty_bom(self):
-        if self.state == 'draft' and self.bom_id and self.product_id and self.planned_qty > 0:
+        if self.state != 'draft':
+            return
+        if self.bom_id and self.product_id and self.planned_qty > 0:
             self._populate_yarn_lines_from_bom()
+        else:
+            self._recompute_yarn_lines_from_specs()
 
     @api.onchange('knitting_type')
     def _onchange_knitting_type(self):
@@ -383,6 +481,23 @@ class KnittingProgram(models.Model):
             if any(v < 0 for v in (rec.rpm, rec.target_gsm, rec.target_width, rec.stitch_length)):
                 raise ValidationError(_('RPM, GSM, width, and stitch length cannot be negative.'))
 
+    @api.constrains('expected_wastage_pct')
+    def _check_expected_wastage_pct(self):
+        for rec in self:
+            if rec.expected_wastage_pct < 0 or rec.expected_wastage_pct >= 100:
+                raise ValidationError(_('Expected wastage percentage must be at least 0% and less than 100%.'))
+
+    @api.constrains('yarn_line_ids', 'yarn_line_ids.yarn_pct')
+    def _check_total_yarn_pct(self):
+        for rec in self:
+            if rec.state != 'draft' or rec.estimated_fabric_weight <= 0 or not rec.yarn_line_ids:
+                continue
+            total_pct = sum(rec.yarn_line_ids.mapped('yarn_pct'))
+            if total_pct > 100.0001:
+                raise ValidationError(_(
+                    'Total Yarn Mix %% (%.2f%%) cannot exceed 100%%.'
+                ) % total_pct)
+
     @api.constrains('product_id', 'uom_id')
     def _check_uom_compatibility(self):
         for rec in self:
@@ -404,7 +519,6 @@ class KnittingProgram(models.Model):
                 continue
             if not rec.yarn_line_ids:
                 raise UserError(_('Please add at least one yarn requirement line before confirming.'))
-            # rec._check_yarn_availability()
 
             shortage_lines = rec.yarn_line_ids.filtered(lambda l: l.shortage_qty > 0)
             if shortage_lines:
@@ -461,29 +575,6 @@ class KnittingProgram(models.Model):
             created_pos |= self.env['purchase.order'].create(po_vals)
         return created_pos
 
-
-
-    # def _check_yarn_availability(self):
-    #     self.ensure_one()
-    #     shortages = []
-    #     for line in self.yarn_line_ids:
-    #         if line.required_qty <= 0:
-    #             raise ValidationError(_('Yarn required quantity must be greater than zero for %s.') % line.yarn_product_id.display_name)
-    #         available_qty = line.yarn_product_id.qty_available
-    #         if available_qty < line.required_qty:
-    #             shortages.append(
-    #                 _('- %s: Required %s %s, Available %s %s')
-    #                 % (
-    #                     line.yarn_product_id.display_name,
-    #                     line.required_qty,
-    #                     line.uom_id.name,
-    #                     available_qty,
-    #                     line.uom_id.name,
-    #                 )
-    #             )
-    #     if shortages:
-    #         raise UserError(_('Insufficient yarn stock to confirm programme:\n%s') % '\n'.join(shortages))
-
     def action_cancel(self):
         for rec in self:
             if rec.state == 'done':
@@ -518,6 +609,17 @@ class KnittingProgramLine(models.Model):
         domain="[('material_type', '=', 'yarn')]",
     )
     yarn_count = fields.Char(string='Yarn Count / Spec')
+    yarn_pct = fields.Float(
+        string='Yarn Mix (%)',
+        default=100.0,
+        help='Weight percentage share of this yarn in the knitted fabric (0-100%).',
+    )
+    net_yarn_qty = fields.Float(
+        string='Net Yarn Qty',
+        compute='_compute_net_yarn_qty',
+        store=True,
+        help='Theoretical yarn quantity before adding Expected Wastage %.',
+    )
     required_qty = fields.Float(
         string='Required Quantity',
         required=True,
@@ -543,11 +645,86 @@ class KnittingProgramLine(models.Model):
         compute='_compute_shortage_qty',
     )
 
+    def _auto_init(self):
+        yarn_pct_exists = sql.column_exists(self.env.cr, self._table, 'yarn_pct')
+        res = super()._auto_init()
+        if not yarn_pct_exists:
+            # Backfill legacy multi-line programmes proportionally instead of setting every line to 100%.
+            self.env.cr.execute("""
+                UPDATE knitting_program_line AS l
+                SET yarn_pct = CASE
+                    WHEN totals.line_count > 1 AND totals.total_qty > 0 THEN
+                        TRUNC((l.required_qty / totals.total_qty * 100.0)::numeric, 2)::double precision
+                    WHEN totals.line_count > 1 THEN
+                        TRUNC((100.0 / totals.line_count)::numeric, 2)::double precision
+                    ELSE 100.0
+                END
+                FROM (
+                    SELECT program_id, COUNT(*) AS line_count, SUM(COALESCE(required_qty, 0)) AS total_qty
+                    FROM knitting_program_line
+                    GROUP BY program_id
+                ) AS totals
+                WHERE l.program_id = totals.program_id
+            """)
+        return res
+
+    def _compute_line_net_qty(self, fabric_weight_kg=None):
+        """Return theoretical net yarn quantity converted into this line's UoM."""
+        self.ensure_one()
+        if fabric_weight_kg is None:
+            fabric_weight_kg = self.program_id._compute_fabric_weight_kg() if self.program_id else 0.0
+        if fabric_weight_kg <= 0 or self.yarn_pct <= 0 or not self.uom_id:
+            return 0.0
+
+        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
+        if not kg_uom or not self.uom_id._has_common_reference(kg_uom):
+            return 0.0
+
+        net_kg = fabric_weight_kg * (self.yarn_pct / 100.0)
+        net_qty = kg_uom._compute_quantity(net_kg, self.uom_id, round=False)
+        return self.uom_id.round(net_qty)
+
+    def _get_gross_required_qty(self, net_qty):
+        """Return required yarn quantity including expected wastage allowance."""
+        self.ensure_one()
+        wastage_pct = self.program_id.expected_wastage_pct if self.program_id else 0.0
+        gross_qty = net_qty * (1.0 + ((wastage_pct or 0.0) / 100.0))
+        if self.uom_id:
+            return self.uom_id.round(gross_qty)
+        return float_round(gross_qty, precision_digits=4)
+
+    def _update_qty_from_program_specs(self):
+        for line in self:
+            net_qty = line._compute_line_net_qty()
+            line.net_yarn_qty = net_qty
+            if net_qty > 0:
+                line.required_qty = line._get_gross_required_qty(net_qty)
+
+    @api.depends(
+        'yarn_pct',
+        'uom_id',
+        'program_id.estimated_fabric_weight',
+        'program_id.planned_qty',
+        'program_id.uom_id',
+        'program_id.target_gsm',
+        'program_id.target_width',
+        'program_id.fabric_form',
+    )
+    def _compute_net_yarn_qty(self):
+        for line in self:
+            line.net_yarn_qty = line._compute_line_net_qty()
+
     @api.depends('required_qty', 'available_qty')
     def _compute_shortage_qty(self):
         for line in self:
             diff = line.required_qty - line.available_qty
             line.shortage_qty = diff if diff > 0 else 0.0
+
+    @api.constrains('yarn_pct')
+    def _check_yarn_pct(self):
+        for line in self:
+            if line.yarn_pct < 0 or line.yarn_pct > 100:
+                raise ValidationError(_('Yarn Mix % must be between 0% and 100%.'))
 
     @api.constrains('required_qty')
     def _check_required_qty(self):
@@ -565,11 +742,39 @@ class KnittingProgramLine(models.Model):
                     'Unit of Measure "%s" is incompatible with yarn "%s" (%s).'
                 ) % (line.uom_id.name, line.yarn_product_id.display_name, line.yarn_product_id.uom_id.name))
 
+    def _non_weight_uom_warning(self):
+        self.ensure_one()
+        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
+        fabric_weight = self.program_id._compute_fabric_weight_kg() if self.program_id else 0.0
+        if (
+            fabric_weight > 0
+            and self.uom_id
+            and kg_uom
+            and not self.uom_id._has_common_reference(kg_uom)
+        ):
+            return {
+                'warning': {
+                    'title': _('Manual Yarn Quantity Needed'),
+                    'message': _(
+                        'Yarn "%s" uses Unit of Measure "%s", which cannot be auto-converted from kg. '
+                        'Change the yarn product UoM to kg/g for weight-based calculation, or enter Required Quantity manually.'
+                    ) % (self.yarn_product_id.display_name or _('selected yarn'), self.uom_id.name),
+                }
+            }
+        return None
+
     @api.onchange('yarn_product_id')
     def _onchange_yarn_product_id(self):
         if self.yarn_product_id:
             self.yarn_count = self.yarn_product_id.material_spec
             self.uom_id = self.yarn_product_id.uom_id
+            self._update_qty_from_program_specs()
+            return self._non_weight_uom_warning()
+
+    @api.onchange('yarn_pct', 'uom_id')
+    def _onchange_yarn_pct_uom(self):
+        self._update_qty_from_program_specs()
+        return self._non_weight_uom_warning()
 
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'

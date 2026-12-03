@@ -89,6 +89,8 @@
                                 <field name="planned_qty" class="oe_inline" readonly="state != 'draft'"/>
                                 <field name="uom_id" class="oe_inline" readonly="state != 'draft'" options="{'no_create': True}"/>
                             </div>
+                            <field name="expected_wastage_pct" readonly="state != 'draft'"/>
+                            <field name="estimated_fabric_weight" readonly="1"/>
                             <field name="produced_qty" readonly="1" invisible="state in ('draft', 'cancelled')"/>
                             <field name="total_yarn_qty" readonly="1"/>
                             <field name="date" readonly="state != 'draft'"/>
@@ -109,6 +111,8 @@
                                 <list editable="bottom" decoration-danger="shortage_qty &gt; 0">
                                     <field name="yarn_product_id" options="{'no_create': True}"/>
                                     <field name="yarn_count"/>
+                                    <field name="yarn_pct" sum="Total Mix %"/>
+                                    <field name="net_yarn_qty" readonly="1" sum="Total Net"/>
                                     <field name="required_qty" sum="Total Required"/>
                                     <field name="uom_id" options="{'no_create': True}"/>
                                     <field name="available_qty"/>
