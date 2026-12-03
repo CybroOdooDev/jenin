@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_quality_point_view_list" model="ir.ui.view">
+        <field name="name">textile.quality.point.list</field>
+        <field name="model">textile.quality.point</field>
+        <field name="arch" type="xml">
+            <list string="Quality Control Points">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="title"/>
+                <field name="test_type" widget="badge"/>
+                <field name="material_type" optional="show"/>
+                <field name="product_ids" widget="many2many_tags" optional="show"/>
+                <field name="picking_type_ids" widget="many2many_tags"/>
+                <field name="measure_on" optional="show"/>
+                <field name="control_frequency" optional="show"/>
+                <field name="is_blocking" optional="show"/>
+                <field name="team_id" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_quality_point_view_form" model="ir.ui.view">
+        <field name="name">textile.quality.point.form</field>
+        <field name="model">textile.quality.point</field>
+        <field name="arch" type="xml">
+            <form string="Quality Control Point">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button type="object" name="action_view_checks" class="oe_stat_button" icon="fact_check">
+                            <field name="check_count" widget="statinfo" string="Quality Checks"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <span class="o_form_label">
+                            <field name="name" readonly="1" class="oe_inline"/>
+                        </span>
+                        <h1>
+                            <field name="title" placeholder="e.g. Incoming Fabric Weight &amp; Visual Inspection"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group name="scope_targeting" string="Scope &amp; Triggers">
+                            <field name="active" invisible="1"/>
+                            <field name="product_ids" widget="many2many_tags"/>
+                            <field name="product_category_ids" widget="many2many_tags"/>
+                            <field name="material_type"/>
+                            <field name="picking_type_ids" widget="many2many_tags"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group name="frequency_control" string="Control &amp; Frequency">
+                            <field name="team_id"/>
+                            <field name="measure_on"/>
+                            <field name="control_frequency"/>
+                            <field name="random_percentage" invisible="control_frequency != 'random'"/>
+                            <label for="periodic_frequency" string="Every" invisible="control_frequency != 'periodic'"/>
+                            <div class="o_row" invisible="control_frequency != 'periodic'">
+                                <field name="periodic_frequency" class="oe_inline"/>
+                                <field name="periodic_unit" class="oe_inline"/>
+                            </div>
+                            <field name="last_check_date" invisible="control_frequency != 'periodic' or not last_check_date"/>
+                            <field name="is_blocking"/>
+                        </group>
+                    </group>
+                    <group string="Inspection Test">
+                        <group>
+                            <field name="test_type"/>
+                            <field name="reason_id"/>
+                        </group>
+                        <group invisible="test_type != 'measure'">
+                            <label for="norm"/>
+                            <div class="o_row">
+                                <field name="norm"/>
+                                <field name="norm_unit" placeholder="Unit (e.g. GSM, kg, in)"/>
+                            </div>
+                            <label for="tolerance_min" string="Tolerance"/>
+                            <div class="o_row">
+                                <span>From</span>
+                                <field name="tolerance_min"/>
+                                <span>To</span>
+                                <field name="tolerance_max"/>
+                            </div>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Instructions" name="instructions">
+                            <field name="note" placeholder="Step-by-step instructions shown to the Quality Inspector..."/>
+                        </page>
+                        <page string="Message If Failed" name="failure_message">
+                            <field name="failure_message" placeholder="Guidance shown when this quality check fails..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="textile_quality_point_view_search" model="ir.ui.view">
+        <field name="name">textile.quality.point.search</field>
+        <field name="model">textile.quality.point</field>
+        <field name="arch" type="xml">
+            <search string="Search Control Points">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="product_ids"/>
+                <field name="picking_type_ids"/>
+                <field name="team_id"/>
+                <filter name="measure" string="Measure Checks" domain="[('test_type', '=', 'measure')]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_test_type" string="Test Type" context="{'group_by': 'test_type'}"/>
+                    <filter name="group_material" string="Material Type" context="{'group_by': 'material_type'}"/>
+                    <filter name="group_team" string="Quality Team" context="{'group_by': 'team_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="textile_quality_point_action" model="ir.actions.act_window">
+        <field name="name">Quality Control Points</field>
+        <field name="res_model">textile.quality.point</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
