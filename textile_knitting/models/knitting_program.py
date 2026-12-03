@@ -38,6 +38,21 @@ class KnittingProgram(models.Model):
         tracking=True,
         domain="[('material_type', '=', 'greige_fabric')]",
     )
+    bom_id = fields.Many2one(
+        'mrp.bom',
+        string='Bill of Materials',
+        domain="""[
+            '&',
+                '|', ('company_id', '=', False), ('company_id', '=', company_id),
+                '&',
+                    '|', ('product_id', '=', product_id),
+                         '&', ('product_tmpl_id.product_variant_ids', '=', product_id),
+                              ('product_id', '=', False),
+            ('type', '=', 'normal')
+        ]""",
+        tracking=True,
+        help='Optional BoM to auto-fill and scale yarn requirements by Planned Quantity.',
+    )
     fabric_composition = fields.Char(
         string='Composition',
         related='product_id.material_composition',
@@ -66,8 +81,16 @@ class KnittingProgram(models.Model):
     target_gsm = fields.Float(string='Target GSM', tracking=True)
     target_width = fields.Float(string='Target Width (in)', tracking=True)
     stitch_length = fields.Float(string='Stitch Length (mm)', tracking=True)
-    machine_gauge = fields.Char(string='Gauge / Needles', tracking=True)
-    machine_diameter = fields.Char(string='Cylinder Diameter', tracking=True)
+    machine_gauge = fields.Char(
+        string='Gauge / Needles',
+        related='machine_id.machine_gauge',
+        readonly=True,
+    )
+    machine_diameter = fields.Char(
+        string='Cylinder Diameter',
+        related='machine_id.machine_diameter',
+        readonly=True,
+    )
     planned_qty = fields.Float(
         string='Planned Quantity',
         required=True,
@@ -78,9 +101,20 @@ class KnittingProgram(models.Model):
         string='Unit of Measure',
         required=True,
     )
+    knitting_type = fields.Selection(
+        selection=[
+            ('weft', 'Weft Knitting'),
+            ('warp', 'Warp Knitting'),
+        ],
+        string='Knitting Type',
+        default='weft',
+        required=True,
+        tracking=True,
+    )
     machine_id = fields.Many2one(
         'mrp.workcenter',
         string='Knitting Machine',
+        domain="[('is_knitting_machine', '=', True), ('knitting_type', '=', knitting_type)]",
         tracking=True,
     )
     operator_id = fields.Many2one(
@@ -204,9 +238,11 @@ class KnittingProgram(models.Model):
 
         mo_vals = {
             'product_id': self.product_id.id,
+            'bom_id': self.bom_id.id,
             'product_qty': self.planned_qty,
             'uom_id': self.uom_id.id,
             'knitting_program_id': self.id,
+            'knitting_type': self.knitting_type,
             'knitting_machine_id': self.machine_id.id,
             'operator_id': self.operator_id.id,
             'rpm': self.rpm,
@@ -215,8 +251,6 @@ class KnittingProgram(models.Model):
             'target_gsm': self.target_gsm,
             'target_width': self.target_width,
             'stitch_length': self.stitch_length,
-            'machine_gauge': self.machine_gauge,
-            'machine_diameter': self.machine_diameter,
             'production_type': 'knitting',
             'origin': self.name,
             'move_raw_ids': [
@@ -229,7 +263,7 @@ class KnittingProgram(models.Model):
                 for line in self.yarn_line_ids
             ],
         }
-        production = self.env['mrp.production'].create(mo_vals)
+        production = self.env['mrp.production'].with_context(skip_compute_move_raw_ids=True).create(mo_vals)
         return {
             'type': 'ir.actions.act_window',
             'name': _('Knitting Order'),
@@ -257,10 +291,85 @@ class KnittingProgram(models.Model):
             action['view_mode'] = 'list,form'
         return action
 
+    def _populate_yarn_lines_from_bom(self):
+        """Auto-fill yarn requirement lines from bom_id scaled to planned_qty."""
+        self.ensure_one()
+        if not self.bom_id or not self.product_id:
+            return
+        qty = self.planned_qty if self.planned_qty > 0 else self.bom_id.product_qty
+        if self.uom_id and self.bom_id.uom_id and self.uom_id._has_common_reference(self.bom_id.uom_id):
+            qty = self.uom_id._compute_quantity(qty, self.bom_id.uom_id, round=False)
+        _boms, lines_done = self.bom_id.explode(self.product_id, qty)
+        new_lines = []
+        for bom_line, line_data in lines_done:
+            if bom_line.product_id.material_type != 'yarn':
+                continue
+            line_qty = line_data.get('qty', 0.0)
+            if line_qty <= 0:
+                continue
+            new_lines.append(fields.Command.create({
+                'yarn_product_id': bom_line.product_id.id,
+                'yarn_count': bom_line.product_id.material_spec,
+                'required_qty': line_qty,
+                'uom_id': bom_line.uom_id.id,
+            }))
+        if new_lines:
+            self.yarn_line_ids = [fields.Command.clear()] + new_lines
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
-        if self.product_id:
-            self.uom_id = self.product_id.uom_id
+        if not self.product_id:
+            self.bom_id = False
+            return
+        self.uom_id = self.product_id.uom_id
+        bom = self.env['mrp.bom']._bom_find(
+            self.product_id,
+            company_id=self.company_id.id,
+            bom_type='normal',
+        )[self.product_id]
+        self.bom_id = bom
+        if bom:
+            if not self.planned_qty or self.planned_qty <= 0:
+                self.planned_qty = bom.product_qty
+                self.uom_id = bom.uom_id
+            self._populate_yarn_lines_from_bom()
+
+    @api.onchange('bom_id')
+    def _onchange_bom_id(self):
+        if not self.bom_id or not self.product_id:
+            return
+        if not self.planned_qty or self.planned_qty <= 0:
+            self.planned_qty = self.bom_id.product_qty
+            self.uom_id = self.bom_id.uom_id
+        self._populate_yarn_lines_from_bom()
+
+    @api.onchange('planned_qty', 'uom_id')
+    def _onchange_planned_qty_bom(self):
+        if self.state == 'draft' and self.bom_id and self.product_id and self.planned_qty > 0:
+            self._populate_yarn_lines_from_bom()
+
+    @api.onchange('knitting_type')
+    def _onchange_knitting_type(self):
+        if self.machine_id and self.machine_id.knitting_type != self.knitting_type:
+            self.machine_id = False
+
+    @api.constrains('machine_id', 'knitting_type')
+    def _check_knitting_machine(self):
+        for rec in self:
+            if not rec.machine_id:
+                continue
+            if not rec.machine_id.is_knitting_machine:
+                raise ValidationError(_(
+                    'Work center "%s" is not marked as a Knitting Machine.'
+                ) % rec.machine_id.display_name)
+            if rec.machine_id.knitting_type != rec.knitting_type:
+                raise ValidationError(_(
+                    'Machine "%s" is configured for %s and cannot be used for %s.'
+                ) % (
+                    rec.machine_id.display_name,
+                    dict(rec.machine_id._fields['knitting_type'].selection).get(rec.machine_id.knitting_type),
+                    dict(rec._fields['knitting_type'].selection).get(rec.knitting_type),
+                ))
 
     @api.constrains('planned_qty')
     def _check_planned_qty(self):

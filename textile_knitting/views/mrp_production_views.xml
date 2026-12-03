@@ -35,7 +35,11 @@
             <xpath expr="//field[@name='user_id']" position="after">
                 <field name="production_type" invisible="1"/>
                 <field name="knitting_program_id" invisible="production_type != 'knitting'"/>
-                <field name="knitting_machine_id" invisible="production_type != 'knitting'" options="{'no_create': True}"/>
+                <field name="knitting_type" invisible="production_type != 'knitting'"/>
+                <field name="knitting_machine_id"
+                       invisible="production_type != 'knitting'"
+                       domain="[('is_knitting_machine', '=', True), ('knitting_type', '=', knitting_type)]"
+                       options="{'no_create': True}"/>
                 <field name="operator_id" invisible="production_type != 'knitting'" options="{'no_create': True}"/>
                 <field name="rpm" invisible="production_type != 'knitting'"/>
             </xpath>
@@ -52,8 +56,8 @@
                             <field name="target_gsm"/>
                             <field name="target_width"/>
                             <field name="stitch_length"/>
-                            <field name="machine_gauge"/>
-                            <field name="machine_diameter"/>
+                            <field name="machine_gauge" readonly="1"/>
+                            <field name="machine_diameter" readonly="1"/>
                         </group>
                     </group>
                 </page>
