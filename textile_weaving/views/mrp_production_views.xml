@@ -18,4 +18,34 @@
         </field>
     </record>
 
+    <record id="action_textile_weaving_mrp_production" model="ir.actions.act_window">
+        <field name="name">Manufacturing Orders</field>
+        <field name="res_model">mrp.production</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('warp_planning_id', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No weaving manufacturing orders found.
+            </p>
+            <p>
+                Confirm a Warp Planning record to generate a manufacturing order.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_textile_weaving_mrp_workorder" model="ir.actions.act_window">
+        <field name="name">Work Orders</field>
+        <field name="res_model">mrp.workorder</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('production_id.warp_planning_id', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No weaving work orders found.
+            </p>
+            <p>
+                Work orders are created when a Warp Planning manufacturing order is confirmed.
+            </p>
+        </field>
+    </record>
+
 </odoo>
