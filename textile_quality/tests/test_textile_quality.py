@@ -3,7 +3,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import Command, fields
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
@@ -16,7 +16,6 @@ class TestTextileQuality(TransactionCase):
         super().setUpClass()
         cls.company = cls.env.company
         cls.warehouse = cls.env['stock.warehouse'].search([('company_id', '=', cls.company.id)], limit=1)
-        cls.warehouse._ensure_material_qc_setup()
 
         cls.supplier = cls.env['res.partner'].create({
             'name': 'Quality Test Spinning Mills',
@@ -52,13 +51,11 @@ class TestTextileQuality(TransactionCase):
             'purchase_ok': True,
         }).product_variant_id
 
-    def test_01_warehouse_qc_setup(self):
-        self.assertTrue(self.warehouse.material_qc_location_id)
-        self.assertTrue(self.warehouse.material_qc_in_type_id)
-        self.assertTrue(self.warehouse.material_qc_transfer_type_id)
-        self.assertFalse(self.warehouse.material_qc_location_id._child_of(self.warehouse.lot_stock_id))
+    def test_01_no_quarantine_model_and_direct_po_receipt_routing(self):
+        self.assertNotIn('textile.material.qc', self.env)
+        for removed in ('material_qc_location_id', 'material_qc_in_type_id', 'material_qc_transfer_type_id'):
+            self.assertNotIn(removed, self.warehouse._fields)
 
-    def test_02_material_po_routing_and_control_non_material_po(self):
         po_material = self.env['purchase.order'].with_context(default_is_material_po=True).create({
             'partner_id': self.supplier.id,
             'is_material_po': True,
@@ -69,10 +66,9 @@ class TestTextileQuality(TransactionCase):
                 'price_unit': 240.0,
             })],
         })
-        self.assertEqual(po_material.picking_type_id, self.warehouse.material_qc_in_type_id)
+        self.assertEqual(po_material.picking_type_id, self.warehouse.in_type_id)
         po_material.button_confirm()
-        self.assertEqual(po_material.picking_ids.location_dest_id, self.warehouse.material_qc_location_id)
-        self.assertTrue(po_material.picking_ids.is_qc_receipt)
+        self.assertEqual(po_material.picking_ids.location_dest_id, self.warehouse.lot_stock_id)
 
         po_regular = self.env['purchase.order'].create({
             'partner_id': self.supplier.id,
@@ -87,23 +83,34 @@ class TestTextileQuality(TransactionCase):
         po_regular.button_confirm()
         reg_receipt = po_regular.picking_ids
         self.assertEqual(reg_receipt.location_dest_id, self.warehouse.lot_stock_id)
-        self.assertFalse(reg_receipt.is_qc_receipt)
 
         reg_receipt.move_ids.quantity = 10.0
         reg_receipt.move_ids.picked = True
         reg_receipt.button_validate()
-        self.assertFalse(po_regular.material_qc_ids)
         self.assertEqual(
             self.env['stock.quant']._get_available_quantity(self.finished_product, self.warehouse.lot_stock_id),
             10.0,
         )
 
-    def test_03_partial_pass_and_vendor_return_updates_po_qty_received(self):
+    def test_02_po_receipt_qcp_blocks_before_stock_and_manual_return(self):
+        lab_team = self.env.ref('textile_quality.quality_team_lab')
+        self.env['textile.quality.point'].create({
+            'title': 'Mandatory Yarn Count Check on Receipt',
+            'team_id': lab_team.id,
+            'product_ids': [Command.set([self.yarn.id])],
+            'picking_type_ids': [Command.set([self.warehouse.in_type_id.id])],
+            'measure_on': 'product',
+            'test_type': 'measure',
+            'norm': 40.0,
+            'norm_unit': 'Ne',
+            'tolerance_min': 39.0,
+            'tolerance_max': 41.0,
+        })
+
         po = self.env['purchase.order'].create({
             'partner_id': self.supplier.id,
             'is_material_po': True,
             'transporter_id': self.transporter.id,
-            'picking_type_id': self.warehouse.in_type_id.id,
             'order_line': [Command.create({
                 'product_id': self.yarn.id,
                 'product_qty': 100.0,
@@ -111,50 +118,51 @@ class TestTextileQuality(TransactionCase):
                 'price_unit': 250.0,
             })],
         })
-        # Even if created with standard incoming type, Material PO resolves to QC type
-        self.assertEqual(po.picking_type_id, self.warehouse.material_qc_in_type_id)
         po.button_confirm()
         receipt = po.picking_ids
-        receipt.move_ids.quantity = 100.0
-        receipt.move_ids.picked = True
+        self.assertEqual(receipt.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(receipt.quality_check_count, 1)
+        self.assertEqual(receipt.quality_check_todo, 1)
+
+        # Standard PO receipt is blocked from entering WH/Stock while check is To Do
+        receipt.move_ids.write({'quantity': 100.0, 'picked': True})
+        with self.assertRaises(UserError):
+            receipt.button_validate()
+
+        measure_check = receipt.quality_check_ids
+        measure_check.write({'measure': 43.0})
+        measure_check.do_measure()
+        self.assertEqual(measure_check.quality_state, 'fail')
+        self.assertEqual(receipt.quality_check_todo, 0)
+        self.assertEqual(receipt.quality_check_fail, 1)
+
         receipt.button_validate()
+        self.assertEqual(receipt.state, 'done')
+        self.assertEqual(po.order_line.qty_received, 100.0)
 
-        qc = po.material_qc_ids
-        self.assertEqual(len(qc), 1)
-        self.assertEqual(po.material_qc_count, 1)
-        self.assertEqual(qc.purchase_id, po)
-        self.assertEqual(qc.picking_id, receipt)
-        self.assertEqual(qc.state, 'pending')
-        self.assertEqual(
-            self.env['stock.quant']._get_available_quantity(self.yarn, self.warehouse.lot_stock_id),
-            0.0,
-        )
-        self.assertEqual(
-            self.env['stock.quant']._get_available_quantity(self.yarn, self.warehouse.material_qc_location_id),
-            100.0,
-        )
-
-        qc.line_ids.write({'passed_qty': 65.0, 'failed_qty': 35.0, 'fail_reason': 'moisture'})
-        qc.action_validate_qc()
-
-        self.assertEqual(qc.state, 'done')
-        self.assertEqual(qc.result, 'partial')
-        self.assertEqual(qc.pass_picking_id.state, 'done')
+        # Manually use Odoo's built-in Return button for the failed 35 kg batch
+        ret_action = receipt.action_return()
+        ret_picking = self.env['stock.picking'].browse(ret_action['res_id'])
+        ret_picking.move_ids.write({'product_uom_qty': 35.0, 'quantity': 35.0, 'picked': True})
+        ret_picking.button_validate()
+        self.assertEqual(ret_picking.state, 'done')
         self.assertEqual(
             self.env['stock.quant']._get_available_quantity(self.yarn, self.warehouse.lot_stock_id),
             65.0,
         )
-
-        qc.action_complete_return()
-        self.assertEqual(qc.return_picking_id.state, 'done')
-        self.assertEqual(qc.return_picking_id.transporter_id, self.transporter)
-        qc_quants = self.env['stock.quant']._gather(self.yarn, self.warehouse.material_qc_location_id)
-        self.assertEqual(sum(qc_quants.mapped('quantity')), 0.0)
         self.assertEqual(po.order_line.qty_received, 65.0)
-        self.assertEqual(po.action_view_material_qc()['res_id'], qc.id)
-        self.assertEqual(qc.action_view_purchase_order()['res_id'], po.id)
 
-    def test_04_lot_tracked_po_split_and_quantity_constraint(self):
+    def test_03_lot_tracked_po_move_line_checks_and_return(self):
+        team = self.env.ref('textile_quality.quality_team_main')
+        self.env['textile.quality.point'].create({
+            'title': 'Per-Lot Fabric Receipt Check',
+            'team_id': team.id,
+            'product_ids': [Command.set([self.lot_fabric.id])],
+            'picking_type_ids': [Command.set([self.warehouse.in_type_id.id])],
+            'measure_on': 'move_line',
+            'test_type': 'passfail',
+        })
+
         po = self.env['purchase.order'].create({
             'partner_id': self.supplier.id,
             'is_material_po': True,
@@ -196,35 +204,73 @@ class TestTextileQuality(TransactionCase):
                 'company_id': self.company.id,
             },
         ])
+        with self.assertRaises(UserError):
+            receipt.button_validate()
+
+        receipt.action_open_quality_check()
+        checks = receipt.quality_check_ids
+        self.assertEqual(len(checks), 2)
+        pass_check = checks.filtered(lambda c: (c.lot_ids[:1].name or c.lot_name) == 'LOT-PASS-01')
+        fail_check = checks.filtered(lambda c: (c.lot_ids[:1].name or c.lot_name) == 'LOT-FAIL-02')
+        self.assertEqual(len(pass_check), 1)
+        self.assertEqual(len(fail_check), 1)
+        pass_check.do_pass()
+        fail_check.do_fail()
+
         receipt.button_validate()
+        self.assertEqual(pass_check.lot_ids[:1].name, 'LOT-PASS-01')
+        self.assertEqual(fail_check.lot_ids[:1].name, 'LOT-FAIL-02')
+        self.assertEqual(receipt.quality_check_pass, 1)
+        self.assertEqual(receipt.quality_check_fail, 1)
 
-        qc = po.material_qc_ids
-        self.assertEqual(len(qc.line_ids), 2)
-        self.assertEqual(qc.line_ids.mapped('purchase_line_id'), po.order_line)
+        ret_action = receipt.action_return()
+        ret_picking = self.env['stock.picking'].browse(ret_action['res_id'])
+        fail_lot = self.env['stock.lot'].search([
+            ('name', '=', 'LOT-FAIL-02'),
+            ('product_id', '=', self.lot_fabric.id),
+        ], limit=1)
+        ret_move = ret_picking.move_ids
+        ret_move.product_uom_qty = 20.0
+        ret_move.move_line_ids.unlink()
+        self.env['stock.move.line'].create({
+            'move_id': ret_move.id,
+            'picking_id': ret_picking.id,
+            'product_id': self.lot_fabric.id,
+            'uom_id': self.kg_uom.id,
+            'location_id': ret_picking.location_id.id,
+            'location_dest_id': ret_picking.location_dest_id.id,
+            'lot_id': fail_lot.id,
+            'quantity': 20.0,
+            'picked': True,
+            'company_id': self.company.id,
+        })
+        ret_picking.button_validate()
 
-        with self.assertRaises(ValidationError):
-            qc.line_ids.filtered(lambda l: l.lot_id.name == 'LOT-PASS-01').write({
-                'passed_qty': 50.0,
-                'failed_qty': 0.0,
-            })
-
-        fail_line = qc.line_ids.filtered(lambda l: l.lot_id.name == 'LOT-FAIL-02')
-        fail_line.write({'passed_qty': 0.0, 'failed_qty': 20.0, 'fail_reason': 'damage'})
-        qc.action_validate_qc()
-        qc.action_complete_return()
-
-        pass_lot = qc.line_ids.filtered(lambda l: l.lot_id.name == 'LOT-PASS-01').lot_id
+        pass_lot = self.env['stock.lot'].search([
+            ('name', '=', 'LOT-PASS-01'),
+            ('product_id', '=', self.lot_fabric.id),
+        ], limit=1)
         self.assertEqual(
             self.env['stock.quant']._get_available_quantity(self.lot_fabric, self.warehouse.lot_stock_id, lot_id=pass_lot),
             40.0,
         )
         self.assertEqual(
-            self.env['stock.quant']._get_available_quantity(self.lot_fabric, self.warehouse.lot_stock_id, lot_id=fail_line.lot_id),
+            self.env['stock.quant']._get_available_quantity(self.lot_fabric, self.warehouse.lot_stock_id, lot_id=fail_lot),
             0.0,
         )
         self.assertEqual(po.order_line.qty_received, 40.0)
 
-    def test_05_non_admin_inspector_and_manager_approval(self):
+    def test_04_non_admin_inspector_and_manager_approval(self):
+        team = self.env.ref('textile_quality.quality_team_main')
+        self.env['textile.quality.point'].create({
+            'title': 'Inspector Pass/Fail Check',
+            'team_id': team.id,
+            'product_ids': [Command.set([self.yarn.id])],
+            'picking_type_ids': [Command.set([self.warehouse.in_type_id.id])],
+            'measure_on': 'operation',
+            'test_type': 'passfail',
+        })
+
         buyer = self.env['res.users'].create({
             'name': 'Textile Buyer QC',
             'login': 'textile_buyer_qc_test',
@@ -236,13 +282,14 @@ class TestTextileQuality(TransactionCase):
             ])],
         })
         manager = self.env['res.users'].create({
-            'name': 'Textile Purchase Manager QC',
+            'name': 'Textile Purchase & QC Manager',
             'login': 'textile_manager_qc_test',
             'email': 'manager_qc@example.com',
             'group_ids': [Command.set([
                 self.env.ref('base.group_user').id,
                 self.env.ref('purchase.group_purchase_manager').id,
                 self.env.ref('stock.group_stock_user').id,
+                self.env.ref('textile_quality.group_textile_qc_manager').id,
             ])],
         })
         inspector = self.env['res.users'].create({
@@ -276,50 +323,90 @@ class TestTextileQuality(TransactionCase):
         po.with_user(manager).button_approve()
         self.assertEqual(po.state, 'purchase')
         receipt = po.picking_ids
-        self.assertEqual(receipt.location_dest_id, self.warehouse.material_qc_location_id)
+        self.assertEqual(receipt.location_dest_id, self.warehouse.lot_stock_id)
+        self.assertEqual(receipt.quality_check_todo, 1)
 
+        receipt.with_user(inspector).quality_check_ids.do_pass()
         receipt.with_user(inspector).move_ids.write({'quantity': 50.0, 'picked': True})
         receipt.with_user(inspector).button_validate()
 
-        qc = po.with_user(buyer).material_qc_ids
-        self.assertEqual(len(qc), 1)
-        self.assertEqual(qc.state, 'pending')
-
-        qc_as_inspector = qc.with_user(inspector)
-        qc_as_inspector.line_ids.write({'passed_qty': 50.0, 'failed_qty': 0.0})
-        qc_as_inspector.action_validate_qc()
-
-        self.assertEqual(qc.state, 'done')
-        self.assertEqual(qc.result, 'passed')
-        self.assertEqual(qc.inspector_id, inspector)
+        self.assertEqual(receipt.state, 'done')
+        self.assertEqual(receipt.quality_check_ids.user_id, inspector)
+        receipt.quality_check_ids.with_user(manager).do_reset_to_todo()
+        self.assertEqual(receipt.quality_check_ids.quality_state, 'none')
         self.assertEqual(
             self.env['stock.quant']._get_available_quantity(self.yarn, self.warehouse.lot_stock_id),
             50.0,
         )
 
-    def test_06_demo_loaders_idempotent(self):
+    def test_05_demo_loaders_idempotent(self):
         if not self.env.ref('textile_purchase.demo_material_yarn', raise_if_not_found=False):
             self.skipTest('Demo master materials are not loaded.')
         PurchaseOrder = self.env['purchase.order']
-        MaterialQC = self.env['textile.material.qc']
+        QualityPoint = self.env['textile.quality.point']
 
         PurchaseOrder._load_textile_purchase_demo()
-        MaterialQC._load_demo_data()
+        QualityPoint._load_demo_data()
+        QualityPoint._load_demo_data()
 
-        pending_po = self.env.ref('textile_quality.demo_po_pending_qc')
-        partial_po = self.env.ref('textile_quality.demo_po_partial_qc_done')
-        self.assertEqual(pending_po.material_qc_ids.state, 'pending')
-        self.assertEqual(partial_po.material_qc_ids.state, 'done')
-        self.assertEqual(partial_po.material_qc_ids.result, 'partial')
+        qcp_fabric = self.env.ref('textile_quality.demo_qcp_fabric_gsm')
+        qcp_knitting = self.env.ref('textile_quality.demo_qcp_knitting_gsm')
+        qc_yarn = self.env.ref('textile_quality.demo_qc_yarn_moisture')
+        qc_fabric = self.env.ref('textile_quality.demo_qc_fabric_gsm')
+        alert = self.env.ref('textile_quality.demo_alert_shade')
 
-        # Simulate interrupted demo / force-demo re-run (including a PO reverted to draft)
-        pending_po.write({'state': 'draft'})
-        PurchaseOrder._load_textile_purchase_demo()
-        MaterialQC._load_demo_data()
+        self.assertEqual(qcp_fabric.picking_type_ids, self.warehouse.in_type_id)
+        self.assertEqual(qcp_knitting.picking_type_ids, self.warehouse.manu_type_id)
+        self.assertEqual(qc_yarn.quality_state, 'fail')
+        self.assertEqual(qc_fabric.quality_state, 'pass')
+        self.assertEqual(alert.check_id, qc_yarn)
 
-        self.assertEqual(pending_po.state, 'purchase')
-        self.assertEqual(pending_po.material_qc_ids.state, 'pending')
-        self.assertEqual(partial_po.material_qc_ids.state, 'done')
+    def test_06_internal_transfer_qcp_blocks_until_pass(self):
+        team = self.env.ref('textile_quality.quality_team_main')
+        self.env['textile.quality.point'].create({
+            'title': 'Internal Issue Check',
+            'team_id': team.id,
+            'product_ids': [Command.set([self.finished_product.id])],
+            'picking_type_ids': [Command.set([self.warehouse.int_type_id.id])],
+            'measure_on': 'operation',
+            'test_type': 'passfail',
+        })
+        shelf = self.env['stock.location'].create({
+            'name': 'Production Floor',
+            'usage': 'internal',
+            'location_id': self.warehouse.view_location_id.id,
+            'company_id': self.company.id,
+        })
+        self.env['stock.quant']._update_available_quantity(
+            self.finished_product,
+            self.warehouse.lot_stock_id,
+            15.0,
+        )
+        internal = self.env['stock.picking'].create({
+            'picking_type_id': self.warehouse.int_type_id.id,
+            'location_id': self.warehouse.lot_stock_id.id,
+            'location_dest_id': shelf.id,
+            'move_ids': [Command.create({
+                'product_id': self.finished_product.id,
+                'product_uom_qty': 10.0,
+                'uom_id': self.finished_product.uom_id.id,
+                'location_id': self.warehouse.lot_stock_id.id,
+                'location_dest_id': shelf.id,
+            })],
+        })
+        internal.action_confirm()
+        self.assertEqual(internal.quality_check_todo, 1)
+        internal.move_ids.write({'quantity': 10.0, 'picked': True})
+        with self.assertRaises(UserError):
+            internal.button_validate()
+
+        internal.quality_check_ids.do_pass()
+        internal.button_validate()
+        self.assertEqual(internal.state, 'done')
+        self.assertEqual(
+            self.env['stock.quant']._get_available_quantity(self.finished_product, shelf),
+            10.0,
+        )
 
     def test_07_qcp_passfail_measure_and_blocking_transfer(self):
         team = self.env.ref('textile_quality.quality_team_main')
@@ -329,11 +416,11 @@ class TestTextileQuality(TransactionCase):
             {
                 'title': 'Visual Cone Inspection',
                 'team_id': team.id,
+                'user_id': self.env.user.id,
                 'product_ids': [Command.set([self.finished_product.id])],
                 'picking_type_ids': [Command.set([self.warehouse.in_type_id.id])],
                 'measure_on': 'operation',
                 'test_type': 'passfail',
-                'is_blocking': True,
             },
             {
                 'title': 'Carton Gross Weight Check',
@@ -346,7 +433,6 @@ class TestTextileQuality(TransactionCase):
                 'norm_unit': 'kg',
                 'tolerance_min': 95.0,
                 'tolerance_max': 105.0,
-                'is_blocking': True,
             },
         ])
 
@@ -377,6 +463,7 @@ class TestTextileQuality(TransactionCase):
         self.assertEqual(measure_check.quality_state, 'pass')
 
         passfail_check = picking.quality_check_ids.filtered(lambda c: c.test_type == 'passfail')
+        self.assertEqual(passfail_check.user_id, self.env.user)
         passfail_check.do_pass()
         self.assertEqual(picking.quality_check_todo, 0)
         self.assertEqual(picking.quality_check_pass, 2)
@@ -457,7 +544,6 @@ class TestTextileQuality(TransactionCase):
             'picking_type_ids': [Command.set([self.warehouse.manu_type_id.id])],
             'measure_on': 'operation',
             'test_type': 'passfail',
-            'is_blocking': True,
         })
 
         mo = self.env['mrp.production'].create({
@@ -518,7 +604,9 @@ class TestTextileQuality(TransactionCase):
         p2 = _make_receipt()
         self.assertEqual(len(p2.quality_check_ids.filtered(lambda c: c.point_id == periodic_qcp)), 0)
 
-        periodic_qcp.last_check_date = fields.Datetime.now() - timedelta(days=2)
+        p1.quality_check_ids.filtered(lambda c: c.point_id == periodic_qcp).write({
+            'control_date': fields.Datetime.now() - timedelta(days=2),
+        })
         p3 = _make_receipt()
         self.assertEqual(len(p3.quality_check_ids.filtered(lambda c: c.point_id == periodic_qcp)), 1)
 
@@ -582,24 +670,20 @@ class TestTextileQuality(TransactionCase):
         receipt = po.picking_ids
         receipt.move_ids.write({'quantity': 20.0, 'picked': True})
         receipt.button_validate()
-        qc = po.material_qc_ids
 
         check = self.env['textile.quality.check'].create({
             'title': 'Cone Moisture Check',
             'team_id': team.id,
             'product_id': self.yarn.id,
             'picking_id': receipt.id,
-            'material_qc_id': qc.id,
-            'reason_id': reason.id,
             'additional_note': 'Moisture 10.1%',
         })
         check.do_fail()
         alert_action = check.action_create_alert()
         alert = self.env['textile.quality.alert'].browse(alert_action['res_id'])
+        alert.reason_id = reason
         self.assertEqual(alert.check_id, check)
-        self.assertEqual(alert.purchase_id, po)
         self.assertEqual(alert.partner_id, self.supplier)
-        self.assertEqual(alert.material_qc_id, qc)
         self.assertEqual(alert.reason_id, reason)
         self.assertGreaterEqual(team.alert_open_count, 1)
         self.assertGreaterEqual(team.check_fail_count, 1)
@@ -608,60 +692,74 @@ class TestTextileQuality(TransactionCase):
         self.assertTrue(alert.stage_done)
         self.assertTrue(alert.date_close)
 
-        qc_alert_action = qc.action_create_quality_alert()
-        qc_alert = self.env['textile.quality.alert'].browse(qc_alert_action['res_id'])
-        self.assertEqual(qc_alert.material_qc_id, qc)
+        pick_alert_action = receipt.action_create_quality_alert()
+        pick_alert = self.env['textile.quality.alert'].browse(pick_alert_action['res_id'])
+        self.assertEqual(pick_alert.picking_id, receipt)
+        self.assertEqual(pick_alert.purchase_id, po)
 
-    def test_12_qc_centre_enforces_pending_qcp_before_stock_release(self):
-        lab_team = self.env.ref('textile_quality.quality_team_lab')
-        self.env['textile.quality.point'].create({
-            'title': 'Mandatory Yarn Count Check in QC Centre',
-            'team_id': lab_team.id,
-            'product_ids': [Command.set([self.yarn.id])],
-            'picking_type_ids': [Command.set([self.warehouse.material_qc_in_type_id.id])],
+    def test_12_qcp_enterprise_apply_on_category_responsible_and_notes(self):
+        point_fields = self.env['textile.quality.point']._fields
+        for removed in ('material_type', 'is_blocking', 'reason_id', 'last_check_date'):
+            self.assertNotIn(removed, point_fields)
+        for added in ('apply_on', 'user_id', 'notes'):
+            self.assertIn(added, point_fields)
+
+        check_fields = self.env['textile.quality.check']._fields
+        for removed in ('material_type', 'is_blocking', 'reason_id', 'tag_ids', 'purchase_id', 'picking_type_id', 'move_id', 'norm', 'product_tmpl_id'):
+            self.assertNotIn(removed, check_fields)
+        for added in ('lot_ids', 'lot_line_id', 'measure_on', 'qty_to_test', 'qty_line', 'qty_passed', 'qty_failed', 'uom_id', 'quality_rate', 'failure_location_id', 'warning_message', 'product_tracking', 'show_lot_text', 'allowed_product_ids', 'hide_picking_id', 'hide_production_id'):
+            self.assertIn(added, check_fields)
+
+        parent_categ = self.env['product.category'].create({'name': 'Textile Fabrics'})
+        child_categ = self.env['product.category'].create({
+            'name': 'Woven Suiting',
+            'parent_id': parent_categ.id,
+        })
+        suiting = self.env['product.template'].create({
+            'name': 'Wool Blend Suiting',
+            'categ_id': child_categ.id,
+            'type': 'consu',
+            'is_storable': True,
+            'uom_id': self.kg_uom.id,
+        }).product_variant_id
+
+        team = self.env.ref('textile_quality.quality_team_main')
+        qcp = self.env['textile.quality.point'].create({
+            'title': 'Category Fabric Check',
+            'apply_on': 'category',
+            'product_category_ids': [Command.set([parent_categ.id])],
+            'picking_type_ids': [Command.set([self.warehouse.in_type_id.id])],
+            'team_id': team.id,
+            'user_id': self.env.user.id,
             'measure_on': 'product',
-            'test_type': 'measure',
-            'norm': 40.0,
-            'norm_unit': 'Ne',
-            'tolerance_min': 39.0,
-            'tolerance_max': 41.0,
-            'is_blocking': True,
+            'test_type': 'passfail',
+            'notes': 'Internal QC SOP reference note.',
+        })
+        self.assertEqual(qcp.notes, 'Internal QC SOP reference note.')
+
+        qcp.apply_on = 'product'
+        qcp._onchange_apply_on()
+        self.assertFalse(qcp.product_category_ids)
+        qcp.write({
+            'apply_on': 'category',
+            'product_category_ids': [Command.set([parent_categ.id])],
         })
 
-        po = self.env['purchase.order'].create({
+        supplier_loc = self.env.ref('stock.stock_location_suppliers')
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.warehouse.in_type_id.id,
+            'location_id': supplier_loc.id,
+            'location_dest_id': self.warehouse.lot_stock_id.id,
             'partner_id': self.supplier.id,
-            'is_material_po': True,
-            'order_line': [Command.create({
-                'product_id': self.yarn.id,
-                'product_qty': 30.0,
+            'move_ids': [Command.create({
+                'product_id': suiting.id,
+                'product_uom_qty': 12.0,
                 'uom_id': self.kg_uom.id,
-                'price_unit': 240.0,
+                'location_id': supplier_loc.id,
+                'location_dest_id': self.warehouse.lot_stock_id.id,
             })],
         })
-        po.button_confirm()
-        receipt = po.picking_ids
-        self.assertEqual(receipt.quality_check_count, 1)
-
-        # Receiving into Quality Check Centre must not be blocked
-        receipt.move_ids.write({'quantity': 30.0, 'picked': True})
-        receipt.button_validate()
-        qc = po.material_qc_ids
-        self.assertEqual(qc.quality_check_count, 1)
-        self.assertEqual(qc.quality_check_todo, 1)
-
-        # Releasing passed qty to WH/Stock waits until Measure Check completes
-        with self.assertRaises(UserError):
-            qc.action_validate_qc()
-
-        measure_check = qc.quality_check_ids
-        measure_check.write({'measure': 40.2})
-        measure_check.do_measure()
-        self.assertEqual(measure_check.quality_state, 'pass')
-        self.assertEqual(qc.quality_check_todo, 0)
-
-        qc.action_validate_qc()
-        self.assertEqual(qc.state, 'done')
-        self.assertEqual(
-            self.env['stock.quant']._get_available_quantity(self.yarn, self.warehouse.lot_stock_id),
-            30.0,
-        )
+        picking.action_confirm()
+        checks = picking.quality_check_ids.filtered(lambda c: c.point_id == qcp)
+        self.assertEqual(len(checks), 1)
+        self.assertEqual(checks.user_id, self.env.user)
