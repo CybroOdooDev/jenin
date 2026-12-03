@@ -16,7 +16,7 @@ class PurchaseOrder(models.Model):
         string='Manufacturing Order',
         readonly=True,
         copy=False,
-        help='Manufacturing order created when this purchase order is confirmed.',
+        help='Manufacturing order created when the yarn receipt for this purchase order is validated.',
     )
 
     production_count = fields.Integer(
@@ -28,40 +28,6 @@ class PurchaseOrder(models.Model):
     def _compute_production_count(self):
         for order in self:
             order.production_count = 1 if order.production_id else 0
-
-    def _create_warp_manufacturing_order(self):
-        for order in self:
-            planning = order.warp_planning_id
-            if (
-                not planning
-                or order.state not in ('purchase', 'done')
-                or order.production_id
-                or planning.state == 'cancelled'
-            ):
-                continue
-
-            active_pos = planning.purchase_ids.filtered(
-                lambda po: po.state != 'cancel'
-            )
-            if active_pos.filtered(lambda po: po.state not in ('purchase', 'done')):
-                continue
-
-            production = planning._create_manufacturing_order()
-            confirmed_pos = active_pos.filtered(
-                lambda po: po.state in ('purchase', 'done') and not po.production_id
-            )
-            if confirmed_pos:
-                confirmed_pos.write({'production_id': production.id})
-
-    def button_confirm(self):
-        res = super().button_confirm()
-        self._create_warp_manufacturing_order()
-        return res
-
-    def button_approve(self, *args, **kwargs):
-        res = super().button_approve(*args, **kwargs)
-        self._create_warp_manufacturing_order()
-        return res
 
     def action_view_production(self):
         self.ensure_one()
