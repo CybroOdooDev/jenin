@@ -32,9 +32,19 @@ class MrpProduction(models.Model):
         copy=False,
         tracking=True,
     )
+    knitting_type = fields.Selection(
+        selection=[
+            ('weft', 'Weft Knitting'),
+            ('warp', 'Warp Knitting'),
+        ],
+        string='Knitting Type',
+        default='weft',
+        tracking=True,
+    )
     knitting_machine_id = fields.Many2one(
         'mrp.workcenter',
         string='Knitting Machine',
+        domain="[('is_knitting_machine', '=', True), ('knitting_type', '=', knitting_type)]",
         tracking=True,
     )
     operator_id = fields.Many2one(
@@ -71,8 +81,16 @@ class MrpProduction(models.Model):
     target_gsm = fields.Float(string='Target GSM')
     target_width = fields.Float(string='Target Width (in)')
     stitch_length = fields.Float(string='Stitch Length (mm)')
-    machine_gauge = fields.Char(string='Gauge / Needles')
-    machine_diameter = fields.Char(string='Cylinder Diameter')
+    machine_gauge = fields.Char(
+        string='Gauge / Needles',
+        related='knitting_machine_id.machine_gauge',
+        readonly=True,
+    )
+    machine_diameter = fields.Char(
+        string='Cylinder Diameter',
+        related='knitting_machine_id.machine_diameter',
+        readonly=True,
+    )
 
     production_log_ids = fields.One2many(
         'knitting.production.log',
@@ -140,6 +158,29 @@ class MrpProduction(models.Model):
             mo.avg_rpm = (sum(rpm_logs.mapped('rpm')) / len(rpm_logs)) if rpm_logs else 0.0
             mo.break_count = len(breaks)
             mo.total_break_minutes = sum(breaks.mapped('duration_minutes'))
+
+    @api.onchange('knitting_type')
+    def _onchange_knitting_type(self):
+        if self.knitting_machine_id and self.knitting_machine_id.knitting_type != self.knitting_type:
+            self.knitting_machine_id = False
+
+    @api.constrains('production_type', 'knitting_type', 'knitting_machine_id')
+    def _check_knitting_machine_type(self):
+        for mo in self:
+            if mo.production_type != 'knitting' or not mo.knitting_machine_id:
+                continue
+            if not mo.knitting_machine_id.is_knitting_machine:
+                raise ValidationError(_(
+                    'Work center "%s" is not marked as a Knitting Machine.'
+                ) % mo.knitting_machine_id.display_name)
+            if mo.knitting_machine_id.knitting_type != mo.knitting_type:
+                raise ValidationError(_(
+                    'Machine "%s" is configured for %s and cannot be used for %s.'
+                ) % (
+                    mo.knitting_machine_id.display_name,
+                    dict(mo.knitting_machine_id._fields['knitting_type'].selection).get(mo.knitting_machine_id.knitting_type),
+                    dict(mo._fields['knitting_type'].selection).get(mo.knitting_type),
+                ))
 
     @api.constrains('rpm', 'target_gsm', 'target_width', 'stitch_length')
     def _check_knitting_specs(self):

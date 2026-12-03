@@ -1,22 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Inherit Product Template Form -->
-    <record id="product_template_view_form_knitting" model="ir.ui.view">
-        <field name="name">product.template.view.form.knitting</field>
-        <field name="model">product.template</field>
-        <field name="inherit_id" ref="product.product_template_form_view"/>
-        <field name="arch" type="xml">
-            <xpath expr="//field[@name='categ_id']" position="after">
-                <field name="material_type"/>
-                <field name="material_composition" invisible="not material_type"/>
-                <field name="material_spec" invisible="not material_type"
-                       placeholder="e.g., 30s Combed / Single Jersey, 180 GSM, 60 in"/>
-            </xpath>
-        </field>
-    </record>
-
     <!-- Inherit Product Template Search -->
-   <!-- Inherit Product Template Search -->
     <record id="product_template_view_search_knitting" model="ir.ui.view">
         <field name="name">product.template.view.search.knitting</field>
         <field name="model">product.template</field>
@@ -33,34 +17,5 @@
                 </group>
             </xpath>
         </field>
-    </record>
-
-    <!-- Yarns Window Action -->
-    <record id="action_knitting_yarn_products" model="ir.actions.act_window">
-        <field name="name">Yarns</field>
-        <field name="res_model">product.template</field>
-        <field name="view_mode">list,form</field>
-        <field name="domain">[('material_type', '=', 'yarn')]</field>
-        <field name="context">{
-            'default_material_type': 'yarn',
-            'default_is_material': True,
-            'default_tracking': 'lot',
-            'default_type': 'consu',
-            'default_is_storable': True,
-        }</field>
-    </record>
-
-    <!-- Greige Fabrics Window Action -->
-    <record id="action_knitting_greige_fabrics" model="ir.actions.act_window">
-        <field name="name">Greige Fabrics</field>
-        <field name="res_model">product.template</field>
-        <field name="view_mode">list,form</field>
-        <field name="domain">[('material_type', '=', 'greige_fabric')]</field>
-        <field name="context">{
-            'default_material_type': 'greige_fabric',
-            'default_is_material': True,
-            'default_type': 'consu',
-            'default_is_storable': True,
-        }</field>
     </record>
 </odoo>

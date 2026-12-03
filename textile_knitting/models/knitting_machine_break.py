@@ -40,6 +40,7 @@ class KnittingMachineBreak(models.Model):
     machine_id = fields.Many2one(
         'mrp.workcenter',
         string='Knitting Machine',
+        domain="[('is_knitting_machine', '=', True)]",
         required=True,
     )
     operator_id = fields.Many2one(

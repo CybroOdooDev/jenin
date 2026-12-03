@@ -20,32 +20,29 @@
               action="action_knitting_machine_break"
               sequence="40"/>
 
-    <menuitem id="menu_knitting_products" name="Products" parent="menu_knitting_root" sequence="50"/>
-    <menuitem id="menu_knitting_yarns"
-              name="Yarns"
-              parent="menu_knitting_products"
-              action="action_knitting_yarn_products"
-              sequence="10"/>
-    <menuitem id="menu_knitting_greige_fabrics"
-              name="Greige Fabrics"
-              parent="menu_knitting_products"
-              action="action_knitting_greige_fabrics"
+    <!-- Knitting Configuration under Main Textile Configuration Menu -->
+    <menuitem id="menu_knitting_config"
+              name="Knitting"
+              parent="textile_base.textile_menu_configuration"
               sequence="20"/>
-
-    <menuitem id="menu_knitting_config" name="Configuration" parent="menu_knitting_root" sequence="90"/>
     <menuitem id="menu_knitting_machines"
               name="Knitting Machines"
               parent="menu_knitting_config"
-              action="mrp.mrp_workcenter_action"
+              action="action_knitting_machines"
               sequence="10"/>
+    <menuitem id="menu_knitting_boms"
+              name="Bills of Materials"
+              parent="menu_knitting_config"
+              action="mrp.mrp_bom_form_action"
+              sequence="20"/>
     <menuitem id="menu_knitting_break_reasons"
               name="Break Reasons"
               parent="menu_knitting_config"
               action="action_knitting_break_reason"
-              sequence="20"/>
+              sequence="30"/>
     <menuitem id="menu_knitting_knit_structures"
               name="Knit Structures"
               parent="menu_knitting_config"
               action="action_knitting_knit_structure"
-              sequence="30"/>
+              sequence="40"/>
 </odoo>
