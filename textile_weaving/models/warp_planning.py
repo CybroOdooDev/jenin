@@ -63,6 +63,20 @@ class TextileWarpPlanning(models.Model):
         help='Total number of warp ends summed across all warp yarn lines.',
     )
 
+    total_warp_qty = fields.Float(
+        string='Total Warp Qty',
+        compute='_compute_yarn_totals',
+        store=True,
+        help='Total required warp yarn quantity summed across warp lines.',
+    )
+
+    total_weft_qty = fields.Float(
+        string='Total Weft Qty',
+        compute='_compute_yarn_totals',
+        store=True,
+        help='Total required weft yarn quantity summed across weft lines.',
+    )
+
     planned_length = fields.Float(
         string='Planned Length',
         tracking=True,
@@ -81,6 +95,52 @@ class TextileWarpPlanning(models.Model):
         'planning_id',
         string='Warp Yarn Details',
         help='Warp yarn lines detailing the yarns, ends, lengths, and quantities required.',
+    )
+
+    weft_line_ids = fields.One2many(
+        'textile.warp.planning.weft.line',
+        'planning_id',
+        string='Weft Yarn Details',
+        copy=True,
+        help='Weft yarn lines detailing the weft yarns and quantities for construction.',
+    )
+
+    weave_structure = fields.Selection([
+        ('plain', 'Plain'),
+        ('twill', 'Twill'),
+        ('satin', 'Satin'),
+    ], string='Weave Structure', tracking=True,
+        help='Weave pattern structure of the planned fabric.')
+
+    epi = fields.Float(
+        string='EPI',
+        help='Ends per inch in the warp direction.',
+    )
+
+    ppi = fields.Float(
+        string='PPI',
+        help='Picks per inch in the weft direction.',
+    )
+
+    reed = fields.Char(
+        string='Reed',
+        help='Reed count or denting specification.',
+    )
+
+    fabric_width = fields.Float(
+        string='Width',
+        help='Target fabric width.',
+    )
+
+    fabric_width_uom = fields.Selection([
+        ('inch', 'Inches'),
+        ('cm', 'cm'),
+    ], string='Width Unit', default='inch',
+        help='Unit of measure for target fabric width.')
+
+    gsm = fields.Float(
+        string='GSM',
+        help='Target fabric weight in grams per square meter.',
     )
 
     operation_line_ids = fields.One2many(
@@ -146,6 +206,11 @@ class TextileWarpPlanning(models.Model):
             }))
         return commands
 
+    @api.onchange('fabric_id')
+    def _onchange_fabric_id(self):
+        self.fabric_type_id = self.fabric_id.fabric_type_id if self.fabric_id else False
+        self._sync_operation_workcenters(raise_on_mismatch=False)
+
     @api.onchange('fabric_type_id')
     def _onchange_fabric_type_id(self):
         self._sync_operation_workcenters(raise_on_mismatch=False)
@@ -165,6 +230,104 @@ class TextileWarpPlanning(models.Model):
         for record in self:
             record.total_ends = sum(record.line_ids.mapped('ends'))
 
+    @api.depends('line_ids.required_quantity', 'weft_line_ids.required_quantity')
+    def _compute_yarn_totals(self):
+        for record in self:
+            record.total_warp_qty = sum(record.line_ids.mapped('required_quantity'))
+            record.total_weft_qty = sum(record.weft_line_ids.mapped('required_quantity'))
+
+    @api.onchange(
+        'planned_length',
+        'planned_length_uom_id',
+        'ppi',
+        'fabric_width',
+        'fabric_width_uom',
+    )
+    def _onchange_yarn_calc_params(self):
+        self.line_ids._compute_required_quantity()
+        self.weft_line_ids._compute_required_quantity()
+        self._compute_yarn_totals()
+
+    def _get_planned_length_meters(self):
+        self.ensure_one()
+        if self.planned_length <= 0:
+            return 0.0
+        meter_uom = self.env.ref('uom.product_uom_meter', raise_if_not_found=False)
+        if meter_uom and self.planned_length_uom_id and self.planned_length_uom_id != meter_uom:
+            try:
+                return self.planned_length_uom_id._compute_quantity(
+                    self.planned_length, meter_uom, raise_if_failure=True
+                )
+            except UserError:
+                return self.planned_length
+        return self.planned_length
+
+    def _get_fabric_width_inches(self):
+        self.ensure_one()
+        if self.fabric_width <= 0:
+            return 0.0
+        if self.fabric_width_uom == 'cm':
+            return self.fabric_width / 2.54
+        return self.fabric_width
+
+    @api.model
+    def _is_weight_uom(self, uom):
+        if not uom:
+            return False
+        weight_uoms = self.env['uom.uom']
+        for xml_id in (
+            'uom.product_uom_kgm',
+            'uom.product_uom_gram',
+            'uom.product_uom_ton',
+            'uom.product_uom_lb',
+            'uom.product_uom_oz',
+        ):
+            rec = self.env.ref(xml_id, raise_if_not_found=False)
+            if rec:
+                weight_uoms |= rec
+        unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
+        current = uom
+        visited = set()
+        while current and current.id not in visited:
+            if current in weight_uoms:
+                return True
+            if unit_uom and current == unit_uom:
+                return False
+            visited.add(current.id)
+            current = getattr(current, 'relative_uom_id', False)
+        return False
+
+    @api.model
+    def _compute_yarn_weight(
+        self, total_length_m, yarn_count, count_unit, waste_percent=0.0, target_uom=False
+    ):
+        """Convert total yarn length in meters and yarn count into target UoM weight."""
+        if total_length_m <= 0 or yarn_count <= 0:
+            return 0.0
+        unit = count_unit or 'ne'
+        if unit == 'ne':
+            weight_kg = total_length_m / (1693.36 * yarn_count)
+        elif unit == 'tex':
+            weight_kg = (total_length_m * yarn_count) / 1000000.0
+        elif unit == 'denier':
+            weight_kg = (total_length_m * yarn_count) / 9000000.0
+        else:
+            return 0.0
+
+        weight_kg *= 1.0 + (waste_percent or 0.0) / 100.0
+        if target_uom and self._is_weight_uom(target_uom):
+            kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
+            if kg_uom and target_uom != kg_uom:
+                try:
+                    converted = kg_uom._compute_quantity(
+                        weight_kg, target_uom, raise_if_failure=True
+                    )
+                    return target_uom.round(converted)
+                except UserError:
+                    pass
+            return target_uom.round(weight_kg)
+        return round(weight_kg, 2)
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -172,14 +335,23 @@ class TextileWarpPlanning(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'textile.warp.planning'
                 ) or 'New'
+            if vals.get('fabric_id') and not vals.get('fabric_type_id'):
+                fabric = self.env['product.product'].browse(vals['fabric_id'])
+                if fabric.fabric_type_id:
+                    vals['fabric_type_id'] = fabric.fabric_type_id.id
 
         records = super().create(vals_list)
         for record, vals in zip(records, vals_list):
-            if vals.get('fabric_type_id') and 'operation_line_ids' not in vals:
+            if record.fabric_type_id and 'operation_line_ids' not in vals:
                 record._sync_operation_workcenters(raise_on_mismatch=False)
         return records
 
     def write(self, vals):
+        if vals.get('fabric_id') and 'fabric_type_id' not in vals:
+            fabric = self.env['product.product'].browse(vals['fabric_id'])
+            vals = dict(vals, fabric_type_id=fabric.fabric_type_id.id or False)
+        elif 'fabric_id' in vals and not vals['fabric_id'] and 'fabric_type_id' not in vals:
+            vals = dict(vals, fabric_type_id=False)
         res = super().write(vals)
         if 'fabric_type_id' in vals and 'operation_line_ids' not in vals:
             self.filtered(lambda r: r.state == 'draft')._sync_operation_workcenters(
@@ -222,27 +394,28 @@ class TextileWarpPlanning(models.Model):
                     % line.yarn_id.display_name
                 )
 
-        # Check yarn availability
-        shortages = self._get_yarn_shortages()
+        if self._is_create_mo_on_receipt_enabled():
+            # Check yarn availability before creating MO when receipt-gated flow is enabled
+            shortages = self._get_yarn_shortages()
 
-        if shortages:
-            active_purchases = self.purchase_ids.filtered(
-                lambda po: po.state != 'cancel'
-            )
-            uncovered_shortages = self._get_uncovered_shortages(
-                shortages, active_purchases
-            )
-
-            if uncovered_shortages:
-                purchase_orders = self._create_shortage_purchase_orders(
-                    uncovered_shortages
+            if shortages:
+                active_purchases = self.purchase_ids.filtered(
+                    lambda po: po.state != 'cancel'
                 )
-                active_purchases |= purchase_orders
+                uncovered_shortages = self._get_uncovered_shortages(
+                    shortages, active_purchases
+                )
 
-            if self.state == 'draft':
-                self.state = 'waiting_material'
+                if uncovered_shortages:
+                    purchase_orders = self._create_shortage_purchase_orders(
+                        uncovered_shortages
+                    )
+                    active_purchases |= purchase_orders
 
-            return self._action_open_purchase_orders(active_purchases)
+                if self.state == 'draft':
+                    self.state = 'waiting_material'
+
+                return self._action_open_purchase_orders(active_purchases)
 
         production = self._create_manufacturing_order()
 
@@ -571,7 +744,17 @@ class TextileWarpPlanning(models.Model):
             'target': 'current',
         }
 
+    @api.model
+    def _is_create_mo_on_receipt_enabled(self):
+        param = (
+            self.env['ir.config_parameter']
+            .sudo()
+            .search([('key', '=', 'textile_base.create_mo_on_receipt')], limit=1)
+        )
+        return str(param.value).lower() in ('true', '1') if param else False
+
     def _get_yarn_shortages(self):
+        company = self.company_id or self.env.company
         required_by_yarn = {}
 
         for line in self.line_ids:
@@ -584,11 +767,36 @@ class TextileWarpPlanning(models.Model):
                 required_by_yarn.get(product, 0.0) + line.required_quantity
             )
 
+        po_uom_field = self._get_uom_field_name('purchase.order.line')
         shortages = []
         for product, required_qty in required_by_yarn.items():
-            shortage_qty = required_qty - product.free_qty
+            is_storable = (
+                product.is_storable
+                if 'is_storable' in product._fields
+                else product.type == 'product'
+            )
+            if is_storable:
+                available_qty = product.with_company(company).free_qty
+            else:
+                received_lines = (
+                    self.purchase_ids.filtered(lambda po: po.state != 'cancel')
+                    .mapped('order_line')
+                    .filtered(lambda l: l.product_id == product)
+                )
+                available_qty = 0.0
+                for po_line in received_lines:
+                    if po_line.qty_received <= 0:
+                        continue
+                    line_uom = (
+                        (po_line[po_uom_field] if po_uom_field else False)
+                        or product.uom_id
+                    )
+                    available_qty += line_uom._compute_quantity(
+                        po_line.qty_received, product.uom_id
+                    )
 
-            if shortage_qty > 0:
+            shortage_qty = required_qty - available_qty
+            if product.uom_id.compare(shortage_qty, 0.0) > 0:
                 shortages.append({
                     'product': product,
                     'quantity': shortage_qty,
@@ -622,7 +830,7 @@ class TextileWarpPlanning(models.Model):
         for shortage in shortages:
             product = shortage['product']
             remaining_qty = shortage['quantity'] - ordered_by_yarn.get(product, 0.0)
-            if remaining_qty > 0:
+            if product.uom_id.compare(remaining_qty, 0.0) > 0:
                 uncovered.append({
                     'product': product,
                     'quantity': remaining_qty,
@@ -691,6 +899,8 @@ class TextileWarpPlanning(models.Model):
                 'company_id': company.id,
                 'order_line': order_lines,
             }
+            if 'is_material_po' in self.env['purchase.order']._fields:
+                po_vals['is_material_po'] = True
             if self.planning_date:
                 po_vals['date_planned'] = fields.Datetime.to_datetime(
                     self.planning_date
@@ -735,8 +945,8 @@ class TextileWarpPlanningLine(models.Model):
         'product.product',
         string='Warp Yarn',
         required=True,
-        domain=[('is_material', '=', True)],
-        context={'default_is_material': True},
+        domain=[('is_material', '=', True), ('material_type', '=', 'yarn')],
+        context={'default_is_material': True, 'default_material_type': 'yarn'},
         help='Warp yarn material required for this line.',
     )
 
@@ -746,13 +956,29 @@ class TextileWarpPlanningLine(models.Model):
         help='Number of warp ends allocated to this yarn.',
     )
 
-    required_length = fields.Float(
-        string='Required Length',
-        help='Required warp length for this yarn line.',
+    yarn_count = fields.Float(
+        string='Yarn Count',
+        help='Numeric yarn count used to calculate required quantity.',
+    )
+
+    yarn_count_unit = fields.Selection([
+        ('ne', 'Ne'),
+        ('tex', 'Tex'),
+        ('denier', 'Denier'),
+    ], string='Count Unit', default='ne',
+        help='Count system for the warp yarn (Ne, Tex, or Denier).')
+
+    waste_percent = fields.Float(
+        string='Waste %',
+        default=0.0,
+        help='Optional wastage percentage added to the calculated warp yarn quantity.',
     )
 
     required_quantity = fields.Float(
         string='Required Yarn Quantity',
+        compute='_compute_required_quantity',
+        store=True,
+        readonly=False,
         help='Required quantity of warp yarn in the yarn unit of measure.',
     )
 
@@ -769,10 +995,30 @@ class TextileWarpPlanningLine(models.Model):
         help='Additional notes or remarks for this warp yarn line.',
     )
 
-    @api.onchange('yarn_id')
-    def _onchange_yarn_id(self):
-        if self.yarn_id and not self.required_length and self.planning_id.planned_length:
-            self.required_length = self.planning_id.planned_length
+    @api.depends(
+        'ends',
+        'yarn_count',
+        'yarn_count_unit',
+        'waste_percent',
+        'yarn_id',
+        'yarn_id.uom_id',
+        'planning_id.planned_length',
+        'planning_id.planned_length_uom_id',
+    )
+    def _compute_required_quantity(self):
+        for line in self:
+            if line.yarn_count > 0 and line.ends > 0 and line.planning_id:
+                length_m = line.planning_id._get_planned_length_meters()
+                if length_m > 0:
+                    line.required_quantity = line.planning_id._compute_yarn_weight(
+                        line.ends * length_m,
+                        line.yarn_count,
+                        line.yarn_count_unit,
+                        line.waste_percent,
+                        line.uom_id,
+                    )
+                    continue
+            line.required_quantity = line.required_quantity or 0.0
 
 
 class TextileWarpPlanningOperation(models.Model):
@@ -837,3 +1083,102 @@ class TextileWarpPlanningOperation(models.Model):
                 return
         if self.operation_id.workcenter_id:
             self.workcenter_id = self.operation_id.workcenter_id
+
+
+class TextileWarpPlanningWeftLine(models.Model):
+    _name = 'textile.warp.planning.weft.line'
+    _description = 'Warp Planning Weft Line'
+
+    planning_id = fields.Many2one(
+        'textile.warp.planning',
+        string='Warp Planning',
+        required=True,
+        ondelete='cascade',
+        help='Parent warp planning record for this weft yarn line.',
+    )
+
+    yarn_id = fields.Many2one(
+        'product.product',
+        string='Weft Yarn',
+        required=True,
+        domain=[('is_material', '=', True), ('material_type', '=', 'yarn')],
+        context={'default_is_material': True, 'default_material_type': 'yarn'},
+        help='Weft yarn material for this line.',
+    )
+
+    yarn_count = fields.Float(
+        string='Yarn Count',
+        help='Numeric yarn count used to calculate required weft quantity.',
+    )
+
+    yarn_count_unit = fields.Selection([
+        ('ne', 'Ne'),
+        ('tex', 'Tex'),
+        ('denier', 'Denier'),
+    ], string='Count Unit', default='ne',
+        help='Count system for the weft yarn (Ne, Tex, or Denier).')
+
+    weft_share_percent = fields.Float(
+        string='Share %',
+        default=100.0,
+        help='Percentage of weft picks using this yarn.',
+    )
+
+    waste_percent = fields.Float(
+        string='Waste %',
+        default=0.0,
+        help='Optional wastage percentage added to the calculated weft yarn quantity.',
+    )
+
+    required_quantity = fields.Float(
+        string='Required Yarn Quantity',
+        compute='_compute_required_quantity',
+        store=True,
+        readonly=False,
+        help='Required quantity of weft yarn in the yarn unit of measure.',
+    )
+
+    uom_id = fields.Many2one(
+        'uom.uom',
+        string='UoM',
+        related='yarn_id.uom_id',
+        readonly=True,
+        help='Unit of measure of the selected weft yarn.',
+    )
+
+    remarks = fields.Char(
+        string='Remarks',
+        help='Additional notes or remarks for this weft yarn line.',
+    )
+
+    @api.depends(
+        'yarn_count',
+        'yarn_count_unit',
+        'weft_share_percent',
+        'waste_percent',
+        'yarn_id',
+        'yarn_id.uom_id',
+        'planning_id.planned_length',
+        'planning_id.planned_length_uom_id',
+        'planning_id.ppi',
+        'planning_id.fabric_width',
+        'planning_id.fabric_width_uom',
+    )
+    def _compute_required_quantity(self):
+        for line in self:
+            planning = line.planning_id
+            if line.yarn_count > 0 and planning:
+                length_m = planning._get_planned_length_meters()
+                width_in = planning._get_fabric_width_inches()
+                if length_m > 0 and width_in > 0 and planning.ppi > 0:
+                    share = (line.weft_share_percent or 100.0) / 100.0
+                    total_length_m = planning.ppi * width_in * length_m * share
+                    line.required_quantity = planning._compute_yarn_weight(
+                        total_length_m,
+                        line.yarn_count,
+                        line.yarn_count_unit,
+                        line.waste_percent,
+                        line.uom_id,
+                    )
+                    continue
+            line.required_quantity = line.required_quantity or 0.0

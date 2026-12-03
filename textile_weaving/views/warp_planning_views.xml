@@ -71,7 +71,9 @@
                             <field name="planning_date" readonly="state != 'draft'"/>
                             <field name="fabric_id" context="{'default_is_material': True}"
                                    readonly="state != 'draft'"/>
-                            <field name="fabric_type_id" readonly="state != 'draft'"/>
+                            <field name="fabric_type_id"
+                                   readonly="state != 'draft'"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="company_id" groups="base.group_multi_company"
                                    readonly="state != 'draft'"/>
                         </group>
@@ -84,6 +86,8 @@
                                        options="{'no_open': True, 'no_create': True}"/>
                             </div>
                             <field name="total_ends"/>
+                            <field name="total_warp_qty"/>
+                            <field name="total_weft_qty"/>
                         </group>
                     </group>
 
@@ -91,14 +95,50 @@
                         <page string="Warp Yarn Details" name="warp_yarn_details">
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
-                                    <field name="yarn_id" context="{'default_is_material': True}"/>
+                                    <field name="yarn_id"
+                                           context="{'default_is_material': True, 'default_material_type': 'yarn'}"/>
                                     <field name="ends"/>
-                                    <field name="required_length"/>
+                                    <field name="yarn_count"/>
+                                    <field name="yarn_count_unit"/>
+                                    <field name="waste_percent" optional="show"/>
                                     <field name="required_quantity"/>
                                     <field name="uom_id" optional="show"/>
                                     <field name="remarks"/>
                                 </list>
                             </field>
+                        </page>
+                        <page string="Weft Yarn Details" name="weft_yarn_details">
+                            <field name="weft_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="yarn_id"
+                                           context="{'default_is_material': True, 'default_material_type': 'yarn'}"/>
+                                    <field name="yarn_count"/>
+                                    <field name="yarn_count_unit"/>
+                                    <field name="weft_share_percent" optional="show"/>
+                                    <field name="waste_percent" optional="show"/>
+                                    <field name="required_quantity"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Fabric Construction" name="fabric_construction">
+                            <group>
+                                <group>
+                                    <field name="weave_structure" readonly="state != 'draft'"/>
+                                    <field name="epi" readonly="state != 'draft'"/>
+                                    <field name="ppi" readonly="state != 'draft'"/>
+                                </group>
+                                <group>
+                                    <field name="reed" readonly="state != 'draft'"/>
+                                    <label for="fabric_width"/>
+                                    <div class="o_row">
+                                        <field name="fabric_width" readonly="state != 'draft'"/>
+                                        <field name="fabric_width_uom" readonly="state != 'draft'"/>
+                                    </div>
+                                    <field name="gsm" readonly="state != 'draft'"/>
+                                </group>
+                            </group>
                         </page>
                         <page string="Operations" name="operations">
                             <field name="operation_line_ids" readonly="state != 'draft'">
@@ -129,6 +169,9 @@
                 <field name="planning_date"/>
                 <field name="fabric_id"/>
                 <field name="fabric_type_id" optional="show"/>
+                <field name="weave_structure" optional="hide"/>
+                <field name="fabric_width" optional="hide"/>
+                <field name="gsm" optional="hide"/>
                 <field name="total_ends"/>
                 <field name="planned_length"/>
                 <field name="planned_length_uom_id" optional="show"/>

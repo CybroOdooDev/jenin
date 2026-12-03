@@ -10,6 +10,8 @@ class StockPicking(models.Model):
         return res
 
     def _create_warp_manufacturing_order(self):
+        if not self.env['textile.warp.planning']._is_create_mo_on_receipt_enabled():
+            return
         plannings = self.env['textile.warp.planning']
         for picking in self:
             if picking.state != 'done' or picking.picking_type_code != 'incoming':
