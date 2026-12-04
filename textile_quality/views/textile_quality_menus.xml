@@ -1,21 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="textile_qc_receipts_action" model="ir.actions.act_window">
-        <field name="name">Receipts (QC)</field>
-        <field name="res_model">stock.picking</field>
-        <field name="view_mode">list,kanban,form,calendar</field>
-        <field name="domain">[('is_qc_receipt', '=', True)]</field>
-        <field name="context">{'restricted_picking_type_code': 'incoming'}</field>
-    </record>
-
-    <record id="textile_qc_returns_action" model="ir.actions.act_window">
-        <field name="name">QC Returns</field>
-        <field name="res_model">stock.picking</field>
-        <field name="view_mode">list,kanban,form,calendar</field>
-        <field name="domain">[('return_id.is_qc_receipt', '=', True)]</field>
-        <field name="context">{'restricted_picking_type_code': 'outgoing'}</field>
-    </record>
-
     <!-- ================================================================ -->
     <!-- 1. Standalone Enterprise Quality App (App Switcher Root)         -->
     <!-- ================================================================ -->
@@ -52,29 +36,6 @@
               parent="menu_textile_quality_control"
               sequence="30"
               action="textile_quality_alert_action"/>
-
-    <menuitem id="menu_textile_quality_centre"
-              name="Quality Check Centre"
-              parent="menu_textile_quality_root"
-              sequence="30"/>
-
-    <menuitem id="menu_textile_material_qc_batches"
-              name="Material QC Batches"
-              parent="menu_textile_quality_centre"
-              sequence="10"
-              action="textile_material_qc_action"/>
-
-    <menuitem id="menu_textile_quality_receipts"
-              name="Receipts (QC)"
-              parent="menu_textile_quality_centre"
-              sequence="20"
-              action="textile_qc_receipts_action"/>
-
-    <menuitem id="menu_textile_quality_returns"
-              name="QC Returns"
-              parent="menu_textile_quality_centre"
-              sequence="30"
-              action="textile_qc_returns_action"/>
 
     <menuitem id="menu_textile_quality_reporting"
               name="Reporting"
@@ -143,57 +104,42 @@
               sequence="10"
               action="textile_quality_check_action"/>
 
-    <menuitem id="textile_base_menu_quality_centre"
-              name="Quality Check Centre"
-              parent="textile_base_menu_quality"
-              sequence="20"
-              action="textile_material_qc_action"/>
-
     <menuitem id="textile_base_menu_quality_alerts"
               name="Quality Alerts"
               parent="textile_base_menu_quality"
-              sequence="30"
+              sequence="20"
               action="textile_quality_alert_action"/>
 
     <menuitem id="textile_base_menu_quality_points"
               name="Control Points"
               parent="textile_base_menu_quality"
-              sequence="40"
+              sequence="30"
               action="textile_quality_point_action"/>
 
-    <menuitem id="textile_base_menu_quality_receipts"
-              name="Receipts (QC)"
-              parent="textile_base_menu_quality"
-              sequence="50"
-              action="textile_qc_receipts_action"/>
-
-    <menuitem id="textile_base_menu_quality_returns"
-              name="QC Returns"
-              parent="textile_base_menu_quality"
-              sequence="60"
-              action="textile_qc_returns_action"/>
-
-    <menuitem id="textile_base_menu_quality_config"
-              name="Configuration"
-              parent="textile_base_menu_quality"
-              sequence="90"
+    <menuitem id="textile_base_menu_config_quality"
+              name="Quality"
+              parent="textile_base.textile_menu_configuration"
+              sequence="20"
               groups="textile_quality.group_textile_qc_manager"/>
 
     <menuitem id="textile_base_menu_quality_teams"
               name="Quality Teams"
-              parent="textile_base_menu_quality_config"
+              parent="textile_base_menu_config_quality"
               sequence="10"
+              groups="textile_quality.group_textile_qc_manager"
               action="textile_quality_team_action"/>
 
     <menuitem id="textile_base_menu_quality_reasons"
               name="Failure Reasons"
-              parent="textile_base_menu_quality_config"
+              parent="textile_base_menu_config_quality"
               sequence="20"
+              groups="textile_quality.group_textile_qc_manager"
               action="textile_quality_reason_action"/>
 
     <menuitem id="textile_base_menu_quality_tags"
               name="Quality Tags"
-              parent="textile_base_menu_quality_config"
+              parent="textile_base_menu_config_quality"
               sequence="30"
+              groups="textile_quality.group_textile_qc_manager"
               action="textile_quality_tag_action"/>
 </odoo>

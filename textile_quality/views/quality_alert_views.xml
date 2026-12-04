@@ -102,7 +102,6 @@
                             <field name="production_id" invisible="not production_id"/>
                             <field name="workcenter_id" invisible="not workcenter_id"/>
                             <field name="check_id" invisible="not check_id"/>
-                            <field name="material_qc_id" invisible="not material_qc_id"/>
                             <field name="date_assign"/>
                             <field name="date_close" invisible="not date_close"/>
                             <field name="company_id" groups="base.group_multi_company"/>
