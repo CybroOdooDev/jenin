@@ -10,7 +10,7 @@
     />
     <menuitem
         id="menu_weaving_planning"
-        name="Planning"
+        name="Warp Planning"
         parent="menu_textile_weaving_root"
         action="action_textile_warp_planning"
         sequence="10"

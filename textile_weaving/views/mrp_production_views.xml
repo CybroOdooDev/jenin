@@ -8,7 +8,7 @@
         <field name="arch" type="xml">
 
             <xpath expr="//field[@name='product_id']" position="after">
-                <field name="warp_planning_id"/>
+                <field name="warp_planning_id" invisible="not warp_planning_id" readonly="1"/>
             </xpath>
 
             <xpath expr="//notebook//field[@name='workorder_ids']" position="attributes">
