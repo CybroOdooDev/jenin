@@ -785,6 +785,9 @@ class TextileWarpPlanning(models.Model):
                 required_by_yarn.get(product, 0.0) + line.required_quantity
             )
 
+        self.env['stock.move'].flush_model()
+        self.env['stock.move.line'].flush_model()
+        self.env['stock.quant'].flush_model()
         po_uom_field = self._get_uom_field_name('purchase.order.line')
         shortages = []
         for product, required_qty in required_by_yarn.items():
@@ -797,6 +800,13 @@ class TextileWarpPlanning(models.Model):
                 prod_ctx = product.with_company(company)
                 if src_location:
                     prod_ctx = prod_ctx.with_context(location=src_location.id)
+                prod_ctx.invalidate_recordset([
+                    'qty_available',
+                    'virtual_available',
+                    'free_qty',
+                    'incoming_qty',
+                    'outgoing_qty',
+                ])
                 available_qty = prod_ctx.free_qty
             else:
                 received_lines = (
@@ -886,7 +896,9 @@ class TextileWarpPlanning(models.Model):
                 vendor_orders[vendor] = []
 
             po_uom = (seller[seller_uom_field] if seller_uom_field else False) or product.uom_id
-            po_qty = product.uom_id._compute_quantity(quantity, po_uom)
+            po_qty = product.uom_id._compute_quantity(
+                quantity, po_uom, rounding_method='UP'
+            )
             vendor_orders[vendor].append({
                 'product': product,
                 'quantity': po_qty,
