@@ -32,6 +32,12 @@
                     <field name="break_count" widget="statinfo" string="Breaks"/>
                 </button>
             </xpath>
+            <xpath expr="//field[@name='product_id' and @default_focus='1']" position="attributes">
+                <attribute name="domain">[('material_type', '=', 'greige_fabric')] if production_type == 'knitting' else []</attribute>
+            </xpath>
+            <xpath expr="//field[@name='move_raw_ids']//field[@name='product_id']" position="attributes">
+                <attribute name="domain">[('type', '=', 'consu'), ('material_type', '=', 'yarn')] if parent.production_type == 'knitting' else [('type', '=', 'consu')]</attribute>
+            </xpath>
             <xpath expr="//field[@name='user_id']" position="after">
                 <field name="production_type" invisible="1"/>
                 <field name="knitting_program_id" invisible="production_type != 'knitting'"/>
@@ -85,13 +91,15 @@
                                'default_rpm': rpm,
                            }">
                         <list editable="bottom">
-                            <field name="date"/>
+                            <field name="start_time"/>
+                            <field name="end_time"/>
+                            <field name="duration_hours" string="Hours" readonly="1" sum="Total Hours"/>
                             <field name="machine_id" options="{'no_create': True}"/>
                             <field name="operator_id" options="{'no_create': True}"/>
                             <field name="rpm"/>
                             <field name="produced_qty" sum="Total Produced"/>
                             <field name="waste_qty" sum="Total Waste"/>
-                            <field name="notes"/>
+                            <field name="notes" optional="hide"/>
                         </list>
                     </field>
                 </page>
@@ -111,8 +119,8 @@
                             <field name="operator_id" options="{'no_create': True}"/>
                             <field name="start_time"/>
                             <field name="end_time"/>
-                            <field name="duration_minutes" sum="Total Stoppage (Min)"/>
-                            <field name="remarks"/>
+                            <field name="duration_minutes" string="Min" sum="Total Stoppage (Min)"/>
+                            <field name="remarks" optional="hide"/>
                         </list>
                     </field>
                 </page>

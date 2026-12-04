@@ -1,4 +1,5 @@
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class MrpWorkcenter(models.Model):
@@ -20,3 +21,14 @@ class MrpWorkcenter(models.Model):
     )
     machine_gauge = fields.Char(string='Gauge / Needles')
     machine_diameter = fields.Char(string='Cylinder Diameter')
+    batch_capacity = fields.Float(
+        string='Batch Capacity',
+        default=0.0,
+        help='Default batch size per Knitting Order when this machine is selected (0 = no automatic split).',
+    )
+
+    @api.constrains('batch_capacity')
+    def _check_batch_capacity(self):
+        for wc in self:
+            if wc.batch_capacity < 0:
+                raise ValidationError(_('Batch capacity cannot be negative.'))

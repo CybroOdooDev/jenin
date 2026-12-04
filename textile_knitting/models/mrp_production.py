@@ -2,16 +2,6 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 
-class StockMove(models.Model):
-    _inherit = 'stock.move'
-
-    knitting_program_line_id = fields.Many2one(
-        'knitting.program.line',
-        string='Knitting Programme Line',
-        copy=False,
-    )
-
-
 class MrpProduction(models.Model):
     _inherit = 'mrp.production'
 
@@ -180,6 +170,8 @@ class MrpProduction(models.Model):
     def _onchange_knitting_type(self):
         if self.knitting_machine_id and self.knitting_machine_id.knitting_type != self.knitting_type:
             self.knitting_machine_id = False
+        if self.knitting_type == 'warp' and self.fabric_form == 'tubular':
+            self.fabric_form = 'open_width'
 
     @api.constrains('production_type', 'knitting_type', 'knitting_machine_id')
     def _check_knitting_machine_type(self):
@@ -279,6 +271,25 @@ class MrpProduction(models.Model):
                 if non_cancelled and all(p.state == 'done' for p in non_cancelled):
                     program.state = 'done'
         return res
+
+    def _get_backorder_mo_vals(self):
+        vals = super()._get_backorder_mo_vals()
+        if self.production_type == 'knitting':
+            vals.update({
+                'production_type': 'knitting',
+                'knitting_program_id': self.knitting_program_id.id,
+                'knitting_type': self.knitting_type,
+                'knitting_machine_id': self.knitting_machine_id.id,
+                'operator_id': self.operator_id.id,
+                'rpm': self.rpm,
+                'knit_structure_id': self.knit_structure_id.id,
+                'fabric_form': self.fabric_form,
+                'target_gsm': self.target_gsm,
+                'target_width': self.target_width,
+                'stitch_length': self.stitch_length,
+                'expected_wastage_pct': self.expected_wastage_pct,
+            })
+        return vals
 
     def action_view_production_logs(self):
         self.ensure_one()

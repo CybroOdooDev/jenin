@@ -12,6 +12,7 @@
         'views/product_template_views.xml',
         'views/fabric_type_views.xml',
         'views/mrp_workcenter_views.xml',
+        'views/res_config_settings_views.xml',
         'views/textile_menus.xml',
         'data/textile_data.xml',
     ],

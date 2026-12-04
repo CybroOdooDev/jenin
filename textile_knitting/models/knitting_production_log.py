@@ -5,7 +5,7 @@ from odoo.exceptions import ValidationError
 class KnittingProductionLog(models.Model):
     _name = 'knitting.production.log'
     _description = 'Knitting Production Log'
-    _order = 'date desc, id desc'
+    _order = 'start_time desc, id desc'
 
     production_id = fields.Many2one(
         'mrp.production',
@@ -34,10 +34,12 @@ class KnittingProductionLog(models.Model):
         store=True,
         readonly=True,
     )
-    date = fields.Date(
-        string='Date',
-        default=fields.Date.context_today,
-        required=True,
+    start_time = fields.Datetime(string='Start Time', default=fields.Datetime.now)
+    end_time = fields.Datetime(string='End Time')
+    duration_hours = fields.Float(
+        string='Duration (Hours)',
+        compute='_compute_duration_hours',
+        store=True,
     )
     machine_id = fields.Many2one(
         'mrp.workcenter',
@@ -60,6 +62,14 @@ class KnittingProductionLog(models.Model):
         readonly=True,
     )
     notes = fields.Text(string='Notes')
+
+    @api.depends('start_time', 'end_time')
+    def _compute_duration_hours(self):
+        for rec in self:
+            if rec.start_time and rec.end_time and rec.end_time > rec.start_time:
+                rec.duration_hours = round((rec.end_time - rec.start_time).total_seconds() / 3600.0, 2)
+            else:
+                rec.duration_hours = 0.0
 
     @api.onchange('production_id')
     def _onchange_production_id(self):
@@ -91,3 +101,9 @@ class KnittingProductionLog(models.Model):
                 raise ValidationError(_('Produced quantity and waste quantity cannot be negative.'))
             if rec.produced_qty == 0 and rec.waste_qty == 0:
                 raise ValidationError(_('Enter either a Produced Qty or Waste Qty greater than zero.'))
+
+    @api.constrains('start_time', 'end_time')
+    def _check_shift_times(self):
+        for rec in self:
+            if rec.start_time and rec.end_time and rec.end_time <= rec.start_time:
+                raise ValidationError(_('End Time must be after Start Time.'))

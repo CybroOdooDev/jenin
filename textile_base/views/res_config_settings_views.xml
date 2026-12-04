@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_textile" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.textile</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Textile Management" string="Textile Management" name="textile_base">
+                    <block title="Weaving Workflow" name="textile_weaving_workflow_block">
+                        <setting id="create_mo_on_receipt_setting"
+                                 string="Create MO on Receipt Validation"
+                                 help="When enabled, create shortage Purchase Orders on Warp Planning confirmation and create the Manufacturing Order only after validating the yarn receipt. Disable to use the standard Odoo Manufacturing flow.">
+                            <field name="create_mo_on_receipt"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="textile_config_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'textile_base', 'bin_size': False}</field>
+    </record>
+</odoo>

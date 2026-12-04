@@ -2,16 +2,6 @@ from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 
-class KnittingBreakReason(models.Model):
-    _name = 'knitting.break.reason'
-    _description = 'Knitting Machine Break Reason'
-    _order = 'name'
-
-    name = fields.Char(string='Reason', required=True, translate=True)
-    code = fields.Char(string='Code')
-    active = fields.Boolean(default=True)
-
-
 class KnittingMachineBreak(models.Model):
     _name = 'knitting.machine.break'
     _description = 'Knitting Machine Break / Stoppage'
