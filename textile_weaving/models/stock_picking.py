@@ -14,20 +14,32 @@ class StockPicking(models.Model):
             return
         plannings = self.env['textile.warp.planning']
         for picking in self:
-            if picking.state != 'done' or picking.picking_type_code != 'incoming':
+            if picking.state != 'done':
                 continue
-            purchase_orders = (
-                picking.purchase_id
-                | picking.move_ids.mapped('purchase_line_id.order_id')
-            )
-            for order in purchase_orders:
-                planning = order.warp_planning_id
-                if (
-                    planning
-                    and planning.state in ('draft', 'waiting_material')
-                    and not planning.production_id
-                ):
-                    plannings |= planning
+            if picking.picking_type_code == 'incoming':
+                purchase_orders = (
+                    picking.purchase_id
+                    | picking.move_ids.mapped('purchase_line_id.order_id')
+                )
+                for order in purchase_orders:
+                    planning = order.warp_planning_id
+                    if (
+                        planning
+                        and planning.state in ('draft', 'waiting_material')
+                        and not planning.production_id
+                    ):
+                        plannings |= planning
+            elif picking.picking_type_code == 'internal':
+                moved_products = picking.move_ids.filtered(
+                    lambda m: m.state == 'done'
+                ).mapped('product_id')
+                if moved_products:
+                    plannings |= self.env['textile.warp.planning'].search([
+                        ('state', '=', 'waiting_material'),
+                        ('production_id', '=', False),
+                        ('company_id', '=', picking.company_id.id),
+                        ('line_ids.yarn_id', 'in', moved_products.ids),
+                    ])
 
         for planning in plannings:
             if planning._get_yarn_shortages():

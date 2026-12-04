@@ -500,24 +500,24 @@ class TextileWarpPlanning(models.Model):
             if line.required_quantity <= 0:
                 continue
 
-            component_moves.append(fields.Command.create({
-                'product_id': line.yarn_id.id,
-                'uom_id': line.yarn_id.uom_id.id,
-                'product_uom_qty': line.required_quantity,
-                'location_id': production.location_src_id.id,
-                'location_dest_id': production.location_dest_id.id,
-            }))
+            move_vals = production._get_move_raw_values(
+                line.yarn_id,
+                line.required_quantity,
+                line.yarn_id.uom_id,
+            )
+            component_moves.append(fields.Command.create(move_vals))
 
         production_vals = {}
         if component_moves:
-            production_vals['move_raw_ids'] = component_moves
+            production_vals['move_raw_ids'] = [fields.Command.clear()] + component_moves
         if workorder_commands:
-            production_vals['workorder_ids'] = workorder_commands
+            production_vals['workorder_ids'] = [fields.Command.clear()] + workorder_commands
         if production_vals:
             production.write(production_vals)
 
-        # Confirm Manufacturing Order
+        # Confirm Manufacturing Order and reserve available stock
         production.action_confirm()
+        production.action_assign()
 
         # Link MO with Warp Planning
         self.write({
@@ -753,8 +753,26 @@ class TextileWarpPlanning(models.Model):
         )
         return str(param.value).lower() in ('true', '1') if param else False
 
+    def _get_mrp_source_location(self, company):
+        picking_type = self.env['stock.picking.type'].search([
+            ('code', '=', 'mrp_operation'),
+            '|',
+            ('company_id', '=', company.id),
+            ('company_id', '=', False),
+        ], limit=1)
+        if picking_type:
+            return (
+                picking_type.default_location_src_id
+                or picking_type.warehouse_id.lot_stock_id
+            )
+        warehouse = self.env['stock.warehouse'].search([
+            ('company_id', '=', company.id),
+        ], limit=1)
+        return warehouse.lot_stock_id if warehouse else False
+
     def _get_yarn_shortages(self):
         company = self.company_id or self.env.company
+        src_location = self._get_mrp_source_location(company)
         required_by_yarn = {}
 
         for line in self.line_ids:
@@ -776,7 +794,10 @@ class TextileWarpPlanning(models.Model):
                 else product.type == 'product'
             )
             if is_storable:
-                available_qty = product.with_company(company).free_qty
+                prod_ctx = product.with_company(company)
+                if src_location:
+                    prod_ctx = prod_ctx.with_context(location=src_location.id)
+                available_qty = prod_ctx.free_qty
             else:
                 received_lines = (
                     self.purchase_ids.filtered(lambda po: po.state != 'cancel')
