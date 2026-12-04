@@ -10,7 +10,7 @@
                     <block title="Weaving Workflow" name="textile_weaving_workflow_block">
                         <setting id="create_mo_on_receipt_setting"
                                  string="Create MO on Receipt Validation"
-                                 help="When enabled, create shortage Purchase Orders on Warp Planning confirmation and create the Manufacturing Order only after validating the yarn receipt. Disable to use the standard Odoo Manufacturing flow.">
+                                 help="When enabled, create shortage Purchase Orders on Production Planning confirmation and create the Manufacturing Order only after validating the yarn receipt. Disable to use the standard Odoo Manufacturing flow.">
                             <field name="create_mo_on_receipt"/>
                         </setting>
                     </block>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <record id="seq_warp_planning" model="ir.sequence">
-        <field name="name">Warp Planning</field>
-        <field name="code">textile.warp.planning</field>
-        <field name="prefix">WP/</field>
+    <record id="seq_production_planning" model="ir.sequence">
+        <field name="name">Production Planning</field>
+        <field name="code">textile.production.planning</field>
+        <field name="prefix">PP/</field>
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>

@@ -10,10 +10,17 @@
     />
     <menuitem
         id="menu_weaving_planning"
-        name="Warp Planning"
+        name="Production Planning"
         parent="menu_textile_weaving_root"
-        action="action_textile_warp_planning"
+        action="action_textile_production_planning"
         sequence="10"
+    />
+    <menuitem
+        id="menu_weaving_machine_plan"
+        name="Loom / Machine Plan"
+        parent="menu_textile_weaving_root"
+        action="action_textile_weaving_machine_plan"
+        sequence="15"
     />
     <menuitem
         id="menu_weaving_manufacturing_orders"

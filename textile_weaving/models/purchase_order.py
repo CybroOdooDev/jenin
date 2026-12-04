@@ -4,11 +4,11 @@ from odoo import fields, models
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
-    warp_planning_id = fields.Many2one(
-        'textile.warp.planning',
-        string='Warp Planning',
+    production_planning_id = fields.Many2one(
+        'textile.production.planning',
+        string='Production Planning',
         copy=False,
-        help='Warp planning record from which this purchase order was generated.',
+        help='Production planning record from which this purchase order was generated.',
     )
 
     production_id = fields.Many2one(
