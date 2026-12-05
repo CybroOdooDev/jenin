@@ -27,6 +27,7 @@
         "views/knitting_log_views.xml",
         "views/purchase_order_views.xml",
         "views/product_template_views.xml",
+        "views/res_config_settings_views.xml",
         "views/knitting_menus.xml",
     ],
     'license': 'LGPL-3',

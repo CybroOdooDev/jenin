@@ -10,7 +10,8 @@
                 <field name="knitting_type" invisible="not is_knitting_machine" required="is_knitting_machine"/>
                 <field name="machine_gauge" invisible="not is_knitting_machine" placeholder="e.g., 28G"/>
                 <field name="machine_diameter" invisible="not is_knitting_machine" placeholder="e.g., 24 in"/>
-                <field name="batch_capacity" invisible="not is_knitting_machine"/>
+                <field name="is_batch_assignment_enabled" invisible="1"/>
+                <field name="batch_capacity" invisible="not is_knitting_machine or not is_batch_assignment_enabled"/>
             </xpath>
             <xpath expr="//field[@name='capacity_ids']//field[@name='product_id']" position="attributes">
                 <attribute name="domain">[('material_type', '=', 'greige_fabric')] if parent.is_knitting_machine else []</attribute>

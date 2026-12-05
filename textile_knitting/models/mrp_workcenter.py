@@ -26,6 +26,14 @@ class MrpWorkcenter(models.Model):
         default=0.0,
         help='Default batch size per Knitting Order when this machine is selected (0 = no automatic split).',
     )
+    is_batch_assignment_enabled = fields.Boolean(
+        compute='_compute_is_batch_assignment_enabled',
+    )
+
+    def _compute_is_batch_assignment_enabled(self):
+        enabled = self.env['ir.config_parameter'].sudo().get_bool('textile_knitting.enable_batch_assignment')
+        for wc in self:
+            wc.is_batch_assignment_enabled = enabled
 
     @api.constrains('batch_capacity')
     def _check_batch_capacity(self):

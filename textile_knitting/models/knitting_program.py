@@ -97,6 +97,9 @@ class KnittingProgram(models.Model):
         tracking=True,
         help='Maximum quantity per Knitting Order when splitting into batches (0 = single Knitting Order).',
     )
+    is_batch_assignment_enabled = fields.Boolean(
+        compute='_compute_is_batch_assignment_enabled',
+    )
     remaining_qty = fields.Float(
         string='Remaining Qty',
         compute='_compute_remaining_qty',
@@ -398,11 +401,20 @@ class KnittingProgram(models.Model):
             return with_cap.sorted(key=lambda wc: (-caps[wc.id], wc.id))[:1]
         return (with_cap or free_machines)[:1]
 
+    @api.model
+    def _is_batch_assignment_enabled(self):
+        return self.env['ir.config_parameter'].sudo().get_bool('textile_knitting.enable_batch_assignment')
+
+    def _compute_is_batch_assignment_enabled(self):
+        enabled = self._is_batch_assignment_enabled()
+        for rec in self:
+            rec.is_batch_assignment_enabled = enabled
+
     def _plan_machine_batches(self, target_qty):
         """Return list of (batch_qty, machine) allocating primary machine then free compatible machines."""
         self.ensure_one()
         primary = self.machine_id
-        if self.batch_qty <= 0 or self.batch_qty >= target_qty:
+        if not self._is_batch_assignment_enabled() or self.batch_qty <= 0 or self.batch_qty >= target_qty:
             return [(target_qty, primary)]
         if target_qty / self.batch_qty > 200:
             raise UserError(_('Batch size is too small and would generate more than 200 Knitting Orders.'))
@@ -646,7 +658,7 @@ class KnittingProgram(models.Model):
                 self.planned_qty = bom.product_qty
                 self.uom_id = bom.uom_id
             self._populate_yarn_lines_from_bom()
-        if self.machine_id:
+        if self._is_batch_assignment_enabled() and self.machine_id:
             cap = self._get_machine_batch_capacity(self.machine_id)
             if cap > 0:
                 self.batch_qty = cap
@@ -666,7 +678,7 @@ class KnittingProgram(models.Model):
             return
         if self.bom_id and self.product_id and self.planned_qty > 0:
             self._populate_yarn_lines_from_bom()
-        if self.machine_id:
+        if self._is_batch_assignment_enabled() and self.machine_id:
             cap = self._get_machine_batch_capacity(self.machine_id)
             if cap > 0:
                 self.batch_qty = cap
@@ -675,6 +687,9 @@ class KnittingProgram(models.Model):
 
     @api.onchange('machine_id')
     def _onchange_machine_id(self):
+        if not self._is_batch_assignment_enabled():
+            self.batch_qty = 0.0
+            return
         cap = self._get_machine_batch_capacity(self.machine_id)
         if cap > 0:
             self.batch_qty = cap
@@ -691,9 +706,10 @@ class KnittingProgram(models.Model):
             best = self._select_best_machine_for_qty(free, self.planned_qty)
             if best:
                 self.machine_id = best
-                cap = self._get_machine_batch_capacity(best)
-                if cap > 0:
-                    self.batch_qty = cap
+                if self._is_batch_assignment_enabled():
+                    cap = self._get_machine_batch_capacity(best)
+                    if cap > 0:
+                        self.batch_qty = cap
         if self.knitting_type == 'warp' and self.fabric_form == 'tubular':
             self.fabric_form = 'open_width'
             self._onchange_planned_qty_bom()

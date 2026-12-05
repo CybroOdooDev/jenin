@@ -10,5 +10,6 @@ from . import mrp_production
 from . import mrp_workcenter
 from . import product_template
 from . import purchase_order
+from . import res_config_settings
 from . import stock_move
 from . import stock_picking
