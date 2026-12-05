@@ -245,82 +245,13 @@
         </field>
     </record>
 
-    <!-- Loom / Machine Plan Views & Action -->
-    <record id="view_textile_machine_plan_calendar" model="ir.ui.view">
-        <field name="name">textile.production.planning.operation.calendar</field>
-        <field name="model">textile.production.planning.operation</field>
-        <field name="arch" type="xml">
-            <calendar string="Loom / Machine Plan"
-                      date_start="date_start"
-                      date_stop="date_finished"
-                      color="workcenter_id"
-                      mode="week">
-                <field name="workcenter_id"/>
-                <field name="planning_id"/>
-                <field name="fabric_id"/>
-                <field name="stage"/>
-                <field name="priority"/>
-            </calendar>
-        </field>
-    </record>
-
-    <record id="view_textile_machine_plan_list" model="ir.ui.view">
-        <field name="name">textile.production.planning.operation.list</field>
-        <field name="model">textile.production.planning.operation</field>
-        <field name="arch" type="xml">
-            <list default_order="priority desc, date_start asc, id desc">
-                <field name="priority" widget="priority" optional="show"/>
-                <field name="workcenter_id"/>
-                <field name="stage"/>
-                <field name="name"/>
-                <field name="planning_id"/>
-                <field name="fabric_id"/>
-                <field name="duration_expected"/>
-                <field name="date_start"/>
-                <field name="date_finished"/>
-                <field name="state"/>
-            </list>
-        </field>
-    </record>
-
-    <record id="view_textile_machine_plan_pivot" model="ir.ui.view">
-        <field name="name">textile.production.planning.operation.pivot</field>
-        <field name="model">textile.production.planning.operation</field>
-        <field name="arch" type="xml">
-            <pivot string="Machine Load">
-                <field name="workcenter_id" type="row"/>
-                <field name="stage" type="col"/>
-                <field name="duration_expected" type="measure"/>
-            </pivot>
-        </field>
-    </record>
-
-    <record id="view_textile_machine_plan_search" model="ir.ui.view">
-        <field name="name">textile.production.planning.operation.search</field>
-        <field name="model">textile.production.planning.operation</field>
-        <field name="arch" type="xml">
-            <search string="Loom / Machine Plan">
-                <field name="workcenter_id"/>
-                <field name="planning_id"/>
-                <field name="fabric_id"/>
-                <filter name="filter_urgent" string="Urgent" domain="[('priority', '=', '1')]"/>
-                <filter name="filter_warping" string="Warping" domain="[('stage', '=', 'warping')]"/>
-                <filter name="filter_sizing" string="Sizing" domain="[('stage', '=', 'sizing')]"/>
-                <filter name="filter_weaving" string="Weaving" domain="[('stage', '=', 'weaving')]"/>
-                <group>
-                    <filter name="group_workcenter" string="Machine / Work Center" context="{'group_by': 'workcenter_id'}"/>
-                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage'}"/>
-                    <filter name="group_state" string="Plan Status" context="{'group_by': 'state'}"/>
-                </group>
-            </search>
-        </field>
-    </record>
-
+    <!-- Loom / Machine Plan Action (uses standard Odoo mrp.workorder views) -->
     <record id="action_textile_weaving_machine_plan" model="ir.actions.act_window">
         <field name="name">Loom / Machine Plan</field>
-        <field name="res_model">textile.production.planning.operation</field>
-        <field name="view_mode">calendar,list,pivot</field>
-        <field name="context">{'search_default_group_workcenter': 1}</field>
+        <field name="res_model">mrp.workorder</field>
+        <field name="view_mode">calendar,list,pivot,form</field>
+        <field name="domain">[('production_id.production_planning_id', '!=', False)]</field>
+        <field name="context">{'search_default_workcenter': 1}</field>
     </record>
 
 </odoo>

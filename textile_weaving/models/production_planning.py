@@ -722,9 +722,10 @@ class TextileProductionPlanning(models.Model):
         if production_vals:
             production.write(production_vals)
 
-        # Confirm Manufacturing Order and reserve available stock
+        # Confirm Manufacturing Order, reserve available stock, and plan work orders
         production.action_confirm()
         production.action_assign()
+        production.button_plan()
 
         # Link MO with Production Planning
         self.write({
