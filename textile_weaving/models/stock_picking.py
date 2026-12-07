@@ -30,6 +30,8 @@ class StockPicking(models.Model):
     def _create_production_manufacturing_order(self):
         if not self.env['textile.production.planning']._is_create_mo_on_receipt_enabled():
             return
+        req_enabled = self.env['textile.material.requisition']._is_material_requisition_enabled()
+        allowed_states = ('waiting_material',) if req_enabled else ('draft', 'waiting_material')
         plannings = self.env['textile.production.planning']
         for picking in self:
             if picking.state != 'done':
@@ -43,14 +45,14 @@ class StockPicking(models.Model):
                     planning = order.production_planning_id
                     if (
                         planning
-                        and planning.state in ('draft', 'waiting_material')
+                        and planning.state in allowed_states
                         and not planning.production_id
                     ):
                         plannings |= planning
             elif picking.picking_type_code == 'internal':
                 origin_plannings = picking._get_origin_production_plannings().filtered(
                     lambda p: (
-                        p.state in ('draft', 'waiting_material')
+                        p.state in allowed_states
                         and not p.production_id
                     )
                 )

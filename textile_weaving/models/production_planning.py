@@ -754,6 +754,15 @@ class TextileProductionPlanning(models.Model):
         if self.planned_length_uom_id:
             production_create_vals['uom_id'] = self.planned_length_uom_id.id
 
+        if self.env['textile.material.requisition']._is_material_requisition_enabled():
+            issued_req = self.requisition_ids.filtered(
+                lambda r: r.state in ('approved', 'issued')
+                and r.dest_location_id.usage == 'internal'
+                and any(l.issued_qty > 0 for l in r.line_ids)
+            )[:1]
+            if issued_req:
+                production_create_vals['location_src_id'] = issued_req.dest_location_id.id
+
         production = self.env['mrp.production'].create(production_create_vals)
 
         component_moves = []

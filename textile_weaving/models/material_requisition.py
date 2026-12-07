@@ -80,7 +80,7 @@ class TextileMaterialRequisition(models.Model):
         'stock.location',
         string='Destination Location',
         required=True,
-        domain="[('usage', 'in', ('internal', 'production'))]",
+        domain="[('usage', '=', 'internal')]",
         default=lambda self: self._default_dest_location_id(),
     )
 
