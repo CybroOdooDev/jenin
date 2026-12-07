@@ -15,3 +15,12 @@ class ResConfigSettings(models.TransientModel):
             'the Manufacturing Order immediately using the standard Odoo flow.'
         ),
     )
+    enable_material_requisition = fields.Boolean(
+        string='Enable Material Requisition Slips',
+        config_parameter='textile_base.enable_material_requisition',
+        help=(
+            'When enabled, allows creating, approving, issuing, and printing '
+            'Material Requisition Slips from Production Planning or Weaving. '
+            'When disabled, the standard workflow is used.'
+        ),
+    )

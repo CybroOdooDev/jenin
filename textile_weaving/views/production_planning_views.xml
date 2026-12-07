@@ -21,6 +21,12 @@
                             class="btn-primary"
                             invisible="state != 'draft'"/>
 
+                    <button name="action_create_material_requisition"
+                            type="object"
+                            string="Create Material Requisition"
+                            class="btn-secondary"
+                            invisible="not use_material_requisition or state == 'cancelled'"/>
+
                     <button name="action_done"
                             type="object"
                             string="Mark as Done"
@@ -50,13 +56,20 @@
                             <field name="purchase_count" widget="statinfo"
                                    string="Purchase Orders"/>
                         </button>
+                        <button name="action_view_material_requisitions"
+                                type="object"
+                                class="oe_stat_button"
+                                invisible="requisition_count == 0">
+                            <field name="requisition_count" widget="statinfo"
+                                   string="Requisitions"/>
+                        </button>
                         <button name="action_view_production"
                                 type="object"
                                 class="oe_stat_button"
-                                invisible="not production_id">
+                                invisible="production_count == 0">
 
                             <field name="production_count" widget="statinfo"
-                                   string="Manufacturing Order"/>
+                                   string="Manufacturing Orders"/>
 
                         </button>
                     </div>
@@ -69,7 +82,7 @@
                     <group>
                         <group>
                             <field name="planning_date" readonly="state != 'draft'"/>
-                            <field name="priority" widget="priority" readonly="state != 'draft'"/>
+                            <field name="use_material_requisition" invisible="1"/>
                             <field name="fabric_id" context="{'default_is_material': True}"
                                    readonly="state != 'draft'"/>
                             <field name="fabric_type_id"
@@ -155,12 +168,13 @@
                             <div class="mb-2" invisible="state != 'draft'">
                                 <button name="action_generate_beams"
                                         type="object"
-                                        string="Generate Beams"
+                                        string="Generate Beams / Batches"
                                         class="btn-secondary"/>
                             </div>
                             <field name="beam_line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
+                                    <field name="line_type"/>
                                     <field name="beam_no"/>
                                     <field name="ends"/>
                                     <field name="beam_length"/>
@@ -228,7 +242,6 @@
         <field name="model">textile.production.planning</field>
         <field name="arch" type="xml">
             <list>
-                <field name="priority" widget="priority" optional="show"/>
                 <field name="name"/>
                 <field name="planning_date"/>
                 <field name="fabric_id"/>

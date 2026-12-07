@@ -5,3 +5,6 @@ access_textile_production_planning_operation_user,Production Planning Operation 
 access_textile_production_planning_weft_line_user,Production Planning Weft Line User,textile.production.planning.weft.line,base.group_user,crud,
 access_textile_production_planning_beam_user,Production Planning Beam User,textile.production.planning.beam,base.group_user,crud,
 access_textile_production_planning_sizing_line_user,Production Planning Sizing Line User,textile.production.planning.sizing.line,base.group_user,crud,
+access_textile_material_requisition_user,Material Requisition User,textile.material.requisition,base.group_user,crud,
+access_textile_material_requisition_line_user,Material Requisition Line User,textile.material.requisition.line,base.group_user,crud,
+access_textile_weaving_shift_entry_user,Weaving Shift Entry User,textile.weaving.shift.entry,base.group_user,crud,

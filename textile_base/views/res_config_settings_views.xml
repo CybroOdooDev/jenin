@@ -13,6 +13,11 @@
                                  help="When enabled, create shortage Purchase Orders on Production Planning confirmation and create the Manufacturing Order only after validating the yarn receipt. Disable to use the standard Odoo Manufacturing flow.">
                             <field name="create_mo_on_receipt"/>
                         </setting>
+                        <setting id="enable_material_requisition_setting"
+                                 string="Material Requisition Slips"
+                                 help="When enabled, show and activate Material Requisition Slips (request, approval, store issue, shortage PO, and printable PDF slip). Disable to use the normal workflow.">
+                            <field name="enable_material_requisition"/>
+                        </setting>
                     </block>
                 </app>
             </xpath>
