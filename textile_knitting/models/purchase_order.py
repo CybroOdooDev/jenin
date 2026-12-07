@@ -10,6 +10,12 @@ class PurchaseOrder(models.Model):
         readonly=True,
         copy=False,
     )
+    knitting_requisition_id = fields.Many2one(
+        'knitting.material.requisition',
+        string='Material Requisition',
+        readonly=True,
+        copy=False,
+    )
     knitting_production_id = fields.Many2one(
         'mrp.production',
         string='Knitting Order',

@@ -20,14 +20,14 @@
                 <button name="action_view_production_logs"
                         type="object"
                         class="oe_stat_button"
-                        icon="fa-list-alt"
+                        icon="list_alt"
                         invisible="production_type != 'knitting'">
                     <field name="log_count" widget="statinfo" string="Logs"/>
                 </button>
                 <button name="action_view_machine_breaks"
                         type="object"
                         class="oe_stat_button"
-                        icon="fa-exclamation-triangle"
+                        icon="warning"
                         invisible="production_type != 'knitting'">
                     <field name="break_count" widget="statinfo" string="Breaks"/>
                 </button>
@@ -93,13 +93,24 @@
                         <list editable="bottom">
                             <field name="start_time"/>
                             <field name="end_time"/>
-                            <field name="duration_hours" string="Hours" readonly="1" sum="Total Hours"/>
+                            <field name="duration_hours" string="Hours" widget="float_time" options="{'show_seconds': True}" readonly="1" sum="Total Hours"/>
                             <field name="machine_id" options="{'no_create': True}"/>
                             <field name="operator_id" options="{'no_create': True}"/>
                             <field name="rpm"/>
                             <field name="produced_qty" sum="Total Produced"/>
                             <field name="waste_qty" sum="Total Waste"/>
                             <field name="notes" optional="hide"/>
+                            <button name="action_start" type="object" title="Start" class="btn-success px-2"
+                                    icon="play_arrow" invisible="state in ('running', 'done')"/>
+                            <button name="action_pause" type="object" title="Pause" class="btn-warning px-2"
+                                    icon="pause" invisible="state != 'running'"/>
+                            <button name="action_stop" type="object" title="Stop" class="btn-danger px-2"
+                                    icon="stop" invisible="state not in ('running', 'paused')"/>
+                            <field name="state" widget="badge"
+                                   decoration-info="state == 'draft'"
+                                   decoration-primary="state == 'running'"
+                                   decoration-warning="state == 'paused'"
+                                   decoration-success="state == 'done'"/>
                         </list>
                     </field>
                 </page>

@@ -5,3 +5,5 @@ access_knitting_production_log_user,knitting.production.log.user,knitting.produc
 access_knitting_machine_break_user,knitting.machine.break.user,knitting.machine.break,base.group_user,crud,
 access_knitting_break_reason_user,knitting.break.reason.user,knitting.break.reason,base.group_user,crud,
 access_knitting_knit_structure_user,knitting.knit.structure.user,knitting.knit.structure,base.group_user,crud,
+access_knitting_material_requisition_user,knitting.material.requisition.user,knitting.material.requisition,base.group_user,crud,
+access_knitting_material_requisition_line_user,knitting.material.requisition.line.user,knitting.material.requisition.line,base.group_user,crud,

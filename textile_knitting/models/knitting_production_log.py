@@ -34,12 +34,26 @@ class KnittingProductionLog(models.Model):
         store=True,
         readonly=True,
     )
-    start_time = fields.Datetime(string='Start Time', default=fields.Datetime.now)
+    start_time = fields.Datetime(string='Start Time')
     end_time = fields.Datetime(string='End Time')
+    last_resume_time = fields.Datetime(string='Last Resume Time', copy=False)
+    accumulated_seconds = fields.Float(string='Accumulated Seconds', default=0.0, copy=False)
     duration_hours = fields.Float(
         string='Duration (Hours)',
         compute='_compute_duration_hours',
         store=True,
+    )
+    state = fields.Selection(
+        selection=[
+            ('draft', 'To Do'),
+            ('running', 'In Progress'),
+            ('paused', 'Paused'),
+            ('done', 'Done'),
+        ],
+        string='Status',
+        default='draft',
+        required=True,
+        copy=False,
     )
     machine_id = fields.Many2one(
         'mrp.workcenter',
@@ -63,13 +77,62 @@ class KnittingProductionLog(models.Model):
     )
     notes = fields.Text(string='Notes')
 
-    @api.depends('start_time', 'end_time')
+    @api.depends('start_time', 'end_time', 'accumulated_seconds', 'state')
     def _compute_duration_hours(self):
         for rec in self:
-            if rec.start_time and rec.end_time and rec.end_time > rec.start_time:
-                rec.duration_hours = round((rec.end_time - rec.start_time).total_seconds() / 3600.0, 2)
+            if rec.accumulated_seconds > 0:
+                rec.duration_hours = rec.accumulated_seconds / 3600.0
+            elif rec.start_time and rec.end_time and rec.end_time > rec.start_time:
+                rec.duration_hours = (rec.end_time - rec.start_time).total_seconds() / 3600.0
             else:
                 rec.duration_hours = 0.0
+
+    def action_start(self):
+        now = fields.Datetime.now()
+        for rec in self:
+            if rec.state in ('running', 'done'):
+                continue
+            vals = {
+                'state': 'running',
+                'last_resume_time': now,
+                'end_time': False,
+            }
+            if not rec.start_time:
+                vals['start_time'] = now
+            rec.write(vals)
+
+    def action_pause(self):
+        now = fields.Datetime.now()
+        for rec in self:
+            if rec.state != 'running':
+                continue
+            elapsed = 0.0
+            if rec.last_resume_time and now > rec.last_resume_time:
+                elapsed = (now - rec.last_resume_time).total_seconds()
+            rec.write({
+                'state': 'paused',
+                'accumulated_seconds': rec.accumulated_seconds + elapsed,
+                'last_resume_time': False,
+                'end_time': now,
+            })
+
+    def action_stop(self):
+        now = fields.Datetime.now()
+        for rec in self:
+            if rec.state == 'done':
+                continue
+            elapsed = 0.0
+            if rec.state == 'running' and rec.last_resume_time and now > rec.last_resume_time:
+                elapsed = (now - rec.last_resume_time).total_seconds()
+            vals = {
+                'state': 'done',
+                'accumulated_seconds': rec.accumulated_seconds + elapsed,
+                'last_resume_time': False,
+                'end_time': now,
+            }
+            if not rec.start_time:
+                vals['start_time'] = now
+            rec.write(vals)
 
     @api.onchange('production_id')
     def _onchange_production_id(self):
@@ -92,15 +155,15 @@ class KnittingProductionLog(models.Model):
                     vals['operator_id'] = mo.operator_id.id
         return super().create(vals_list)
 
-    @api.constrains('rpm', 'produced_qty', 'waste_qty')
+    @api.constrains('rpm', 'produced_qty', 'waste_qty', 'state')
     def _check_non_negative_values(self):
         for rec in self:
             if rec.rpm < 0:
                 raise ValidationError(_('Machine RPM cannot be negative.'))
             if rec.produced_qty < 0 or rec.waste_qty < 0:
                 raise ValidationError(_('Produced quantity and waste quantity cannot be negative.'))
-            if rec.produced_qty == 0 and rec.waste_qty == 0:
-                raise ValidationError(_('Enter either a Produced Qty or Waste Qty greater than zero.'))
+            if rec.state == 'done' and rec.produced_qty == 0 and rec.waste_qty == 0:
+                raise ValidationError(_('Enter either a Produced Qty or Waste Qty greater than zero before stopping.'))
 
     @api.constrains('start_time', 'end_time')
     def _check_shift_times(self):

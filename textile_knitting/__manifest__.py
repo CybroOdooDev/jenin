@@ -25,6 +25,7 @@
         "views/mrp_production_views.xml",
         "views/mrp_workcenter_views.xml",
         "views/knitting_log_views.xml",
+        "views/knitting_material_requisition_views.xml",
         "views/purchase_order_views.xml",
         "views/product_template_views.xml",
         "views/res_config_settings_views.xml",

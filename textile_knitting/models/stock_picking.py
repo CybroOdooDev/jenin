@@ -23,7 +23,7 @@ class StockPicking(models.Model):
                 | picking.move_ids.mapped('purchase_line_id.order_id')
             )
             for order in purchase_orders:
-                program = order.knitting_program_id
+                program = order.knitting_program_id or order.knitting_requisition_id.program_id
                 if (
                     program
                     and program.state == 'confirmed'

@@ -187,6 +187,22 @@ class KnittingProgram(models.Model):
         string='Has Active Knitting Order',
         compute='_compute_production_count',
     )
+    is_material_requisition_enabled = fields.Boolean(
+        compute='_compute_is_material_requisition_enabled',
+    )
+    requisition_ids = fields.One2many(
+        'knitting.material.requisition',
+        'program_id',
+        string='Material Requisitions',
+    )
+    requisition_count = fields.Integer(
+        string='Requisitions Count',
+        compute='_compute_requisition_count',
+    )
+    has_active_requisition = fields.Boolean(
+        string='Has Active Material Requisition',
+        compute='_compute_requisition_count',
+    )
     produced_qty = fields.Float(
         string='Produced Quantity',
         compute='_compute_produced_qty',
@@ -263,7 +279,70 @@ class KnittingProgram(models.Model):
                 pk.picking_type_code == 'incoming' and pk.state not in ('done', 'cancel')
                 for pk in open_pos.mapped('picking_ids')
             )
-            rec.awaiting_po_receipt = bool(rec.has_yarn_shortage or has_draft_po or has_pending_receipt)
+            if open_pos and not has_draft_po and not has_pending_receipt and any(po.state in ('purchase', 'done') for po in open_pos):
+                rec.awaiting_po_receipt = False
+            else:
+                rec.awaiting_po_receipt = bool(rec.has_yarn_shortage or has_draft_po or has_pending_receipt)
+
+    @api.model
+    def _is_material_requisition_enabled(self):
+        return self.env['ir.config_parameter'].sudo().get_bool('textile_base.enable_material_requisition')
+
+    def _compute_is_material_requisition_enabled(self):
+        enabled = self._is_material_requisition_enabled()
+        for rec in self:
+            rec.is_material_requisition_enabled = enabled
+
+    @api.depends('requisition_ids', 'requisition_ids.state')
+    def _compute_requisition_count(self):
+        for rec in self:
+            rec.requisition_count = len(rec.requisition_ids)
+            rec.has_active_requisition = any(r.state != 'cancel' for r in rec.requisition_ids)
+
+    def action_create_material_requisition(self):
+        self.ensure_one()
+        if not self._is_material_requisition_enabled():
+            raise UserError(_('Material Requisition Slips are disabled in Settings.'))
+        if not self.yarn_line_ids:
+            raise UserError(_('Please add at least one yarn requirement line before creating a Material Requisition Slip.'))
+
+        line_cmds = [
+            fields.Command.create({
+                'product_id': line.yarn_product_id.id,
+                'requested_qty': line.required_qty or line.net_yarn_qty or 1.0,
+                'uom_id': line.uom_id.id,
+            })
+            for line in self.yarn_line_ids
+        ]
+        requisition = self.env['knitting.material.requisition'].create({
+            'program_id': self.id,
+            'required_date': self.date,
+            'company_id': self.company_id.id,
+            'line_ids': line_cmds,
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Material Requisition Slip'),
+            'res_model': 'knitting.material.requisition',
+            'view_mode': 'form',
+            'res_id': requisition.id,
+            'target': 'current',
+        }
+
+    def action_view_requisitions(self):
+        self.ensure_one()
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': _('Material Requisition Slips'),
+            'res_model': 'knitting.material.requisition',
+            'domain': [('program_id', '=', self.id)],
+            'context': {'default_program_id': self.id},
+        }
+        if len(self.requisition_ids) == 1:
+            action.update({'view_mode': 'form', 'res_id': self.requisition_ids.id})
+        else:
+            action['view_mode'] = 'list,form'
+        return action
 
     @api.depends('purchase_order_ids')
     def _compute_purchase_order_count(self):
@@ -780,6 +859,7 @@ class KnittingProgram(models.Model):
 
     def action_confirm(self):
         receipt_gated = self._is_create_mo_on_receipt_enabled()
+        requisition_required = self._is_material_requisition_enabled()
         redirect_pos = self.env['purchase.order']
         for rec in self:
             if rec.state != 'draft':
@@ -787,6 +867,8 @@ class KnittingProgram(models.Model):
             if not rec.yarn_line_ids:
                 raise UserError(_('Please add at least one yarn requirement line before confirming.'))
             rec._check_total_yarn_pct()
+            if requisition_required and not rec.requisition_ids.filtered(lambda r: r.state != 'cancel'):
+                raise UserError(_('Please create a Material Requisition Slip before confirming this programme.'))
 
             if receipt_gated:
                 po_lines = rec.yarn_line_ids.filtered(lambda l: l.shortage_qty > 0)
@@ -811,6 +893,14 @@ class KnittingProgram(models.Model):
                 else:
                     redirect_pos |= open_pos
             rec.state = 'confirmed'
+            if (
+                receipt_gated
+                and not rec.has_active_production
+                and not rec.has_yarn_shortage
+                and not rec.awaiting_po_receipt
+                and rec.purchase_order_ids.filtered(lambda po: po.state in ('purchase', 'done'))
+            ):
+                rec._create_knitting_order_record(via_receipt=True)
 
         if receipt_gated and len(self) == 1 and redirect_pos:
             action = {
