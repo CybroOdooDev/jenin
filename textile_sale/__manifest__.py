@@ -14,6 +14,7 @@
         'sale_stock',
     ],
     'data': [
+        'security/textile_sale_security.xml',
         'views/sale_order_views.xml',
         'views/stock_picking_views.xml',
         'views/textile_menus.xml',

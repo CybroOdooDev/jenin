@@ -5,6 +5,7 @@
     "category": "Human Resources",
     "depends": ["textile_base", "hr_skills", "hr_attendance", "hr_holidays", "maintenance", "mrp", "web"],
     "data": [
+        "security/textile_hr_security.xml",
         "security/ir.access.csv",
         "views/shift_assignment_wizard_views.xml",
         "views/textile_shift_views.xml",

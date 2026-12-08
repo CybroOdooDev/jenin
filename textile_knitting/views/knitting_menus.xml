@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Knitting Section under Textile ERP Root Menu -->
-    <menuitem id="menu_knitting_root" name="Knitting" sequence="25" parent="textile_base.textile_menu_root"/>
+    <menuitem id="menu_knitting_root" name="Knitting" sequence="25" parent="textile_base.textile_menu_root"
+              groups="textile_base.group_textile_operator"/>
     <menuitem id="menu_knitting_program" name="Programmes"
               parent="menu_knitting_root" action="action_knitting_program" sequence="10"/>
     <menuitem id="menu_knitting_orders"
@@ -29,7 +30,8 @@
     <menuitem id="menu_knitting_config"
               name="Knitting"
               parent="textile_base.textile_menu_configuration"
-              sequence="20"/>
+              sequence="20"
+              groups="textile_base.group_textile_admin"/>
     <menuitem id="menu_knitting_boms"
               name="Bills of Materials"
               parent="menu_knitting_config"
