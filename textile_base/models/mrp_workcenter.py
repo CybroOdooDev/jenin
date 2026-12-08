@@ -10,3 +10,8 @@ class MrpWorkcenter(models.Model):
         string='Fabric Type',
         help='Fabric type handled by this work center.',
     )
+    equipment_line_ids = fields.One2many(
+        'mrp.workcenter.equipment',
+        'workcenter_id',
+        string='Equipments',
+    )

@@ -8,6 +8,22 @@
             <xpath expr="//field[@name='code']" position="after">
                 <field name="fabric_type_id"/>
             </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Equipments" name="equipments">
+                    <field name="equipment_line_ids">
+                        <list editable="bottom">
+                            <field name="equipment_id"/>
+                            <field name="asset_no" optional="show"/>
+                            <field name="category_id"/>
+                            <field name="model" optional="show"/>
+                            <field name="serial_no" optional="show"/>
+                            <field name="maintenance_team_id" optional="show"/>
+                            <field name="technician_user_id" optional="show"/>
+                            <field name="next_schedule_date" optional="show"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
         </field>
     </record>
 </odoo>

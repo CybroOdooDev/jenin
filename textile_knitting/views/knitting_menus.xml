@@ -19,17 +19,17 @@
               parent="menu_knitting_root"
               action="action_knitting_machine_break"
               sequence="40"/>
+    <menuitem id="menu_knitting_material_requisitions"
+              name="Material Requisitions"
+              parent="menu_knitting_root"
+              action="action_knitting_material_requisition"
+              sequence="50"/>
 
     <!-- Knitting Configuration under Main Textile Configuration Menu -->
     <menuitem id="menu_knitting_config"
               name="Knitting"
               parent="textile_base.textile_menu_configuration"
               sequence="20"/>
-    <menuitem id="menu_knitting_machines"
-              name="Knitting Machines"
-              parent="menu_knitting_config"
-              action="action_knitting_machines"
-              sequence="10"/>
     <menuitem id="menu_knitting_boms"
               name="Bills of Materials"
               parent="menu_knitting_config"

@@ -6,7 +6,9 @@
         <field name="model">knitting.production.log</field>
         <field name="arch" type="xml">
             <list string="Knitting Production Logs">
-                <field name="date"/>
+                <field name="start_time"/>
+                <field name="end_time"/>
+                <field name="duration_hours" widget="float_time" options="{'show_seconds': True}" sum="Total Hours"/>
                 <field name="production_id"/>
                 <field name="program_id" optional="show"/>
                 <field name="product_id"/>
@@ -16,6 +18,17 @@
                 <field name="produced_qty" sum="Total Produced"/>
                 <field name="waste_qty" sum="Total Waste"/>
                 <field name="uom_id"/>
+                <button name="action_start" type="object" title="Start" class="btn-success px-2"
+                        icon="play_arrow" invisible="state in ('running', 'done')"/>
+                <button name="action_pause" type="object" title="Pause" class="btn-warning px-2"
+                        icon="pause" invisible="state != 'running'"/>
+                <button name="action_stop" type="object" title="Stop" class="btn-danger px-2"
+                        icon="stop" invisible="state not in ('running', 'paused')"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-primary="state == 'running'"
+                       decoration-warning="state == 'paused'"
+                       decoration-success="state == 'done'"/>
             </list>
         </field>
     </record>
@@ -25,13 +38,24 @@
         <field name="model">knitting.production.log</field>
         <field name="arch" type="xml">
             <form string="Knitting Production Log">
+                <header>
+                    <button name="action_start" string="Start" type="object" class="btn-success"
+                            invisible="state in ('running', 'done')"/>
+                    <button name="action_pause" string="Pause" type="object" class="btn-warning"
+                            invisible="state != 'running'"/>
+                    <button name="action_stop" string="Stop" type="object" class="btn-danger"
+                            invisible="state not in ('running', 'paused')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,paused,done"/>
+                </header>
                 <sheet>
                     <group>
                         <group>
                             <field name="production_id" options="{'no_create': True}"/>
                             <field name="program_id"/>
                             <field name="product_id"/>
-                            <field name="date"/>
+                            <field name="start_time"/>
+                            <field name="end_time"/>
+                            <field name="duration_hours" widget="float_time" options="{'show_seconds': True}" readonly="1"/>
                         </group>
                         <group>
                             <field name="machine_id" options="{'no_create': True}"/>
@@ -67,7 +91,7 @@
                     <filter string="Knitting Order" name="group_production" context="{'group_by': 'production_id'}"/>
                     <filter string="Machine" name="group_machine" context="{'group_by': 'machine_id'}"/>
                     <filter string="Operator" name="group_operator" context="{'group_by': 'operator_id'}"/>
-                    <filter string="Date" name="group_date" context="{'group_by': 'date'}"/>
+                    <filter string="Start Time" name="group_start_time" context="{'group_by': 'start_time'}"/>
                 </group>
             </search>
         </field>

@@ -1,15 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
-
-
-class KnittingKnitStructure(models.Model):
-    _name = 'knitting.knit.structure'
-    _description = 'Knitting Knit Structure'
-    _order = 'name'
-
-    name = fields.Char(string='Knit Structure', required=True, translate=True)
-    code = fields.Char(string='Code')
-    active = fields.Boolean(default=True)
+from odoo.tools import float_round
 
 
 class KnittingProgram(models.Model):
@@ -79,7 +70,11 @@ class KnittingProgram(models.Model):
         tracking=True,
     )
     target_gsm = fields.Float(string='Target GSM', tracking=True)
-    target_width = fields.Float(string='Target Width (in)', tracking=True)
+    target_width = fields.Float(
+        string='Target Width (in)',
+        tracking=True,
+        help='Flat tube width in inches for Tubular fabric, or full open width for Open Width fabric.',
+    )
     stitch_length = fields.Float(string='Stitch Length (mm)', tracking=True)
     machine_gauge = fields.Char(
         string='Gauge / Needles',
@@ -96,10 +91,36 @@ class KnittingProgram(models.Model):
         required=True,
         tracking=True,
     )
+    batch_qty = fields.Float(
+        string='Batch Size',
+        default=0.0,
+        tracking=True,
+        help='Maximum quantity per Knitting Order when splitting into batches (0 = single Knitting Order).',
+    )
+    is_batch_assignment_enabled = fields.Boolean(
+        compute='_compute_is_batch_assignment_enabled',
+    )
+    remaining_qty = fields.Float(
+        string='Remaining Qty',
+        compute='_compute_remaining_qty',
+        help='Unplanned quantity remaining to be split into Knitting Orders.',
+    )
     uom_id = fields.Many2one(
         'uom.uom',
         string='Unit of Measure',
         required=True,
+    )
+    expected_wastage_pct = fields.Float(
+        string='Expected Wastage (%)',
+        default=2.0,
+        tracking=True,
+        help='Expected knitting wastage percentage added on top of theoretical net yarn weight.',
+    )
+    estimated_fabric_weight = fields.Float(
+        string='Estimated Fabric Weight (kg)',
+        compute='_compute_estimated_fabric_weight',
+        store=True,
+        help='Planned fabric weight in kg, converted directly for weight UoMs or computed from GSM and width for length UoMs.',
     )
     knitting_type = fields.Selection(
         selection=[
@@ -107,7 +128,6 @@ class KnittingProgram(models.Model):
             ('warp', 'Warp Knitting'),
         ],
         string='Knitting Type',
-        default='weft',
         required=True,
         tracking=True,
     )
@@ -167,6 +187,22 @@ class KnittingProgram(models.Model):
         string='Has Active Knitting Order',
         compute='_compute_production_count',
     )
+    is_material_requisition_enabled = fields.Boolean(
+        compute='_compute_is_material_requisition_enabled',
+    )
+    requisition_ids = fields.One2many(
+        'knitting.material.requisition',
+        'program_id',
+        string='Material Requisitions',
+    )
+    requisition_count = fields.Integer(
+        string='Requisitions Count',
+        compute='_compute_requisition_count',
+    )
+    has_active_requisition = fields.Boolean(
+        string='Has Active Material Requisition',
+        compute='_compute_requisition_count',
+    )
     produced_qty = fields.Float(
         string='Produced Quantity',
         compute='_compute_produced_qty',
@@ -175,6 +211,14 @@ class KnittingProgram(models.Model):
     has_yarn_shortage = fields.Boolean(
         string='Has Yarn Shortage',
         compute='_compute_has_yarn_shortage',
+    )
+    is_receipt_gated_mo = fields.Boolean(
+        string='Receipt-Gated MO Enabled',
+        compute='_compute_is_receipt_gated_mo',
+    )
+    awaiting_po_receipt = fields.Boolean(
+        string='Awaiting Yarn Receipt',
+        compute='_compute_awaiting_po_receipt',
     )
     purchase_order_ids = fields.One2many(
         'purchase.order',
@@ -186,10 +230,119 @@ class KnittingProgram(models.Model):
         compute='_compute_purchase_order_count',
     )
 
+    @api.model
+    def _is_create_mo_on_receipt_enabled(self):
+        return self.env['ir.config_parameter'].sudo().get_bool('textile_base.create_mo_on_receipt')
+
+    def _is_mto_enabled_for_product(self, product):
+        """Return True if Replenish on Order (MTO) route is enabled on product or its category."""
+        self.ensure_one()
+        if not product:
+            return False
+        mto_route = self.env.ref('stock.route_warehouse0_mto', raise_if_not_found=False)
+        mto_routes = mto_route if mto_route else self.env['stock.route']
+        warehouse_mto = self.env['stock.warehouse'].search([
+            ('company_id', '=', self.company_id.id),
+        ]).mapped('mto_pull_id.route_id')
+        mto_routes |= warehouse_mto
+        if not mto_routes:
+            return False
+        product_routes = product.route_ids | product.categ_id.total_route_ids
+        return bool(product_routes & mto_routes)
+
+    def _compute_is_receipt_gated_mo(self):
+        enabled = self._is_create_mo_on_receipt_enabled()
+        for rec in self:
+            rec.is_receipt_gated_mo = enabled
+
     @api.depends('yarn_line_ids.shortage_qty')
     def _compute_has_yarn_shortage(self):
         for rec in self:
             rec.has_yarn_shortage = any(line.shortage_qty > 0 for line in rec.yarn_line_ids)
+
+    @api.depends(
+        'state',
+        'has_active_production',
+        'has_yarn_shortage',
+        'purchase_order_ids.state',
+        'purchase_order_ids.picking_ids.state',
+    )
+    def _compute_awaiting_po_receipt(self):
+        receipt_gated = self._is_create_mo_on_receipt_enabled()
+        for rec in self:
+            if not receipt_gated or rec.state != 'confirmed' or rec.has_active_production:
+                rec.awaiting_po_receipt = False
+                continue
+            open_pos = rec.purchase_order_ids.filtered(lambda po: po.state != 'cancel')
+            has_draft_po = any(po.state in ('draft', 'sent', 'to approve') for po in open_pos)
+            has_pending_receipt = any(
+                pk.picking_type_code == 'incoming' and pk.state not in ('done', 'cancel')
+                for pk in open_pos.mapped('picking_ids')
+            )
+            if open_pos and not has_draft_po and not has_pending_receipt and any(po.state in ('purchase', 'done') for po in open_pos):
+                rec.awaiting_po_receipt = False
+            else:
+                rec.awaiting_po_receipt = bool(rec.has_yarn_shortage or has_draft_po or has_pending_receipt)
+
+    @api.model
+    def _is_material_requisition_enabled(self):
+        return self.env['ir.config_parameter'].sudo().get_bool('textile_base.enable_material_requisition')
+
+    def _compute_is_material_requisition_enabled(self):
+        enabled = self._is_material_requisition_enabled()
+        for rec in self:
+            rec.is_material_requisition_enabled = enabled
+
+    @api.depends('requisition_ids', 'requisition_ids.state')
+    def _compute_requisition_count(self):
+        for rec in self:
+            rec.requisition_count = len(rec.requisition_ids)
+            rec.has_active_requisition = any(r.state != 'cancel' for r in rec.requisition_ids)
+
+    def action_create_material_requisition(self):
+        self.ensure_one()
+        if not self._is_material_requisition_enabled():
+            raise UserError(_('Material Requisition Slips are disabled in Settings.'))
+        if not self.yarn_line_ids:
+            raise UserError(_('Please add at least one yarn requirement line before creating a Material Requisition Slip.'))
+
+        line_cmds = [
+            fields.Command.create({
+                'product_id': line.yarn_product_id.id,
+                'requested_qty': line.required_qty or line.net_yarn_qty or 1.0,
+                'uom_id': line.uom_id.id,
+            })
+            for line in self.yarn_line_ids
+        ]
+        requisition = self.env['knitting.material.requisition'].create({
+            'program_id': self.id,
+            'required_date': self.date,
+            'company_id': self.company_id.id,
+            'line_ids': line_cmds,
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Material Requisition Slip'),
+            'res_model': 'knitting.material.requisition',
+            'view_mode': 'form',
+            'res_id': requisition.id,
+            'target': 'current',
+        }
+
+    def action_view_requisitions(self):
+        self.ensure_one()
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': _('Material Requisition Slips'),
+            'res_model': 'knitting.material.requisition',
+            'domain': [('program_id', '=', self.id)],
+            'context': {'default_program_id': self.id},
+        }
+        if len(self.requisition_ids) == 1:
+            action.update({'view_mode': 'form', 'res_id': self.requisition_ids.id})
+        else:
+            action['view_mode'] = 'list,form'
+        return action
 
     @api.depends('purchase_order_ids')
     def _compute_purchase_order_count(self):
@@ -211,6 +364,36 @@ class KnittingProgram(models.Model):
             action.update({'view_mode': 'list,form'})
         return action
 
+    def _compute_fabric_weight_kg(self):
+        """Return planned fabric weight in kilograms, or 0.0 when weight cannot be derived."""
+        self.ensure_one()
+        if self.planned_qty <= 0 or not self.uom_id:
+            return 0.0
+
+        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
+        if kg_uom and self.uom_id._has_common_reference(kg_uom):
+            return self.uom_id._compute_quantity(self.planned_qty, kg_uom, round=False)
+
+        meter_uom = self.env.ref('uom.product_uom_meter', raise_if_not_found=False)
+        if (
+            meter_uom
+            and self.uom_id._has_common_reference(meter_uom)
+            and self.target_gsm > 0
+            and self.target_width > 0
+            and self.fabric_form != 'piece'
+        ):
+            length_m = self.uom_id._compute_quantity(self.planned_qty, meter_uom, round=False)
+            width_factor = 2.0 if self.fabric_form == 'tubular' else 1.0
+            width_m = self.target_width * 0.0254 * width_factor
+            return (length_m * width_m * self.target_gsm) / 1000.0
+
+        return 0.0
+
+    @api.depends('planned_qty', 'uom_id', 'target_gsm', 'target_width', 'fabric_form')
+    def _compute_estimated_fabric_weight(self):
+        for rec in self:
+            rec.estimated_fabric_weight = round(rec._compute_fabric_weight_kg(), 4)
+
     @api.depends('yarn_line_ids.required_qty')
     def _compute_total_yarn_qty(self):
         for rec in self:
@@ -228,50 +411,225 @@ class KnittingProgram(models.Model):
             done_mos = rec.production_ids.filtered(lambda p: p.state == 'done')
             rec.produced_qty = sum(done_mos.mapped('qty_produced'))
 
+    @api.depends('planned_qty', 'uom_id', 'production_ids.state', 'production_ids.product_qty')
+    def _compute_remaining_qty(self):
+        for rec in self:
+            active_mos = rec.production_ids.filtered(lambda p: p.state != 'cancel')
+            allocated = sum(active_mos.mapped('product_qty'))
+            rem = max(0.0, rec.planned_qty - allocated)
+            rec.remaining_qty = rec.uom_id.round(rem) if rec.uom_id else round(rem, 4)
+
+    def _get_machine_batch_capacity(self, machine):
+        """Return machine batch capacity for the current fabric/UoM, falling back to batch_capacity."""
+        self.ensure_one()
+        if not machine:
+            return 0.0
+        if self.product_id and self.uom_id:
+            cap = machine._get_capacity(
+                self.product_id,
+                self.uom_id,
+                default_capacity=machine.batch_capacity,
+            )[0]
+            if cap > 0:
+                return self.uom_id.round(cap)
+        return machine.batch_capacity
+
+    def _get_free_knitting_machines(self, knitting_type, exclude_machine=None, match_gauge=None, match_diameter=None):
+        """Return unoccupied knitting machines of knitting_type, prioritizing gauge/diameter matches."""
+        domain = [
+            ('is_knitting_machine', '=', True),
+            ('knitting_type', '=', knitting_type),
+            ('active', '=', True),
+            '|', ('company_id', '=', False), ('company_id', '=', self.company_id.id),
+        ]
+        if exclude_machine:
+            domain.append(('id', '!=', exclude_machine.id))
+        candidates = self.env['mrp.workcenter'].search(domain)
+        if not candidates:
+            return candidates
+
+        busy_machines = self.env['mrp.production'].search([
+            ('production_type', '=', 'knitting'),
+            ('state', 'in', ('confirmed', 'progress', 'to_close')),
+            ('knitting_machine_id', 'in', candidates.ids),
+        ]).mapped('knitting_machine_id')
+        free = candidates - busy_machines
+        if not free:
+            return free
+
+        exact = free
+        if match_gauge or match_diameter:
+            exact = free.filtered(
+                lambda wc: (not match_gauge or wc.machine_gauge == match_gauge)
+                and (not match_diameter or wc.machine_diameter == match_diameter)
+            )
+        pool = exact if exact else (self.env['mrp.workcenter'] if (match_gauge or match_diameter) else free)
+        return pool.sorted(key=lambda wc: (0 if self._get_machine_batch_capacity(wc) > 0 else 1, wc.id))
+
+    def _select_best_machine_for_qty(self, free_machines, target_qty):
+        """Pick the free machine whose product/batch capacity best fits target_qty."""
+        self.ensure_one()
+        if not free_machines:
+            return free_machines
+        caps = {wc.id: self._get_machine_batch_capacity(wc) for wc in free_machines}
+        with_cap = free_machines.filtered(lambda wc: caps[wc.id] > 0)
+        if target_qty > 0 and with_cap:
+            fitting = with_cap.filtered(lambda wc: caps[wc.id] >= target_qty)
+            if fitting:
+                return fitting.sorted(key=lambda wc: (caps[wc.id], wc.id))[:1]
+            return with_cap.sorted(key=lambda wc: (-caps[wc.id], wc.id))[:1]
+        return (with_cap or free_machines)[:1]
+
+    @api.model
+    def _is_batch_assignment_enabled(self):
+        return self.env['ir.config_parameter'].sudo().get_bool('textile_knitting.enable_batch_assignment')
+
+    def _compute_is_batch_assignment_enabled(self):
+        enabled = self._is_batch_assignment_enabled()
+        for rec in self:
+            rec.is_batch_assignment_enabled = enabled
+
+    def _plan_machine_batches(self, target_qty):
+        """Return list of (batch_qty, machine) allocating primary machine then free compatible machines."""
+        self.ensure_one()
+        primary = self.machine_id
+        if not self._is_batch_assignment_enabled() or self.batch_qty <= 0 or self.batch_qty >= target_qty:
+            return [(target_qty, primary)]
+        if target_qty / self.batch_qty > 200:
+            raise UserError(_('Batch size is too small and would generate more than 200 Knitting Orders.'))
+
+        round_qty = (lambda q: self.uom_id.round(q)) if self.uom_id else (lambda q: round(q, 4))
+        other_free = list(self._get_free_knitting_machines(
+            self.knitting_type,
+            exclude_machine=primary,
+            match_gauge=primary.machine_gauge if primary else None,
+            match_diameter=primary.machine_diameter if primary else None,
+        ))
+
+        plan = []
+        rem = target_qty
+        # First batch goes to the primary machine using batch_qty.
+        first_qty = round_qty(min(self.batch_qty, rem))
+        if first_qty > 0:
+            plan.append((first_qty, primary))
+            rem = round_qty(rem - first_qty)
+
+        while rem > 1e-6:
+            if len(plan) >= 200:
+                raise UserError(_('Batch size is too small and would generate more than 200 Knitting Orders.'))
+            assigned_wc = other_free.pop(0) if other_free else primary
+            wc_cap = self._get_machine_batch_capacity(assigned_wc) if assigned_wc else 0.0
+            cap = wc_cap if wc_cap > 0 else self.batch_qty
+            qty_i = round_qty(min(cap, rem))
+            if qty_i <= 0:
+                break
+            plan.append((qty_i, assigned_wc))
+            rem = round_qty(rem - qty_i)
+        return plan or [(target_qty, primary)]
+
+    def _create_knitting_order_record(self, via_receipt=False):
+        """Create and link one or more batch Knitting Orders across available machines."""
+        self.ensure_one()
+        target_qty = self.remaining_qty
+        if target_qty <= 0:
+            return self.env['mrp.production']
+
+        batch_plan = self._plan_machine_batches(target_qty)
+        total_batches = len(batch_plan)
+        ratio_total = (target_qty / self.planned_qty) if self.planned_qty > 0 else 1.0
+        target_yarn_totals = {
+            line.id: (line.uom_id.round(line.required_qty * ratio_total) if line.uom_id else round(line.required_qty * ratio_total, 4))
+            for line in self.yarn_line_ids
+        }
+        allocated_yarn = {line.id: 0.0 for line in self.yarn_line_ids}
+
+        productions = self.env['mrp.production']
+        for idx, (batch_qty_i, machine_i) in enumerate(batch_plan, start=1):
+            move_raw_cmds = []
+            for line in self.yarn_line_ids:
+                if idx == total_batches:
+                    yarn_qty = max(0.0, target_yarn_totals[line.id] - allocated_yarn[line.id])
+                else:
+                    raw_share = line.required_qty * (batch_qty_i / self.planned_qty) if self.planned_qty > 0 else line.required_qty
+                    yarn_qty = line.uom_id.round(raw_share) if line.uom_id else round(raw_share, 4)
+                yarn_qty = line.uom_id.round(yarn_qty) if line.uom_id else round(yarn_qty, 4)
+                allocated_yarn[line.id] += yarn_qty
+                if yarn_qty > 0:
+                    move_raw_cmds.append(fields.Command.create({
+                        'product_id': line.yarn_product_id.id,
+                        'product_uom_qty': yarn_qty,
+                        'uom_id': line.uom_id.id,
+                        'knitting_program_line_id': line.id,
+                    }))
+
+            origin = f'{self.name} (Batch {idx}/{total_batches})' if total_batches > 1 else self.name
+            mo_vals = {
+                'product_id': self.product_id.id,
+                'bom_id': self.bom_id.id,
+                'product_qty': batch_qty_i,
+                'uom_id': self.uom_id.id,
+                'knitting_program_id': self.id,
+                'knitting_type': self.knitting_type,
+                'knitting_machine_id': machine_i.id if machine_i else False,
+                'operator_id': self.operator_id.id,
+                'rpm': self.rpm,
+                'knit_structure_id': self.knit_structure_id.id,
+                'fabric_form': self.fabric_form,
+                'target_gsm': self.target_gsm,
+                'target_width': self.target_width,
+                'stitch_length': self.stitch_length,
+                'expected_wastage_pct': self.expected_wastage_pct,
+                'production_type': 'knitting',
+                'origin': origin,
+                'move_raw_ids': move_raw_cmds,
+            }
+            productions |= self.env['mrp.production'].with_context(skip_compute_move_raw_ids=True).create(mo_vals)
+
+        confirmed_pos = self.purchase_order_ids.filtered(
+            lambda po: po.state in ('purchase', 'done') and not po.knitting_production_id
+        )
+        if confirmed_pos and productions:
+            confirmed_pos.write({'knitting_production_id': productions[:1].id})
+        if via_receipt and productions:
+            mo_names = ', '.join(productions.mapped('name'))
+            self.message_post(
+                body=_('Knitting Order(s) %s automatically created upon yarn receipt validation.') % mo_names
+            )
+            for po in confirmed_pos:
+                po.message_post(
+                    body=_('Knitting Order(s) %s created upon receipt validation.') % mo_names
+                )
+        return productions
+
     def action_create_knitting_order(self):
         self.ensure_one()
-        if self.state != 'confirmed':
-            raise UserError(_('Only confirmed knitting programmes can generate a Knitting Order.'))
-        active_mos = self.production_ids.filtered(lambda p: p.state != 'cancel')
-        if active_mos:
-            raise UserError(_('An active Knitting Order already exists for this programme.'))
+        if self.state not in ('confirmed', 'in_progress'):
+            raise UserError(_('Only confirmed or in-progress knitting programmes can generate Knitting Orders.'))
+        if self.remaining_qty <= 0:
+            raise UserError(_('No remaining quantity left to plan on this programme.'))
+        if self._is_create_mo_on_receipt_enabled() and self.awaiting_po_receipt:
+            raise UserError(_(
+                'Please validate the Purchase Order receipt(s) for the yarn shortage before creating Knitting Orders.'
+            ))
 
-        mo_vals = {
-            'product_id': self.product_id.id,
-            'bom_id': self.bom_id.id,
-            'product_qty': self.planned_qty,
-            'uom_id': self.uom_id.id,
-            'knitting_program_id': self.id,
-            'knitting_type': self.knitting_type,
-            'knitting_machine_id': self.machine_id.id,
-            'operator_id': self.operator_id.id,
-            'rpm': self.rpm,
-            'knit_structure_id': self.knit_structure_id.id,
-            'fabric_form': self.fabric_form,
-            'target_gsm': self.target_gsm,
-            'target_width': self.target_width,
-            'stitch_length': self.stitch_length,
-            'production_type': 'knitting',
-            'origin': self.name,
-            'move_raw_ids': [
-                fields.Command.create({
-                    'product_id': line.yarn_product_id.id,
-                    'product_uom_qty': line.required_qty,
-                    'uom_id': line.uom_id.id,
-                    'knitting_program_line_id': line.id,
-                })
-                for line in self.yarn_line_ids
-            ],
-        }
-        production = self.env['mrp.production'].with_context(skip_compute_move_raw_ids=True).create(mo_vals)
-        return {
+        productions = self._create_knitting_order_record()
+        action = {
             'type': 'ir.actions.act_window',
-            'name': _('Knitting Order'),
+            'name': _('Knitting Orders'),
             'res_model': 'mrp.production',
-            'res_id': production.id,
-            'view_mode': 'form',
+            'domain': [('id', 'in', productions.ids)],
+            'context': {'default_knitting_program_id': self.id, 'default_production_type': 'knitting'},
             'target': 'current',
         }
+        if len(productions) == 1:
+            action.update({
+                'name': _('Knitting Order'),
+                'view_mode': 'form',
+                'res_id': productions.id,
+            })
+        else:
+            action['view_mode'] = 'list,form'
+        return action
 
     def action_view_knitting_orders(self):
         self.ensure_one()
@@ -292,29 +650,75 @@ class KnittingProgram(models.Model):
         return action
 
     def _populate_yarn_lines_from_bom(self):
-        """Auto-fill yarn requirement lines from bom_id scaled to planned_qty."""
+        """Auto-fill yarn requirement lines from bom_id with mix % and expected wastage."""
         self.ensure_one()
         if not self.bom_id or not self.product_id:
             return
+
+        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
         qty = self.planned_qty if self.planned_qty > 0 else self.bom_id.product_qty
-        if self.uom_id and self.bom_id.uom_id and self.uom_id._has_common_reference(self.bom_id.uom_id):
-            qty = self.uom_id._compute_quantity(qty, self.bom_id.uom_id, round=False)
+        if self.uom_id and self.bom_id.uom_id:
+            if self.uom_id._has_common_reference(self.bom_id.uom_id):
+                qty = self.uom_id._compute_quantity(qty, self.bom_id.uom_id, round=False)
+            elif kg_uom and self.bom_id.uom_id._has_common_reference(kg_uom):
+                fabric_weight_kg = self._compute_fabric_weight_kg()
+                if fabric_weight_kg > 0:
+                    qty = kg_uom._compute_quantity(fabric_weight_kg, self.bom_id.uom_id, round=False)
+
         _boms, lines_done = self.bom_id.explode(self.product_id, qty)
-        new_lines = []
+        raw_items = []
+        total_weight_kg = 0.0
         for bom_line, line_data in lines_done:
             if bom_line.product_id.material_type != 'yarn':
                 continue
             line_qty = line_data.get('qty', 0.0)
             if line_qty <= 0:
                 continue
+            line_kg = 0.0
+            if kg_uom and bom_line.uom_id and bom_line.uom_id._has_common_reference(kg_uom):
+                line_kg = bom_line.uom_id._compute_quantity(line_qty, kg_uom, round=False)
+                total_weight_kg += line_kg
+            raw_items.append((bom_line, line_qty, line_kg))
+
+        if not raw_items:
+            return
+
+        wastage_factor = 1.0 + ((self.expected_wastage_pct or 0.0) / 100.0)
+        total_raw_qty = sum(item[1] for item in raw_items)
+        new_lines = []
+        for bom_line, line_qty, line_kg in raw_items:
+            if total_weight_kg > 0:
+                yarn_pct = round((line_kg / total_weight_kg) * 100.0, 2)
+            elif total_raw_qty > 0:
+                yarn_pct = round((line_qty / total_raw_qty) * 100.0, 2)
+            else:
+                yarn_pct = 100.0
+            gross_qty = (
+                bom_line.uom_id.round(line_qty * wastage_factor)
+                if bom_line.uom_id
+                else float_round(line_qty * wastage_factor, precision_digits=4)
+            )
             new_lines.append(fields.Command.create({
                 'yarn_product_id': bom_line.product_id.id,
                 'yarn_count': bom_line.product_id.material_spec,
-                'required_qty': line_qty,
+                'yarn_pct': yarn_pct,
+                'required_qty': gross_qty,
                 'uom_id': bom_line.uom_id.id,
             }))
-        if new_lines:
-            self.yarn_line_ids = [fields.Command.clear()] + new_lines
+
+        self.yarn_line_ids = [fields.Command.clear()] + new_lines
+
+    def _recompute_yarn_lines_from_specs(self):
+        """Update line net and gross required quantities when fabric specs or wastage change."""
+        self.ensure_one()
+        fabric_weight_kg = self._compute_fabric_weight_kg()
+        if fabric_weight_kg <= 0:
+            return
+        for line in self.yarn_line_ids:
+            net_qty = line._compute_line_net_qty(fabric_weight_kg=fabric_weight_kg)
+            line.net_yarn_qty = net_qty
+            if net_qty > 0:
+                line.required_qty = line._get_gross_required_qty(net_qty)
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
@@ -333,6 +737,10 @@ class KnittingProgram(models.Model):
                 self.planned_qty = bom.product_qty
                 self.uom_id = bom.uom_id
             self._populate_yarn_lines_from_bom()
+        if self._is_batch_assignment_enabled() and self.machine_id:
+            cap = self._get_machine_batch_capacity(self.machine_id)
+            if cap > 0:
+                self.batch_qty = cap
 
     @api.onchange('bom_id')
     def _onchange_bom_id(self):
@@ -343,15 +751,47 @@ class KnittingProgram(models.Model):
             self.uom_id = self.bom_id.uom_id
         self._populate_yarn_lines_from_bom()
 
-    @api.onchange('planned_qty', 'uom_id')
+    @api.onchange('planned_qty', 'uom_id', 'expected_wastage_pct', 'target_gsm', 'target_width', 'fabric_form')
     def _onchange_planned_qty_bom(self):
-        if self.state == 'draft' and self.bom_id and self.product_id and self.planned_qty > 0:
+        if self.state != 'draft':
+            return
+        if self.bom_id and self.product_id and self.planned_qty > 0:
             self._populate_yarn_lines_from_bom()
+        if self._is_batch_assignment_enabled() and self.machine_id:
+            cap = self._get_machine_batch_capacity(self.machine_id)
+            if cap > 0:
+                self.batch_qty = cap
+        else:
+            self._recompute_yarn_lines_from_specs()
+
+    @api.onchange('machine_id')
+    def _onchange_machine_id(self):
+        if not self._is_batch_assignment_enabled():
+            self.batch_qty = 0.0
+            return
+        cap = self._get_machine_batch_capacity(self.machine_id)
+        if cap > 0:
+            self.batch_qty = cap
 
     @api.onchange('knitting_type')
     def _onchange_knitting_type(self):
+        if not self.knitting_type:
+            self.machine_id = False
+            return
         if self.machine_id and self.machine_id.knitting_type != self.knitting_type:
             self.machine_id = False
+        if not self.machine_id:
+            free = self._get_free_knitting_machines(self.knitting_type)
+            best = self._select_best_machine_for_qty(free, self.planned_qty)
+            if best:
+                self.machine_id = best
+                if self._is_batch_assignment_enabled():
+                    cap = self._get_machine_batch_capacity(best)
+                    if cap > 0:
+                        self.batch_qty = cap
+        if self.knitting_type == 'warp' and self.fabric_form == 'tubular':
+            self.fabric_form = 'open_width'
+            self._onchange_planned_qty_bom()
 
     @api.constrains('machine_id', 'knitting_type')
     def _check_knitting_machine(self):
@@ -371,17 +811,36 @@ class KnittingProgram(models.Model):
                     dict(rec._fields['knitting_type'].selection).get(rec.knitting_type),
                 ))
 
-    @api.constrains('planned_qty')
+    @api.constrains('planned_qty', 'batch_qty')
     def _check_planned_qty(self):
         for rec in self:
             if rec.planned_qty <= 0:
                 raise ValidationError(_('Planned quantity must be greater than zero.'))
+            if rec.batch_qty < 0:
+                raise ValidationError(_('Batch size cannot be negative.'))
 
     @api.constrains('rpm', 'target_gsm', 'target_width', 'stitch_length')
     def _check_technical_specs(self):
         for rec in self:
             if any(v < 0 for v in (rec.rpm, rec.target_gsm, rec.target_width, rec.stitch_length)):
                 raise ValidationError(_('RPM, GSM, width, and stitch length cannot be negative.'))
+
+    @api.constrains('expected_wastage_pct')
+    def _check_expected_wastage_pct(self):
+        for rec in self:
+            if rec.expected_wastage_pct < 0 or rec.expected_wastage_pct >= 100:
+                raise ValidationError(_('Expected wastage percentage must be at least 0% and less than 100%.'))
+
+    @api.constrains('yarn_line_ids', 'yarn_line_ids.yarn_pct')
+    def _check_total_yarn_pct(self):
+        for rec in self:
+            if rec.state != 'draft' or rec.estimated_fabric_weight <= 0 or not rec.yarn_line_ids:
+                continue
+            total_pct = sum(rec.yarn_line_ids.mapped('yarn_pct'))
+            if total_pct > 100.0001:
+                raise ValidationError(_(
+                    'Total Yarn Mix %% (%.2f%%) cannot exceed 100%%.'
+                ) % total_pct)
 
     @api.constrains('product_id', 'uom_id')
     def _check_uom_compatibility(self):
@@ -399,19 +858,30 @@ class KnittingProgram(models.Model):
         return super().create(vals_list)
 
     def action_confirm(self):
+        receipt_gated = self._is_create_mo_on_receipt_enabled()
+        requisition_required = self._is_material_requisition_enabled()
+        redirect_pos = self.env['purchase.order']
         for rec in self:
             if rec.state != 'draft':
                 continue
             if not rec.yarn_line_ids:
                 raise UserError(_('Please add at least one yarn requirement line before confirming.'))
-            # rec._check_yarn_availability()
+            rec._check_total_yarn_pct()
+            if requisition_required and not rec.requisition_ids.filtered(lambda r: r.state != 'cancel'):
+                raise UserError(_('Please create a Material Requisition Slip before confirming this programme.'))
 
-            shortage_lines = rec.yarn_line_ids.filtered(lambda l: l.shortage_qty > 0)
-            if shortage_lines:
+            if receipt_gated:
+                po_lines = rec.yarn_line_ids.filtered(lambda l: l.shortage_qty > 0)
+            else:
+                po_lines = rec.yarn_line_ids.filtered(
+                    lambda l: l.shortage_qty > 0 and rec._is_mto_enabled_for_product(l.yarn_product_id)
+                )
+
+            if po_lines:
                 # Avoid creating duplicate RFQs if an open PO already exists for this programme
                 open_pos = rec.purchase_order_ids.filtered(lambda po: po.state != 'cancel')
                 if not open_pos:
-                    created_pos = rec._create_shortage_purchase_orders(shortage_lines)
+                    created_pos = rec._create_shortage_purchase_orders(po_lines)
                     po_names = ', '.join(created_pos.mapped('name'))
                     rec.message_post(
                         body=_(
@@ -419,7 +889,38 @@ class KnittingProgram(models.Model):
                             'Purchase Order(s) automatically created: %s'
                         ) % po_names
                     )
+                    redirect_pos |= created_pos
+                else:
+                    redirect_pos |= open_pos
             rec.state = 'confirmed'
+            if (
+                receipt_gated
+                and not rec.has_active_production
+                and not rec.has_yarn_shortage
+                and not rec.awaiting_po_receipt
+                and rec.purchase_order_ids.filtered(lambda po: po.state in ('purchase', 'done'))
+            ):
+                rec._create_knitting_order_record(via_receipt=True)
+
+        if receipt_gated and len(self) == 1 and redirect_pos:
+            action = {
+                'type': 'ir.actions.act_window',
+                'name': _('Purchase Orders'),
+                'res_model': 'purchase.order',
+                'target': 'current',
+            }
+            if len(redirect_pos) == 1:
+                action.update({
+                    'name': _('Purchase Order'),
+                    'view_mode': 'form',
+                    'res_id': redirect_pos.id,
+                })
+            else:
+                action.update({
+                    'view_mode': 'list,form',
+                    'domain': [('id', 'in', redirect_pos.ids)],
+                })
+            return action
 
     def _create_shortage_purchase_orders(self, shortage_lines):
         """Create draft Purchase Orders grouped by vendor for yarn shortages."""
@@ -445,6 +946,7 @@ class KnittingProgram(models.Model):
                 'partner_id': vendor.id,
                 'origin': self.name,
                 'knitting_program_id': self.id,
+                'is_material_po': True,
                 'company_id': self.company_id.id,
                 'order_line': [
                     fields.Command.create({
@@ -461,29 +963,6 @@ class KnittingProgram(models.Model):
             created_pos |= self.env['purchase.order'].create(po_vals)
         return created_pos
 
-
-
-    # def _check_yarn_availability(self):
-    #     self.ensure_one()
-    #     shortages = []
-    #     for line in self.yarn_line_ids:
-    #         if line.required_qty <= 0:
-    #             raise ValidationError(_('Yarn required quantity must be greater than zero for %s.') % line.yarn_product_id.display_name)
-    #         available_qty = line.yarn_product_id.qty_available
-    #         if available_qty < line.required_qty:
-    #             shortages.append(
-    #                 _('- %s: Required %s %s, Available %s %s')
-    #                 % (
-    #                     line.yarn_product_id.display_name,
-    #                     line.required_qty,
-    #                     line.uom_id.name,
-    #                     available_qty,
-    #                     line.uom_id.name,
-    #                 )
-    #             )
-    #     if shortages:
-    #         raise UserError(_('Insufficient yarn stock to confirm programme:\n%s') % '\n'.join(shortages))
-
     def action_cancel(self):
         for rec in self:
             if rec.state == 'done':
@@ -499,84 +978,3 @@ class KnittingProgram(models.Model):
         for rec in self:
             if rec.state == 'cancelled':
                 rec.state = 'draft'
-
-
-class KnittingProgramLine(models.Model):
-    _name = 'knitting.program.line'
-    _description = 'Knitting Programme Yarn Requirement'
-
-    program_id = fields.Many2one(
-        'knitting.program',
-        string='Knitting Programme',
-        required=True,
-        ondelete='cascade',
-    )
-    yarn_product_id = fields.Many2one(
-        'product.product',
-        string='Yarn',
-        required=True,
-        domain="[('material_type', '=', 'yarn')]",
-    )
-    yarn_count = fields.Char(string='Yarn Count / Spec')
-    required_qty = fields.Float(
-        string='Required Quantity',
-        required=True,
-    )
-    uom_id = fields.Many2one(
-        'uom.uom',
-        string='Unit of Measure',
-        required=True,
-    )
-    preferred_lot_id = fields.Many2one(
-        'stock.lot',
-        string='Preferred Lot',
-        domain="[('product_id', '=', yarn_product_id)]",
-    )
-
-    available_qty = fields.Float(
-        string='Available Qty',
-        related='yarn_product_id.qty_available',
-        readonly=True,
-    )
-    shortage_qty = fields.Float(
-        string='Shortage Qty',
-        compute='_compute_shortage_qty',
-    )
-
-    @api.depends('required_qty', 'available_qty')
-    def _compute_shortage_qty(self):
-        for line in self:
-            diff = line.required_qty - line.available_qty
-            line.shortage_qty = diff if diff > 0 else 0.0
-
-    @api.constrains('required_qty')
-    def _check_required_qty(self):
-        for line in self:
-            if line.required_qty <= 0:
-                raise ValidationError(_(
-                    'Yarn required quantity must be greater than zero for %s.'
-                ) % (line.yarn_product_id.display_name or _('selected yarn')))
-
-    @api.constrains('yarn_product_id', 'uom_id')
-    def _check_uom_compatibility(self):
-        for line in self:
-            if line.yarn_product_id and line.uom_id and not line.uom_id._has_common_reference(line.yarn_product_id.uom_id):
-                raise ValidationError(_(
-                    'Unit of Measure "%s" is incompatible with yarn "%s" (%s).'
-                ) % (line.uom_id.name, line.yarn_product_id.display_name, line.yarn_product_id.uom_id.name))
-
-    @api.onchange('yarn_product_id')
-    def _onchange_yarn_product_id(self):
-        if self.yarn_product_id:
-            self.yarn_count = self.yarn_product_id.material_spec
-            self.uom_id = self.yarn_product_id.uom_id
-
-class PurchaseOrder(models.Model):
-    _inherit = 'purchase.order'
-
-    knitting_program_id = fields.Many2one(
-        'knitting.program',
-        string='Knitting Programme',
-        readonly=True,
-        copy=False,
-    )
