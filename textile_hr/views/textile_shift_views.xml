@@ -1,0 +1,287 @@
+<odoo>
+    <record id="textile_shift_list" model="ir.ui.view">
+        <field name="name">textile.shift.list</field>
+        <field name="model">textile.shift</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="hour_from" widget="textile_shift_clock"/>
+                <field name="hour_to" widget="textile_shift_clock"/>
+                <field name="break_minutes"/>
+                <field name="net_hours" widget="float_time"/>
+                <field name="timezone"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="textile_shift_form" model="ir.ui.view">
+        <field name="name">textile.shift.form</field>
+        <field name="model">textile.shift</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="%(textile_shift_assignment_wizard_action)d" type="action"
+                            string="Assign Employees" context="{'default_shift_id': id}"
+                            invisible="not id or not active"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="timezone"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="hour_from" widget="textile_shift_clock"/>
+                            <field name="hour_to" widget="textile_shift_clock"/>
+                            <field name="break_minutes"/>
+                            <field name="net_hours" widget="float_time"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="textile_shift_action" model="ir.actions.act_window">
+        <field name="name">Shifts</field>
+        <field name="res_model">textile.shift</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="textile_roster_search" model="ir.ui.view">
+        <field name="name">textile.shift.roster.search</field>
+        <field name="model">textile.shift.roster</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="shift_id"/>
+                <field name="equipment_id"/>
+                <filter name="shift_date" string="Shift Date" date="date"/>
+                <separator/>
+                <filter name="group_shift" string="Shift" context="{'group_by': 'shift_id'}"/>
+                <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
+                <filter name="group_machine" string="Machine" context="{'group_by': 'equipment_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="textile_roster_list" model="ir.ui.view">
+        <field name="name">textile.shift.roster.list</field>
+        <field name="model">textile.shift.roster</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="shift_id"/>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="equipment_id"/>
+                <field name="start_at" optional="hide"/>
+                <field name="end_at" optional="hide"/>
+                <field name="manufacturing_hours" widget="float_time" options="{'show_seconds': True}"/>
+                <field name="daily_working_hours" widget="float_time" options="{'show_seconds': True}"/>
+                <field name="leave_coverage" widget="badge" decoration-warning="leave_coverage == 'partial'"
+                       decoration-danger="leave_coverage == 'full'" optional="show"/>
+                <field name="manufacturing_during_leave" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="textile_roster_form" model="ir.ui.view">
+        <field name="name">textile.shift.roster.form</field>
+        <field name="model">textile.shift.roster</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_open_attendance" type="object" string="Shift Attendance"
+                            groups="hr_attendance.group_hr_attendance_officer"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="leave_coverage == 'none'">
+                        Approved leave overlaps this roster entry. Review the shift assignment.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="not manufacturing_during_leave">
+                        Manufacturing time was logged during approved leave. Review the recorded hours and the leave request.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="employee_id"/>
+                            <field name="department_id"/>
+                            <field name="equipment_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="date"/>
+                            <field name="shift_id" options="{'no_create': True}"/>
+                            <field name="start_at"/>
+                            <field name="end_at"/>
+                            <field name="manufacturing_scope" invisible="not manufacturing_scope"/>
+                            <field name="manufacturing_start_at"/>
+                            <field name="manufacturing_end_at"/>
+                            <field name="manufacturing_hours" widget="float_time" options="{'show_seconds': True}"/>
+                            <field name="daily_working_hours" widget="float_time" options="{'show_seconds': True}"/>
+                            <field name="leave_coverage"/>
+                            <field name="manufacturing_during_leave" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Handover" name="handover">
+                            <field name="handover_ids">
+                                <list editable="bottom">
+                                    <field name="create_date"/>
+                                    <field name="create_uid"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Piece-rate Review" name="piece_rate">
+                            <group>
+                                <field name="currency_id" invisible="1"/>
+                                <field name="output_qty"/>
+                                <field name="output_uom_id" options="{'no_create': True}"/>
+                                <field name="piece_rate"/>
+                                <field name="piece_wages"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="textile_roster_calendar" model="ir.ui.view">
+        <field name="name">textile.shift.roster.calendar</field>
+        <field name="model">textile.shift.roster</field>
+        <field name="arch" type="xml">
+            <calendar string="Shift Roster" date_start="start_at" date_stop="end_at"
+                      color="shift_id" mode="week" quick_create="false" create="false" event_open_popup="true">
+                <field name="employee_id"/>
+                <field name="shift_id"/>
+                <field name="equipment_id"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="textile_roster_action" model="ir.actions.act_window">
+        <field name="name">Shift Roster</field>
+        <field name="res_model">textile.shift.roster</field>
+        <field name="view_mode">list,form,calendar</field>
+    </record>
+    <record id="textile_shift_planning_action" model="ir.actions.act_window">
+        <field name="name">Shift Planning</field>
+        <field name="res_model">textile.shift.roster</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="view_id" ref="textile_roster_calendar"/>
+    </record>
+
+    <record id="textile_piece_wage_list" model="ir.ui.view">
+        <field name="name">textile.shift.roster.piece.wages.list</field>
+        <field name="model">textile.shift.roster</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false">
+                <field name="date"/>
+                <field name="shift_id"/>
+                <field name="employee_id"/>
+                <field name="equipment_id"/>
+                <field name="output_qty"/>
+                <field name="output_uom_id"/>
+                <field name="piece_rate"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="piece_wages"/>
+            </list>
+        </field>
+    </record>
+    <record id="textile_piece_wage_form" model="ir.ui.view">
+        <field name="name">textile.shift.roster.piece.wages.form</field>
+        <field name="model">textile.shift.roster</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <form string="Piece-rate Wages" create="false" delete="false" duplicate="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="date" readonly="1"/>
+                            <field name="employee_id" readonly="1"/>
+                            <field name="shift_id" readonly="1"/>
+                            <field name="equipment_id" readonly="1"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="output_qty"/>
+                            <field name="output_uom_id" options="{'no_create': True}"/>
+                            <field name="piece_rate"/>
+                            <field name="piece_wages"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="textile_piece_wage_action" model="ir.actions.act_window">
+        <field name="name">Piece-rate Wages</field>
+        <field name="res_model">textile.shift.roster</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" eval="False"/>
+        <field name="domain">[('output_uom_id', '!=', False)]</field>
+    </record>
+    <record id="textile_piece_wage_action_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="10"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="textile_piece_wage_list"/>
+        <field name="act_window_id" ref="textile_piece_wage_action"/>
+    </record>
+    <record id="textile_piece_wage_action_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="20"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="textile_piece_wage_form"/>
+        <field name="act_window_id" ref="textile_piece_wage_action"/>
+    </record>
+
+    <record id="textile_handover_list" model="ir.ui.view">
+        <field name="name">textile.shift.handover.list</field>
+        <field name="model">textile.shift.handover</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="employee_id"/>
+                <field name="equipment_id"/>
+                <field name="notes"/>
+                <field name="create_uid" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="textile_handover_form" model="ir.ui.view">
+        <field name="name">textile.shift.handover.form</field>
+        <field name="model">textile.shift.handover</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="roster_id" options="{'no_create': True}"/>
+                        <field name="date"/>
+                        <field name="equipment_id"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="textile_handover_action" model="ir.actions.act_window">
+        <field name="name">Shift Handovers</field>
+        <field name="res_model">textile.shift.handover</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="textile_attendance_form" model="ir.ui.view">
+        <field name="name">hr.attendance.form.textile</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.hr_attendance_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//field[@name='employee_id'])[1]" position="after">
+                <field name="textile_roster_id" groups="hr.group_hr_user"
+                       domain="[('employee_id', '=', employee_id)]" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

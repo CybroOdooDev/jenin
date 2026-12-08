@@ -1,0 +1,11 @@
+id,name,model_id,group_id/id,operation,domain
+access_wage_profile_officer,Wage profile officer,textile.wage.profile,hr.group_hr_user,cru,
+access_wage_profile_manager,Wage profile manager,textile.wage.profile,hr.group_hr_manager,crud,
+access_payroll_period_officer,Payroll period officer,textile.payroll.period,hr.group_hr_user,cru,
+access_payroll_period_manager,Payroll period manager,textile.payroll.period,hr.group_hr_manager,crud,
+access_payslip_officer,Payslip officer,textile.payslip,hr.group_hr_user,crud,
+access_payslip_line_officer,Payslip line officer,textile.payslip.line,hr.group_hr_user,crud,
+wage_profile_company,Wage profiles by company,textile.wage.profile,,crud,"[('company_id', 'in', company_ids)]"
+payroll_period_company,Payroll periods by company,textile.payroll.period,,crud,"[('company_id', 'in', company_ids)]"
+payslip_company,Payslips by company,textile.payslip,,crud,"[('company_id', 'in', company_ids)]"
+payslip_line_company,Payslip lines by company,textile.payslip.line,,crud,"[('company_id', 'in', company_ids)]"

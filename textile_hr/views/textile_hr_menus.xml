@@ -1,0 +1,31 @@
+<odoo>
+    <record id="textile_attendance_action" model="ir.actions.act_window">
+        <field name="name">Attendance</field>
+        <field name="res_model">hr.attendance</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="hr_attendance.view_attendance_tree"/>
+        <field name="search_view_id" ref="hr_attendance.hr_attendance_view_filter"/>
+    </record>
+
+    <menuitem id="textile_workforce_menu" name="Employees and Shifts"
+              parent="textile_base.textile_menu_root" sequence="50" groups="hr.group_hr_user"/>
+    <menuitem id="textile_employees_menu" name="Employees" parent="textile_workforce_menu"
+              action="hr.open_view_employee_list_my" sequence="10"/>
+    <menuitem id="textile_departments_menu" name="Departments" parent="textile_workforce_menu"
+              action="hr.hr_department_kanban_action" sequence="20"/>
+    <menuitem id="textile_job_positions_menu" name="Job Positions" parent="textile_workforce_menu"
+              action="hr.action_hr_job" sequence="25"/>
+    <menuitem id="textile_shifts_menu" name="Shifts" parent="textile_workforce_menu"
+              action="textile_shift_action" sequence="30"/>
+    <menuitem id="textile_roster_menu" name="Shift Roster" parent="textile_workforce_menu"
+              action="textile_roster_action" sequence="40"/>
+    <menuitem id="textile_shift_planning_menu" name="Shift Planning" parent="textile_workforce_menu"
+              action="textile_shift_planning_action" sequence="45"/>
+    <menuitem id="textile_attendance_menu" name="Attendance" parent="textile_workforce_menu"
+              action="textile_attendance_action" sequence="50"
+              groups="hr_attendance.group_hr_attendance_user"/>
+    <menuitem id="textile_handover_menu" name="Shift Handovers" parent="textile_workforce_menu"
+              action="textile_handover_action" sequence="60"/>
+    <menuitem id="textile_piece_wages_menu" name="Piece-rate Wages" parent="textile_workforce_menu"
+              action="textile_piece_wage_action" sequence="70"/>
+</odoo>
