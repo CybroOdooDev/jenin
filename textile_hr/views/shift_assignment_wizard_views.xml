@@ -1,0 +1,34 @@
+<odoo>
+    <record id="textile_shift_assignment_wizard_form" model="ir.ui.view">
+        <field name="name">textile.shift.assignment.wizard.form</field>
+        <field name="model">textile.shift.assignment.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="shift_id" options="{'no_create': True}"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="date"/>
+                    <field name="date_to"/>
+                    <field name="weekdays_only" invisible="not date_to"/>
+                    <field name="from_manufacturing"/>
+                    <field name="manufacturing_scope" invisible="not from_manufacturing"/>
+                    <field name="all_employees" invisible="from_manufacturing"/>
+                    <field name="employee_ids" widget="many2many_tags"
+                           invisible="all_employees and not from_manufacturing"
+                           required="not all_employees and not from_manufacturing"
+                           options="{'no_create': True}"/>
+                </group>
+                <footer>
+                    <button name="action_assign" type="object" string="Assign Shift" class="btn-primary"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="textile_shift_assignment_wizard_action" model="ir.actions.act_window">
+        <field name="name">Assign Shifts</field>
+        <field name="res_model">textile.shift.assignment.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

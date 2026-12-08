@@ -1,0 +1,15 @@
+<odoo>
+    <menuitem id="textile_time_off_menu" name="Time Off" parent="textile_base.textile_menu_root"
+              groups="hr_holidays.group_hr_holidays_employee" sequence="55"/>
+    <menuitem id="textile_my_time_off_menu" name="My Time Off" parent="textile_time_off_menu"
+              action="hr_holidays.hr_leave_action_new_request" sequence="10"/>
+    <menuitem id="textile_time_off_requests_menu" name="Employee Requests" parent="textile_time_off_menu"
+              action="hr_holidays.hr_leave_action_action_approve_department"
+              groups="hr_holidays.group_hr_holidays_responsible" sequence="20"/>
+    <menuitem id="textile_time_off_allocations_menu" name="Allocations" parent="textile_time_off_menu"
+              action="hr_holidays.hr_leave_allocation_action_approve_department"
+              groups="hr_holidays.group_hr_holidays_responsible" sequence="30"/>
+    <menuitem id="textile_time_off_types_menu" name="Time Types" parent="textile_time_off_menu"
+              action="hr_holidays.open_view_work_entry_type"
+              groups="hr_holidays.group_hr_holidays_manager" sequence="40"/>
+</odoo>

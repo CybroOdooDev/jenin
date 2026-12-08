@@ -1,0 +1,245 @@
+<odoo>
+    <record id="wage_profile_list" model="ir.ui.view">
+        <field name="model">textile.wage.profile</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="employee_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="wage_type"/>
+                <field name="pay_basis" optional="hide"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+            </list>
+        </field>
+    </record>
+    <record id="wage_profile_form" model="ir.ui.view">
+        <field name="model">textile.wage.profile</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="employee_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="wage_type"/>
+                            <field name="pay_basis" invisible="wage_type == 'piece'" required="wage_type != 'piece'"/>
+                            <field name="base_rate" invisible="wage_type == 'piece'"/>
+                            <field name="default_piece_rate" invisible="wage_type == 'time'"/>
+                        </group>
+                        <group string="Effective Dates">
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_wage_profile" model="ir.actions.act_window">
+        <field name="name">Wage Profiles</field>
+        <field name="res_model">textile.wage.profile</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p>Create a wage profile to choose how an employee earns pay.</p></field>
+    </record>
+
+    <record id="period_list" model="ir.ui.view">
+        <field name="model">textile.payroll.period</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="slip_count"/>
+                <field name="total_net"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="period_form" model="ir.ui.view">
+        <field name="model">textile.payroll.period</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate" type="object" string="Generate Payslips"
+                            class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_generate" type="object" string="Recompute" invisible="state != 'computed'"/>
+                    <button name="action_link_attendance" type="object" string="Link Attendance"
+                            invisible="state not in ('draft', 'computed')"/>
+                    <button name="action_approve" type="object" string="Approve" class="oe_highlight"
+                            groups="hr.group_hr_manager" invisible="state != 'computed' or has_blocking_warning or needs_recompute or not slip_count"/>
+                    <button name="action_approve" type="object" string="Approve" disabled="1"
+                            groups="hr.group_hr_manager" invisible="state != 'computed' or (not has_blocking_warning and not needs_recompute and slip_count)"/>
+                    <button name="action_mark_paid" type="object" string="Mark as Paid" class="oe_highlight"
+                            groups="hr.group_hr_manager" invisible="state != 'approved'"/>
+                    <button name="action_reset" type="object" string="Reset to Computed"
+                            groups="hr.group_hr_manager" invisible="state != 'approved'"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            groups="hr.group_hr_manager" invisible="state not in ('draft', 'computed')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,computed,approved,paid"/>
+                </header>
+                <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_payslips" type="object" class="oe_stat_button" icon="fa-list">
+                            <field name="slip_count" widget="statinfo" string="Payslips"/>
+                        </button>
+                        <button name="action_payslips" type="object" class="oe_stat_button" icon="fa-money">
+                            <field name="total_net" widget="statinfo" string="Total Net Pay"/>
+                        </button>
+                    </div>
+                    <h1><field name="name"/></h1>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="has_blocking_warning" invisible="1"/>
+                    <field name="needs_recompute" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not needs_recompute">
+                        Payroll inputs changed. Recompute and review the payslips before approving.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'computed' or not has_blocking_warning">
+                        Open Payslips, correct the blocking warnings, and recompute before approving.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="date_from" readonly="state != 'draft'"/>
+                            <field name="date_to" readonly="state != 'draft'"/>
+                            <field name="include_without_work" readonly="state != 'draft'"/>
+                            <field name="pay_monthly_rest_days" readonly="state not in ('draft', 'computed')"/>
+                            <field name="include_approved_leave" readonly="state not in ('draft', 'computed')"/>
+                        </group>
+                        <group string="Payment" invisible="state not in ('approved', 'paid')">
+                            <field name="payment_reference" readonly="state != 'approved'"/>
+                            <field name="paid_date" invisible="state != 'paid'"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_payroll_period" model="ir.actions.act_window">
+        <field name="name">Payroll Periods</field>
+        <field name="res_model">textile.payroll.period</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p>Create a payroll period to generate payslips from shift work entries.</p></field>
+    </record>
+
+    <record id="payslip_search" model="ir.ui.view">
+        <field name="model">textile.payslip</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="period_id"/>
+                <field name="department_id"/>
+                <field name="wage_type"/>
+                <filter name="has_warnings" string="Has Warnings" domain="[('has_warning', '=', True)]"/>
+                <group>
+                    <filter name="group_department" string="By Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_wage_type" string="By Wage Type" context="{'group_by': 'wage_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="payslip_list" model="ir.ui.view">
+        <field name="model">textile.payslip</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" decoration-danger="blocking_warning"
+                  decoration-warning="has_warning and not blocking_warning">
+                <field name="blocking_warning" column_invisible="True"/>
+                <field name="has_warning" column_invisible="True"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="employee_id"/>
+                <field name="period_id"/>
+                <field name="department_id"/>
+                <field name="wage_type"/>
+                <field name="paid_days"/>
+                <field name="hourly_pay_hours" widget="float_time" optional="show"/>
+                <field name="paid_rest_days" optional="hide"/>
+                <field name="output_qty"/>
+                <field name="gross"/>
+                <field name="deductions"/>
+                <field name="net"/>
+                <button name="action_work_entries" type="object" icon="fa-exclamation-triangle"
+                        title="Warning: open the payslip for details, or click to review work entries" invisible="not has_warning"/>
+            </list>
+        </field>
+    </record>
+    <record id="payslip_form" model="ir.ui.view">
+        <field name="model">textile.payslip</field>
+        <field name="arch" type="xml">
+            <form create="false" delete="false" duplicate="false">
+                <header><field name="state" widget="statusbar" statusbar_visible="draft,computed,approved,paid"/></header>
+                <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_work_entries" type="object" class="oe_stat_button" icon="fa-calendar" string="Work Entries"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="employee_id" readonly="1"/>
+                            <field name="period_id" readonly="1"/>
+                            <field name="department_id"/>
+                            <field name="wage_type"/>
+                        </group>
+                        <group>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="paid_days"/>
+                            <field name="hourly_pay_hours" widget="float_time"/>
+                            <field name="paid_leave_hours" widget="float_time" invisible="not paid_leave_hours"/>
+                            <field name="unpaid_leave_hours" widget="float_time" invisible="not unpaid_leave_hours"/>
+                            <field name="paid_rest_days" invisible="not paid_rest_days"/>
+                            <field name="output_qty" invisible="wage_type == 'time'"/>
+                        </group>
+                    </group>
+                    <group invisible="not has_warning">
+                        <field name="has_warning" invisible="1"/>
+                        <field name="warning_text" nolabel="1" colspan="2"/>
+                    </group>
+                    <notebook>
+                        <page string="Calculated Lines">
+                            <field name="system_line_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="name"/>
+                                    <field name="qty"/>
+                                    <field name="rate"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Manual Lines">
+                            <field name="manual_line_ids" readonly="state not in ('draft', 'computed')">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="name"/>
+                                    <field name="category"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <group string="Totals">
+                        <field name="gross"/>
+                        <field name="deductions"/>
+                        <field name="net"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_payslip" model="ir.actions.act_window">
+        <field name="name">Payslips</field>
+        <field name="res_model">textile.payslip</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="payslip_search"/>
+        <field name="context">{'search_default_group_department': 1}</field>
+        <field name="help" type="html"><p>Generate payslips from a payroll period to review earnings and deductions.</p></field>
+    </record>
+
+    <menuitem id="menu_payroll" name="Payroll" parent="textile_base.textile_menu_root"
+              sequence="60" groups="hr.group_hr_user"/>
+    <menuitem id="menu_period" name="Payroll Periods" parent="menu_payroll" action="action_payroll_period" sequence="10"/>
+    <menuitem id="menu_payslip" name="Payslips" parent="menu_payroll" action="action_payslip" sequence="20"/>
+    <menuitem id="menu_profile" name="Wage Profiles" parent="menu_payroll" action="action_wage_profile" sequence="30"/>
+</odoo>
