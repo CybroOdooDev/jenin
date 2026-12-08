@@ -2,6 +2,11 @@
 <odoo>
     <!-- Knitting Section under Textile ERP Root Menu -->
     <menuitem id="menu_knitting_root" name="Knitting" sequence="25" parent="textile_base.textile_menu_root"/>
+    <menuitem id="menu_knitting_dashboard"
+              name="Dashboard"
+              parent="menu_knitting_root"
+              action="action_knitting_dashboard"
+              sequence="5"/>
     <menuitem id="menu_knitting_program" name="Programmes"
               parent="menu_knitting_root" action="action_knitting_program" sequence="10"/>
     <menuitem id="menu_knitting_orders"
@@ -29,11 +34,6 @@
     <menuitem id="menu_knitting_config"
               name="Knitting"
               parent="textile_base.textile_menu_configuration"
-              sequence="20"/>
-    <menuitem id="menu_knitting_boms"
-              name="Bills of Materials"
-              parent="menu_knitting_config"
-              action="mrp.mrp_bom_form_action"
               sequence="20"/>
     <menuitem id="menu_knitting_break_reasons"
               name="Break Reasons"

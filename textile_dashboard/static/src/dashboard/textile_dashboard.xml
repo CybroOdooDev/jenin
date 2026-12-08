@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="textile_dashboard.TextileDashboard">
+        <div class="o_textile_dashboard h-100 overflow-auto bg-view p-3 p-md-4">
+            <!-- Header -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <h2 class="mb-1 fw-bold">Textile ERP Overview</h2>
+                    <p class="text-muted mb-0">Cross-department summary across production, inventory, sales, purchase, quality, and HR.</p>
+                </div>
+                <button class="btn btn-primary" t-on-click="() => this.onRefresh()" t-att-disabled="this.loading()">
+                    <i class="fa fa-refresh me-1" t-att-class="{ 'fa-spin': this.loading() }"/>
+                    Refresh
+                </button>
+            </div>
+
+            <t t-if="this.data()">
+                <t t-set="kpis" t-value="this.data().kpis"/>
+                <t t-set="alerts" t-value="this.data().alerts"/>
+                <t t-set="domains" t-value="this.data().domains"/>
+
+                <!-- Row 1: 4 Executive KPI Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="card h-100 shadow-sm o_td_clickable"
+                             t-on-click="() => this.openList('mrp.production', 'Active Production Orders', domains.active_production)">
+                            <div class="card-body">
+                                <div class="text-uppercase text-muted small fw-semibold mb-1">Active Production</div>
+                                <div class="fs-2 fw-bold mb-1" t-esc="kpis.active_production"/>
+                                <div class="text-muted small">
+                                    <span t-esc="kpis.active_knitting"/> Knitting ·
+                                    <span t-esc="kpis.active_weaving"/> Weaving
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="card h-100 shadow-sm o_td_clickable"
+                             t-on-click="() => this.openList('sale.order', 'Sales This Month', domains.sales_month)">
+                            <div class="card-body">
+                                <div class="text-uppercase text-muted small fw-semibold mb-1">Sales This Month</div>
+                                <div class="fs-2 fw-bold mb-1" t-esc="this.formatMoney(kpis.sales_month_total)"/>
+                                <div class="text-muted small">
+                                    <span t-esc="kpis.to_deliver_count"/> Orders to deliver
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="card h-100 shadow-sm o_td_clickable"
+                             t-on-click="() => this.openList('purchase.order', 'Open Purchase Orders', domains.open_pos)">
+                            <div class="card-body">
+                                <div class="text-uppercase text-muted small fw-semibold mb-1">Open Purchases</div>
+                                <div class="fs-2 fw-bold mb-1" t-esc="this.formatMoney(kpis.open_po_total)"/>
+                                <div class="text-muted small">
+                                    <span t-esc="kpis.pending_receipts"/> Receipts pending
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body">
+                                <div class="text-uppercase text-muted small fw-semibold mb-1">Quality &amp; Lab Alerts</div>
+                                <div class="fs-2 fw-bold mb-1" t-att-class="kpis.open_qc_alerts ? 'text-danger' : ''"
+                                     t-esc="kpis.open_qc_alerts"/>
+                                <div class="text-muted small">
+                                    <span t-esc="kpis.pending_qc_checks"/> Checks pending
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Inventory & Capacity Levels + Operational Alerts -->
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-lg-8">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-header bg-transparent fw-semibold">
+                                Inventory &amp; Capacity Levels
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Metric / Category</th>
+                                            <th class="text-end">Current Value</th>
+                                            <th style="width: 40%;">Level / Utilization</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="this.data().levels" t-as="lvl" t-key="lvl.label">
+                                            <tr>
+                                                <td t-esc="lvl.label"/>
+                                                <td class="text-end fw-semibold" t-esc="lvl.value"/>
+                                                <td>
+                                                    <div class="progress" style="height: 10px;">
+                                                        <div class="progress-bar"
+                                                             t-att-class="lvl.color"
+                                                             role="progressbar"
+                                                             t-attf-style="width: {{ lvl.pct }}%;"
+                                                             t-att-aria-valuenow="lvl.pct"
+                                                             aria-valuemin="0"
+                                                             aria-valuemax="100"/>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-4">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-header bg-transparent fw-semibold">
+                                Operational Alerts &amp; Queue
+                            </div>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>Yarn Requisition Shortages</span>
+                                    <span class="badge rounded-pill"
+                                          t-att-class="alerts.shortage_slips ? 'text-bg-danger' : 'text-bg-secondary'"
+                                          t-esc="alerts.shortage_slips"/>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center o_td_clickable"
+                                    t-on-click="() => this.openList('maintenance.request', 'Open Maintenance Requests', domains.open_maintenance)">
+                                    <span>Equipment Maintenance Open</span>
+                                    <span class="badge rounded-pill"
+                                          t-att-class="alerts.open_maintenance ? 'text-bg-warning' : 'text-bg-secondary'"
+                                          t-esc="alerts.open_maintenance"/>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center o_td_clickable"
+                                    t-on-click="() => this.openList('stock.picking', 'Pending Receipts', domains.pending_receipts)">
+                                    <span>Pending Gate Passes</span>
+                                    <span class="badge text-bg-info rounded-pill" t-esc="alerts.pending_gatepasses"/>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>Failed QC Checks</span>
+                                    <span class="badge rounded-pill"
+                                          t-att-class="alerts.failed_qc_checks ? 'text-bg-danger' : 'text-bg-secondary'"
+                                          t-esc="alerts.failed_qc_checks"/>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>Active Dye Batches</span>
+                                    <span class="badge text-bg-secondary rounded-pill" t-esc="alerts.active_dye_batches"/>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center o_td_clickable"
+                                    t-on-click="() => this.openList('hr.employee', 'Employees', domains.employees)">
+                                    <span>Total Employees</span>
+                                    <span class="badge text-bg-success rounded-pill" t-esc="alerts.employees_total"/>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 3: 2 Cross-Module Charts -->
+                <div class="row g-3">
+                    <div class="col-12 col-lg-5">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-header bg-transparent fw-semibold">
+                                Production Output by Department
+                            </div>
+                            <div class="card-body">
+                                <div class="o_td_chart_box">
+                                    <canvas t-ref="this.deptChart.ref"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-7">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-header bg-transparent fw-semibold">
+                                Sales vs. Purchase (Last 6 Months)
+                            </div>
+                            <div class="card-body">
+                                <div class="o_td_chart_box">
+                                    <canvas t-ref="this.salesPurchaseChart.ref"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

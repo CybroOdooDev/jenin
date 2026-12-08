@@ -32,15 +32,7 @@ class KnittingProgram(models.Model):
     bom_id = fields.Many2one(
         'mrp.bom',
         string='Bill of Materials',
-        domain="""[
-            '&',
-                '|', ('company_id', '=', False), ('company_id', '=', company_id),
-                '&',
-                    '|', ('product_id', '=', product_id),
-                         '&', ('product_tmpl_id.product_variant_ids', '=', product_id),
-                              ('product_id', '=', False),
-            ('type', '=', 'normal')
-        ]""",
+        domain="[('company_id', 'in', (False, company_id)), ('type', '=', 'normal')]",
         tracking=True,
         help='Optional BoM to auto-fill and scale yarn requirements by Planned Quantity.',
     )
@@ -411,11 +403,23 @@ class KnittingProgram(models.Model):
             done_mos = rec.production_ids.filtered(lambda p: p.state == 'done')
             rec.produced_qty = sum(done_mos.mapped('qty_produced'))
 
-    @api.depends('planned_qty', 'uom_id', 'production_ids.state', 'production_ids.product_qty')
+    @api.depends('planned_qty', 'uom_id', 'target_gsm', 'target_width', 'fabric_form', 'production_ids.state', 'production_ids.product_qty', 'production_ids.uom_id')
     def _compute_remaining_qty(self):
+        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
         for rec in self:
             active_mos = rec.production_ids.filtered(lambda p: p.state != 'cancel')
-            allocated = sum(active_mos.mapped('product_qty'))
+            allocated = 0.0
+            fabric_weight_kg = rec._compute_fabric_weight_kg() if rec.uom_id and kg_uom and not rec.uom_id._has_common_reference(kg_uom) else 0.0
+            for mo in active_mos:
+                if not rec.uom_id or not mo.uom_id or mo.uom_id == rec.uom_id:
+                    allocated += mo.product_qty
+                elif mo.uom_id._has_common_reference(rec.uom_id):
+                    allocated += mo.uom_id._compute_quantity(mo.product_qty, rec.uom_id, round=False)
+                elif kg_uom and mo.uom_id._has_common_reference(kg_uom) and fabric_weight_kg > 0:
+                    mo_kg = mo.uom_id._compute_quantity(mo.product_qty, kg_uom, round=False)
+                    allocated += rec.planned_qty * (mo_kg / fabric_weight_kg)
+                else:
+                    allocated += mo.product_qty
             rem = max(0.0, rec.planned_qty - allocated)
             rec.remaining_qty = rec.uom_id.round(rem) if rec.uom_id else round(rem, 4)
 
@@ -562,12 +566,28 @@ class KnittingProgram(models.Model):
                         'knitting_program_line_id': line.id,
                     }))
 
+            kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
+            fabric_weight_kg = self._compute_fabric_weight_kg()
+            if (
+                kg_uom
+                and self.uom_id
+                and not self.uom_id._has_common_reference(kg_uom)
+                and self.product_id.uom_id._has_common_reference(kg_uom)
+                and fabric_weight_kg > 0
+                and self.planned_qty > 0
+            ):
+                mo_uom = kg_uom
+                mo_qty = kg_uom.round(fabric_weight_kg * (batch_qty_i / self.planned_qty))
+            else:
+                mo_uom = self.uom_id
+                mo_qty = batch_qty_i
+
             origin = f'{self.name} (Batch {idx}/{total_batches})' if total_batches > 1 else self.name
             mo_vals = {
                 'product_id': self.product_id.id,
                 'bom_id': self.bom_id.id,
-                'product_qty': batch_qty_i,
-                'uom_id': self.uom_id.id,
+                'product_qty': mo_qty,
+                'uom_id': mo_uom.id,
                 'knitting_program_id': self.id,
                 'knitting_type': self.knitting_type,
                 'knitting_machine_id': machine_i.id if machine_i else False,
@@ -652,7 +672,11 @@ class KnittingProgram(models.Model):
     def _populate_yarn_lines_from_bom(self):
         """Auto-fill yarn requirement lines from bom_id with mix % and expected wastage."""
         self.ensure_one()
-        if not self.bom_id or not self.product_id:
+        if not self.bom_id:
+            return
+
+        product = self.product_id or self.bom_id.product_id or self.bom_id.product_tmpl_id.product_variant_id
+        if not product:
             return
 
         kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
@@ -665,12 +689,14 @@ class KnittingProgram(models.Model):
                 if fabric_weight_kg > 0:
                     qty = kg_uom._compute_quantity(fabric_weight_kg, self.bom_id.uom_id, round=False)
 
-        _boms, lines_done = self.bom_id.explode(self.product_id, qty)
+        _boms, lines_done = self.bom_id.explode(product, qty)
+        if not lines_done and self.bom_id.bom_line_ids:
+            factor = qty / (self.bom_id.product_qty or 1.0)
+            lines_done = [(line, {'qty': line.product_qty * factor}) for line in self.bom_id.bom_line_ids]
+
         raw_items = []
         total_weight_kg = 0.0
         for bom_line, line_data in lines_done:
-            if bom_line.product_id.material_type != 'yarn':
-                continue
             line_qty = line_data.get('qty', 0.0)
             if line_qty <= 0:
                 continue
@@ -744,10 +770,14 @@ class KnittingProgram(models.Model):
 
     @api.onchange('bom_id')
     def _onchange_bom_id(self):
-        if not self.bom_id or not self.product_id:
+        if not self.bom_id:
             return
+        if not self.product_id:
+            self.product_id = self.bom_id.product_id or self.bom_id.product_tmpl_id.product_variant_id
         if not self.planned_qty or self.planned_qty <= 0:
             self.planned_qty = self.bom_id.product_qty
+            self.uom_id = self.bom_id.uom_id
+        elif not self.uom_id:
             self.uom_id = self.bom_id.uom_id
         self._populate_yarn_lines_from_bom()
 
@@ -757,12 +787,12 @@ class KnittingProgram(models.Model):
             return
         if self.bom_id and self.product_id and self.planned_qty > 0:
             self._populate_yarn_lines_from_bom()
+        else:
+            self._recompute_yarn_lines_from_specs()
         if self._is_batch_assignment_enabled() and self.machine_id:
             cap = self._get_machine_batch_capacity(self.machine_id)
             if cap > 0:
                 self.batch_qty = cap
-        else:
-            self._recompute_yarn_lines_from_specs()
 
     @api.onchange('machine_id')
     def _onchange_machine_id(self):
