@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Product Template Search -->
+    <record id="product_template_view_search_knitting" model="ir.ui.view">
+        <field name="name">product.template.view.search.knitting</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="material_type"/>
+                <field name="material_spec"/>
+                <separator/>
+                <filter string="Yarns" name="filter_yarn" domain="[('material_type', '=', 'yarn')]"/>
+                <filter string="Greige Fabrics" name="filter_greige_fabric" domain="[('material_type', '=', 'greige_fabric')]"/>
+                <group>
+                    <filter string="Material Type" name="group_by_material_type" context="{'group_by': 'material_type'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

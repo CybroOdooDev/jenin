@@ -38,12 +38,17 @@
                         <group>
                             <field name="shade_id" readonly="state != 'draft'"/>
                             <field name="fabric_product_id" readonly="state != 'draft'"/>
+                            <field name="substrate_id" readonly="state != 'draft'"/>
+                            <field name="shade_depth_id" readonly="state != 'draft'"/>
+                            <field name="dye_class"/>
+                            <field name="formulation_method" readonly="state != 'draft'"/>
                             <field name="version"/>
                         </group>
                         <group>
-                            <field name="liquor_ratio" readonly="state != 'draft'"/>
-                            <field name="temperature" readonly="state != 'draft'"/>
-                            <field name="duration" readonly="state != 'draft'"/>
+                            <field name="approved_by" invisible="not approved_by"/>
+                            <field name="approval_date" invisible="not approval_date"/>
+                            <field name="buyer_id" invisible="not buyer_id"/>
+                            <field name="buyer_approved_on" invisible="not buyer_approved_on"/>
                         </group>
                     </group>
                     <notebook>
@@ -52,11 +57,30 @@
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
                                     <field name="product_id"/>
+                                    <field name="material_kind" optional="show"/>
+                                    <field name="dye_class_id" optional="show"/>
                                     <field name="amount"/>
                                     <field name="basis"/>
-                                    <field name="stage"/>
+                                    <field name="stage_id"/>
                                 </list>
                             </field>
+                        </page>
+                        <page string="Process" name="process">
+                            <group>
+                                <group string="Liquor and Temperature">
+                                    <field name="liquor_ratio" readonly="state != 'draft'"/>
+                                    <field name="start_temperature" readonly="state != 'draft'"/>
+                                    <field name="heating_gradient" readonly="state != 'draft'"/>
+                                    <field name="temperature" readonly="state != 'draft'"/>
+                                    <field name="duration" readonly="state != 'draft'"/>
+                                </group>
+                                <group string="Conditions">
+                                    <field name="ph" readonly="state != 'draft'"/>
+                                    <field name="cooling_note" readonly="state != 'draft'"/>
+                                </group>
+                            </group>
+                            <field name="wash_off_sequence" readonly="state != 'draft'"
+                                   placeholder="e.g. Cold rinse, neutralise with acetic acid, soaping at 95°C for 10 min, hot rinse, cold rinse"/>
                         </page>
                         <page string="Notes" name="notes">
                             <field name="notes"/>

@@ -1,0 +1,64 @@
+<odoo>
+    <record id="mrp_workorder_form_textile_operator" model="ir.ui.view">
+        <field name="name">mrp.workorder.form.textile.operator</field>
+        <field name="model">mrp.workorder</field>
+        <field name="inherit_id" ref="mrp.mrp_production_workorder_form_view_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='time_tracking']/field[@name='time_ids']/list/field[@name='duration']"
+                   position="before">
+                <field name="textile_operator_id" domain="[('company_id', '=', parent.company_id)]"
+                       optional="show" options="{'no_create': True, 'no_open': True}"/>
+            </xpath>
+            <xpath expr="//field[@name='time_ids']/form//field[@name='user_id']" position="after">
+                <field name="textile_operator_id" domain="[('company_id', '=', parent.company_id)]"
+                       options="{'no_create': True, 'no_open': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="textile_operator_time_entry_list" model="ir.ui.view">
+        <field name="name">mrp.workcenter.productivity.textile.operator.list</field>
+        <field name="model">mrp.workcenter.productivity</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Operator Time Entries" editable="bottom" create="false" delete="false">
+                <field name="production_id" readonly="1"/>
+                <field name="workorder_id" readonly="1"/>
+                <field name="workcenter_id" readonly="1"/>
+                <field name="date_start" readonly="1"/>
+                <field name="date_end" readonly="1"/>
+                <field name="textile_operator_id" domain="[('company_id', '=', company_id)]"
+                       options="{'no_create': True, 'no_open': True}"/>
+                <field name="user_id" string="Recorded By" readonly="1" optional="hide"/>
+                <field name="company_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_operator_time_entry_search" model="ir.ui.view">
+        <field name="name">mrp.workcenter.productivity.textile.operator.search</field>
+        <field name="model">mrp.workcenter.productivity</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="production_id"/>
+                <field name="workorder_id"/>
+                <field name="textile_operator_id"/>
+                <filter name="work_date" string="Start Date" date="date_start"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="textile_operator_time_entry_action" model="ir.actions.act_window">
+        <field name="name">Operator Time Entries</field>
+        <field name="res_model">mrp.workcenter.productivity</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="textile_operator_time_entry_list"/>
+        <field name="search_view_id" ref="textile_operator_time_entry_search"/>
+        <field name="domain">[('workorder_id', '!=', False), ('date_end', '!=', False), ('loss_type', 'in', ['productive', 'performance'])]</field>
+    </record>
+
+    <menuitem id="textile_operator_time_entry_menu" name="Operator Time Entries"
+              parent="mrp.menu_mrp_manufacturing" action="textile_operator_time_entry_action"
+              groups="mrp.group_mrp_manager" sequence="25"/>
+</odoo>

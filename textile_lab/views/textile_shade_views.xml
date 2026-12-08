@@ -6,8 +6,8 @@
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
-                <field name="code"/>
-                <field name="hex_code" widget="color"/>
+                <field name="hex_code" string="Colour Code"/>
+                <field name="hex_code" widget="color" string="Colour"/>
                 <field name="partner_id" optional="show"/>
                 <field name="recipe_id" optional="show"/>
             </list>
@@ -29,8 +29,8 @@
                     </div>
                     <group>
                         <group>
-                            <field name="code"/>
-                            <field name="hex_code" widget="color"/>
+                            <field name="hex_code" string="Colour Code" placeholder="#RRGGBB"/>
+                            <field name="hex_code" widget="color" string="Pick Colour"/>
                         </group>
                         <group>
                             <field name="partner_id"/>
@@ -48,7 +48,7 @@
         <field name="model">textile.shade</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]" string="Name / Code"/>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('hex_code', 'ilike', self)]" string="Name / Colour"/>
                 <field name="partner_id"/>
                 <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
             </search>

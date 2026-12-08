@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Sequences for Enterprise Quality Models -->
+        <record id="seq_textile_quality_point" model="ir.sequence">
+            <field name="name">Quality Control Point</field>
+            <field name="code">textile.quality.point</field>
+            <field name="prefix">QCP/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_textile_quality_check" model="ir.sequence">
+            <field name="name">Quality Check</field>
+            <field name="code">textile.quality.check</field>
+            <field name="prefix">QC/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_textile_quality_alert" model="ir.sequence">
+            <field name="name">Quality Alert</field>
+            <field name="code">textile.quality.alert</field>
+            <field name="prefix">QA/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Default Quality Teams -->
+        <record id="quality_team_main" model="textile.quality.team">
+            <field name="name">Main Quality Team</field>
+            <field name="sequence">10</field>
+            <field name="color">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="quality_team_lab" model="textile.quality.team">
+            <field name="name">Textile Lab &amp; Shade Team</field>
+            <field name="sequence">20</field>
+            <field name="color">2</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Default Alert Stages -->
+        <record id="quality_alert_stage_new" model="textile.quality.alert.stage">
+            <field name="name">New</field>
+            <field name="sequence">1</field>
+        </record>
+
+        <record id="quality_alert_stage_analysis" model="textile.quality.alert.stage">
+            <field name="name">Root Cause Analysis</field>
+            <field name="sequence">2</field>
+        </record>
+
+        <record id="quality_alert_stage_action" model="textile.quality.alert.stage">
+            <field name="name">Corrective Action</field>
+            <field name="sequence">3</field>
+        </record>
+
+        <record id="quality_alert_stage_done" model="textile.quality.alert.stage">
+            <field name="name">Resolved</field>
+            <field name="sequence">4</field>
+            <field name="done">True</field>
+        </record>
+
+        <record id="quality_alert_stage_cancel" model="textile.quality.alert.stage">
+            <field name="name">Cancelled</field>
+            <field name="sequence">5</field>
+            <field name="folded">True</field>
+            <field name="cancelled">True</field>
+        </record>
+
+        <!-- Default Textile Failure Reasons -->
+        <record id="reason_shade_variation" model="textile.quality.reason">
+            <field name="name">Shade Variation (Delta E / Lot Mismatch)</field>
+            <field name="code">SHADE</field>
+            <field name="sequence">10</field>
+            <field name="category">dyeing</field>
+        </record>
+
+        <record id="reason_gsm_width" model="textile.quality.reason">
+            <field name="name">GSM / Width Out of Tolerance</field>
+            <field name="code">GSM-W</field>
+            <field name="sequence">20</field>
+            <field name="category">fabric</field>
+        </record>
+
+        <record id="reason_yarn_count" model="textile.quality.reason">
+            <field name="name">Yarn Count / CSP / TPI Deviation</field>
+            <field name="code">YARN</field>
+            <field name="sequence">30</field>
+            <field name="category">yarn</field>
+        </record>
+
+        <record id="reason_fabric_defects" model="textile.quality.reason">
+            <field name="name">4-Point Fabric Defects (Holes / Slubs / Barre)</field>
+            <field name="code">4PT</field>
+            <field name="sequence">40</field>
+            <field name="category">fabric</field>
+        </record>
+
+        <record id="reason_moisture" model="textile.quality.reason">
+            <field name="name">Excess Moisture / Oil / Contamination</field>
+            <field name="code">MOIST</field>
+            <field name="sequence">50</field>
+            <field name="category">moisture</field>
+        </record>
+
+        <record id="reason_shrinkage" model="textile.quality.reason">
+            <field name="name">Excess Shrinkage / Poor Colorfastness</field>
+            <field name="code">SHRINK</field>
+            <field name="sequence">60</field>
+            <field name="category">dyeing</field>
+        </record>
+
+        <record id="reason_packaging" model="textile.quality.reason">
+            <field name="name">Packaging / Cone / Roll Damage</field>
+            <field name="code">PKG</field>
+            <field name="sequence">70</field>
+            <field name="category">packaging</field>
+        </record>
+
+        <!-- Default Quality Tags -->
+        <record id="quality_tag_supplier" model="textile.quality.tag">
+            <field name="name">Supplier Defect</field>
+            <field name="color">1</field>
+        </record>
+
+        <record id="quality_tag_in_process" model="textile.quality.tag">
+            <field name="name">In-Process Defect</field>
+            <field name="color">3</field>
+        </record>
+
+        <record id="quality_tag_lab_hold" model="textile.quality.tag">
+            <field name="name">Lab Hold</field>
+            <field name="color">4</field>
+        </record>
+
+        <record id="quality_tag_shade_hold" model="textile.quality.tag">
+            <field name="name">Shade Hold</field>
+            <field name="color">9</field>
+        </record>
+    </data>
+</odoo>
+

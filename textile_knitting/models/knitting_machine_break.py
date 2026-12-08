@@ -1,0 +1,89 @@
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
+
+
+class KnittingMachineBreak(models.Model):
+    _name = 'knitting.machine.break'
+    _description = 'Knitting Machine Break / Stoppage'
+    _order = 'start_time desc, id desc'
+
+    production_id = fields.Many2one(
+        'mrp.production',
+        string='Knitting Order',
+        required=True,
+        ondelete='cascade',
+        domain="[('production_type', '=', 'knitting')]",
+    )
+    program_id = fields.Many2one(
+        'knitting.program',
+        string='Knitting Programme',
+        related='production_id.knitting_program_id',
+        store=True,
+        readonly=True,
+    )
+    company_id = fields.Many2one(
+        'res.company',
+        related='production_id.company_id',
+        store=True,
+        readonly=True,
+    )
+    machine_id = fields.Many2one(
+        'mrp.workcenter',
+        string='Knitting Machine',
+        domain="[('is_knitting_machine', '=', True)]",
+        required=True,
+    )
+    operator_id = fields.Many2one(
+        'hr.employee',
+        string='Operator',
+    )
+    start_time = fields.Datetime(
+        string='Start Time',
+        default=fields.Datetime.now,
+        required=True,
+    )
+    end_time = fields.Datetime(string='End Time')
+    duration_minutes = fields.Float(
+        string='Duration (Min)',
+        compute='_compute_duration_minutes',
+        store=True,
+    )
+    reason_id = fields.Many2one(
+        'knitting.break.reason',
+        string='Break Reason',
+        required=True,
+    )
+    remarks = fields.Char(string='Remarks')
+
+    @api.depends('start_time', 'end_time')
+    def _compute_duration_minutes(self):
+        for rec in self:
+            if rec.start_time and rec.end_time and rec.end_time > rec.start_time:
+                rec.duration_minutes = (rec.end_time - rec.start_time).total_seconds() / 60.0
+            else:
+                rec.duration_minutes = 0.0
+
+    @api.onchange('production_id')
+    def _onchange_production_id(self):
+        if self.production_id:
+            if not self.machine_id and self.production_id.knitting_machine_id:
+                self.machine_id = self.production_id.knitting_machine_id
+            if not self.operator_id and self.production_id.operator_id:
+                self.operator_id = self.production_id.operator_id
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('production_id'):
+                mo = self.env['mrp.production'].browse(vals['production_id'])
+                if not vals.get('machine_id') and mo.knitting_machine_id:
+                    vals['machine_id'] = mo.knitting_machine_id.id
+                if not vals.get('operator_id') and mo.operator_id:
+                    vals['operator_id'] = mo.operator_id.id
+        return super().create(vals_list)
+
+    @api.constrains('start_time', 'end_time')
+    def _check_times(self):
+        for rec in self:
+            if rec.start_time and rec.end_time and rec.end_time <= rec.start_time:
+                raise ValidationError(_('Break End Time must be later than Start Time.'))

@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+access_textile_fabric_type_user,Fabric Type User,textile.fabric.type,base.group_user,crud,
+access_mrp_workcenter_equipment_user,Work Center Equipment Line User,mrp.workcenter.equipment,base.group_user,crud,
+access_equipment_recurring_type_user,equipment.recurring.type.user,equipment.recurring.type,base.group_user,cru,
+access_equipment_recurring_type_manager,equipment.recurring.type.manager,equipment.recurring.type,maintenance.group_equipment_manager,crud,
+access_equipment_recurring_schedule_user,equipment.recurring.schedule.user,equipment.recurring.schedule,base.group_user,cru,
+access_equipment_recurring_schedule_manager,equipment.recurring.schedule.manager,equipment.recurring.schedule,maintenance.group_equipment_manager,crud,
+access_equipment_recurring_frequency_wizard_user,equipment.recurring.frequency.wizard.user,equipment.recurring.frequency.wizard,base.group_user,crud,

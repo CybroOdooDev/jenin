@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================================================================ -->
+    <!-- 1. Standalone Enterprise Quality App (App Switcher Root)         -->
+    <!-- ================================================================ -->
+    <menuitem id="menu_textile_quality_root"
+              name="Quality"
+              web_icon="textile_quality,static/description/icon.png"
+              sequence="150"/>
+
+    <menuitem id="menu_textile_quality_overview"
+              name="Overview"
+              parent="menu_textile_quality_root"
+              sequence="10"
+              action="textile_quality_overview_action"/>
+
+    <menuitem id="menu_textile_quality_control"
+              name="Quality Control"
+              parent="menu_textile_quality_root"
+              sequence="20"/>
+
+    <menuitem id="menu_textile_quality_checks"
+              name="Quality Checks"
+              parent="menu_textile_quality_control"
+              sequence="10"
+              action="textile_quality_check_action"/>
+
+    <menuitem id="menu_textile_quality_points"
+              name="Control Points"
+              parent="menu_textile_quality_control"
+              sequence="20"
+              action="textile_quality_point_action"/>
+
+    <menuitem id="menu_textile_quality_alerts"
+              name="Quality Alerts"
+              parent="menu_textile_quality_control"
+              sequence="30"
+              action="textile_quality_alert_action"/>
+
+    <menuitem id="menu_textile_quality_reporting"
+              name="Reporting"
+              parent="menu_textile_quality_root"
+              sequence="40"/>
+
+    <menuitem id="menu_textile_quality_checks_report"
+              name="Quality Checks Analysis"
+              parent="menu_textile_quality_reporting"
+              sequence="10"
+              action="textile_quality_check_report_action"/>
+
+    <menuitem id="menu_textile_quality_alerts_report"
+              name="Quality Alerts Analysis"
+              parent="menu_textile_quality_reporting"
+              sequence="20"
+              action="textile_quality_alert_report_action"/>
+
+    <menuitem id="menu_textile_quality_config"
+              name="Configuration"
+              parent="menu_textile_quality_root"
+              sequence="90"
+              groups="textile_quality.group_textile_qc_manager"/>
+
+    <menuitem id="menu_textile_quality_teams"
+              name="Quality Teams"
+              parent="menu_textile_quality_config"
+              sequence="10"
+              action="textile_quality_team_action"/>
+
+    <menuitem id="menu_textile_quality_reasons"
+              name="Failure Reasons"
+              parent="menu_textile_quality_config"
+              sequence="20"
+              action="textile_quality_reason_action"/>
+
+    <menuitem id="menu_textile_quality_tags"
+              name="Quality Tags"
+              parent="menu_textile_quality_config"
+              sequence="30"
+              action="textile_quality_tag_action"/>
+
+    <menuitem id="menu_textile_quality_alert_stages"
+              name="Alert Stages"
+              parent="menu_textile_quality_config"
+              sequence="40"
+              action="textile_quality_alert_stage_action"/>
+
+    <!-- ================================================================ -->
+    <!-- 2. Quality Submenu inside Textile Management                     -->
+    <!-- ================================================================ -->
+    <menuitem id="textile_base_menu_quality"
+              name="Quality"
+              parent="textile_base.textile_menu_root"
+              sequence="45"/>
+
+    <menuitem id="textile_base_menu_quality_overview"
+              name="Overview"
+              parent="textile_base_menu_quality"
+              sequence="5"
+              action="textile_quality_overview_action"/>
+
+    <menuitem id="textile_base_menu_quality_checks"
+              name="Quality Checks"
+              parent="textile_base_menu_quality"
+              sequence="10"
+              action="textile_quality_check_action"/>
+
+    <menuitem id="textile_base_menu_quality_alerts"
+              name="Quality Alerts"
+              parent="textile_base_menu_quality"
+              sequence="20"
+              action="textile_quality_alert_action"/>
+
+    <menuitem id="textile_base_menu_quality_points"
+              name="Control Points"
+              parent="textile_base_menu_quality"
+              sequence="30"
+              action="textile_quality_point_action"/>
+
+    <menuitem id="textile_base_menu_config_quality"
+              name="Quality"
+              parent="textile_base.textile_menu_configuration"
+              sequence="20"
+              groups="textile_quality.group_textile_qc_manager"/>
+
+    <menuitem id="textile_base_menu_quality_teams"
+              name="Quality Teams"
+              parent="textile_base_menu_config_quality"
+              sequence="10"
+              groups="textile_quality.group_textile_qc_manager"
+              action="textile_quality_team_action"/>
+
+    <menuitem id="textile_base_menu_quality_reasons"
+              name="Failure Reasons"
+              parent="textile_base_menu_config_quality"
+              sequence="20"
+              groups="textile_quality.group_textile_qc_manager"
+              action="textile_quality_reason_action"/>
+
+    <menuitem id="textile_base_menu_quality_tags"
+              name="Quality Tags"
+              parent="textile_base_menu_config_quality"
+              sequence="30"
+              groups="textile_quality.group_textile_qc_manager"
+              action="textile_quality_tag_action"/>
+</odoo>

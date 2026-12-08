@@ -13,6 +13,9 @@ class TextileDyeBatch(models.Model):
     recipe_id = fields.Many2one(
         'textile.lab.recipe', required=True, tracking=True, domain="[('state', '=', 'approved')]")
     shade_id = fields.Many2one(related='recipe_id.shade_id', store=True)
+    partner_id = fields.Many2one(
+        'res.partner', string='Buyer', domain="[('is_customer', '=', True)]",
+        help="Set for bulk production for a buyer; needs the buyer's approved sample for this shade.")
     input_product_id = fields.Many2one(
         'product.product', string='Grey Fabric', required=True, tracking=True)
     output_product_id = fields.Many2one(
@@ -23,6 +26,17 @@ class TextileDyeBatch(models.Model):
         help="Litres of water per kg of fabric. Defaults from the recipe.")
     liquor_volume = fields.Float(string='Liquor (L)', compute='_compute_liquor_volume', store=True)
     machine_id = fields.Many2one('mrp.workcenter', string='Machine')
+    machine_type = fields.Selection(related='machine_id.machine_type')
+    batch_type = fields.Selection(
+        [('pilot', 'Pilot / Sample Machine'), ('bulk', 'Bulk')], default='bulk', required=True, tracking=True,
+        help="Run a pilot first to check the lab-to-bulk correlation before the full lot.")
+    lab_to_bulk_factor = fields.Float(
+        string='Lab-to-Bulk Factor', default=1.0, digits=(6, 3), tracking=True,
+        help="Bulk usually needs small dye adjustments compared with the lab recipe. "
+             "Applied to dyes only; chemicals stay as in the recipe.")
+    water_quality = fields.Char()
+    correction_ids = fields.One2many('textile.dye.batch.correction', 'batch_id', string='Corrections')
+    correction_count = fields.Integer(compute='_compute_correction_count')
     state = fields.Selection(
         [('draft', 'Draft'), ('confirmed', 'Confirmed'), ('dyeing', 'Dyeing'),
          ('done', 'Done'), ('cancelled', 'Cancelled')],
@@ -33,6 +47,11 @@ class TextileDyeBatch(models.Model):
     notes = fields.Text()
 
     _weight_positive = models.Constraint('check(weight > 0)', 'The fabric weight must be greater than zero.')
+
+    @api.depends('correction_ids')
+    def _compute_correction_count(self):
+        for batch in self:
+            batch.correction_count = len(batch.correction_ids)
 
     @api.depends('recipe_id')
     def _compute_liquor_ratio(self):
@@ -66,7 +85,7 @@ class TextileDyeBatch(models.Model):
                     'product_id': line.product_id.id,
                     'basis': line.basis,
                     'amount': line.amount,
-                    'stage': line.stage,
+                    'stage_id': line.stage_id.id,
                 }) for line in batch.recipe_id.line_ids]
 
     def action_confirm(self):
@@ -75,6 +94,12 @@ class TextileDyeBatch(models.Model):
                 raise UserError(self.env._("Only an approved recipe can be used for a dye batch."))
             if not batch.line_ids:
                 raise UserError(self.env._("The batch has no materials."))
+            if batch.partner_id and not self.env['textile.lab.dip'].search_count([
+                    ('flow_type', '=', 'buyer'), ('partner_id', '=', batch.partner_id.id),
+                    ('shade_id', '=', batch.shade_id.id), ('state', '=', 'approved')]):
+                raise UserError(self.env._(
+                    "%(buyer)s has no approved sample for shade '%(shade)s'. Get buyer approval before bulk production.",
+                    buyer=batch.partner_id.name, shade=batch.shade_id.name))
             batch._create_production()
             batch.state = 'confirmed'
         return True
@@ -120,6 +145,30 @@ class TextileDyeBatch(models.Model):
                 batch.production_id.action_cancel()
             batch.state = 'cancelled'
 
+    def action_recipe_from_corrections(self):
+        """Copy the recipe into a new draft version that includes the additions made in bulk."""
+        self.ensure_one()
+        additions = self.correction_ids.filtered(lambda c: c.correction_type == 'addition').line_ids
+        if not additions:
+            raise UserError(self.env._("There are no additions on this batch to feed back into the recipe."))
+        action = self.recipe_id.action_new_version()
+        new = self.env['textile.lab.recipe'].browse(action['res_id'])
+        new.formulation_method = 'correction'
+        for product in additions.product_id:
+            qty = sum(additions.filtered(lambda l: l.product_id == product).mapped('quantity'))
+            line = new.line_ids.filtered(lambda l: l.product_id == product)[:1]
+            if line and line.basis == 'gpl':
+                line.amount += qty * 1000.0 / (self.liquor_volume or 1.0)
+            elif line:
+                line.amount += qty / (self.weight or 1.0) * 100.0
+            elif product.material_kind == 'chemical':
+                new.line_ids = [Command.create({
+                    'product_id': product.id, 'basis': 'gpl', 'amount': qty * 1000.0 / (self.liquor_volume or 1.0)})]
+            else:
+                new.line_ids = [Command.create({
+                    'product_id': product.id, 'basis': 'owf', 'amount': qty / (self.weight or 1.0) * 100.0})]
+        return action
+
     def action_open_production(self):
         self.ensure_one()
         return {
@@ -138,13 +187,20 @@ class TextileDyeBatchLine(models.Model):
                                  domain="[('is_material', '=', True)]")
     basis = fields.Selection([('owf', '% o.w.f.'), ('gpl', 'g/l')], required=True, default='owf')
     amount = fields.Float(digits=(16, 4))
-    stage = fields.Selection([('dyeing', 'Dyeing'), ('after', 'After-treatment')], default='dyeing')
+    stage_id = fields.Many2one(
+        'textile.lab.process.stage', string='Stage', ondelete='restrict',
+        default=lambda self: self.env.ref('textile_lab.stage_dyeing', raise_if_not_found=False))
+    material_kind = fields.Selection(related='product_id.material_kind')
     quantity = fields.Float(string='Quantity (kg)', digits=(16, 4), compute='_compute_quantity', store=True)
 
-    @api.depends('basis', 'amount', 'batch_id.weight', 'batch_id.liquor_volume')
+    @api.depends('basis', 'amount', 'batch_id.weight', 'batch_id.liquor_volume',
+                 'batch_id.lab_to_bulk_factor', 'product_id.material_kind')
     def _compute_quantity(self):
         for line in self:
             if line.basis == 'owf':
-                line.quantity = line.batch_id.weight * line.amount / 100.0
+                qty = line.batch_id.weight * line.amount / 100.0
             else:
-                line.quantity = line.batch_id.liquor_volume * line.amount / 1000.0
+                qty = line.batch_id.liquor_volume * line.amount / 1000.0
+            if line.product_id.material_kind == 'dye':
+                qty *= line.batch_id.lab_to_bulk_factor or 1.0
+            line.quantity = qty

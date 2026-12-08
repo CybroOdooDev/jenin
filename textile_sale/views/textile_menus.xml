@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_sale_quotation_action" model="ir.actions.act_window">
+        <field name="name">Quotations</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar,activity</field>
+        <field name="view_id" ref="sale.view_quotation_tree"/>
+        <field name="search_view_id" ref="sale.sale_order_view_search_inherit_quotation"/>
+        <field name="domain">[('is_textile_order', '=', True), ('state', 'in', ('draft', 'sent', 'cancel'))]</field>
+        <field name="context">{'default_is_textile_order': True}</field>
+    </record>
+
+    <record id="textile_sale_order_action" model="ir.actions.act_window">
+        <field name="name">Sales Orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar,activity</field>
+        <field name="view_id" ref="sale.view_order_tree"/>
+        <field name="search_view_id" ref="sale.sale_order_view_search_inherit_sale"/>
+        <field name="domain">[('is_textile_order', '=', True), ('state', '=', 'sale')]</field>
+        <field name="context">{'default_is_textile_order': True}</field>
+    </record>
+
+    <record id="textile_sale_dispatch_action" model="ir.actions.act_window">
+        <field name="name">Dispatches</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,kanban,form,calendar</field>
+        <field name="domain">[('sale_id.is_textile_order', '=', True), ('picking_type_code', '=', 'outgoing')]</field>
+        <field name="context">{'restricted_picking_type_code': 'outgoing'}</field>
+    </record>
+
+    <record id="textile_sale_invoice_action" model="ir.actions.act_window">
+        <field name="name">Invoices</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="domain">[('move_type', '=', 'out_invoice'), ('invoice_line_ids.sale_line_ids.order_id.is_textile_order', '=', True)]</field>
+        <field name="context">{'default_move_type': 'out_invoice'}</field>
+    </record>
+
+    <menuitem id="textile_menu_sale" name="Sales"
+              parent="textile_base.textile_menu_root" sequence="35"
+              groups="sales_team.group_sale_salesman,stock.group_stock_user"/>
+
+    <menuitem id="textile_menu_sale_quotations" name="Quotations"
+              parent="textile_menu_sale" sequence="10"
+              action="textile_sale_quotation_action"
+              groups="sales_team.group_sale_salesman"/>
+
+    <menuitem id="textile_menu_sale_orders" name="Sales Orders"
+              parent="textile_menu_sale" sequence="20"
+              action="textile_sale_order_action"
+              groups="sales_team.group_sale_salesman"/>
+
+    <menuitem id="textile_menu_sale_dispatches" name="Dispatches"
+              parent="textile_menu_sale" sequence="30"
+              action="textile_sale_dispatch_action"/>
+
+    <menuitem id="textile_menu_sale_invoices" name="Invoices"
+              parent="textile_menu_sale" sequence="40"
+              action="textile_sale_invoice_action"
+              groups="account.group_account_invoice"/>
+</odoo>

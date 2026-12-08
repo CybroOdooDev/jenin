@@ -42,6 +42,7 @@
                         <group>
                             <field name="recipe_id" readonly="state != 'draft'"/>
                             <field name="shade_id"/>
+                            <field name="partner_id" readonly="state != 'draft'"/>
                             <field name="input_product_id" readonly="state != 'draft'"/>
                             <field name="output_product_id" readonly="state != 'draft'"/>
                         </group>
@@ -49,7 +50,11 @@
                             <field name="weight" readonly="state != 'draft'"/>
                             <field name="liquor_ratio" readonly="state != 'draft'"/>
                             <field name="liquor_volume"/>
+                            <field name="batch_type" readonly="state != 'draft'"/>
                             <field name="machine_id"/>
+                            <field name="machine_type"/>
+                            <field name="lab_to_bulk_factor" readonly="state != 'draft'"/>
+                            <field name="water_quality"/>
                             <field name="production_id" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
@@ -59,12 +64,38 @@
                             <field name="line_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="product_id"/>
+                                    <field name="material_kind" optional="show"/>
                                     <field name="amount"/>
                                     <field name="basis"/>
-                                    <field name="stage"/>
+                                    <field name="stage_id"/>
                                     <field name="quantity" sum="Total"/>
                                 </list>
                             </field>
+                        </page>
+                        <page string="Corrections" name="corrections">
+                            <field name="correction_ids" readonly="state not in ('confirmed', 'dyeing')">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="correction_type"/>
+                                    <field name="reason"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <field name="date"/>
+                                        <field name="correction_type"/>
+                                        <field name="reason"/>
+                                    </group>
+                                    <field name="line_ids" invisible="correction_type != 'addition'">
+                                        <list editable="bottom">
+                                            <field name="product_id"/>
+                                            <field name="quantity"/>
+                                        </list>
+                                    </field>
+                                </form>
+                            </field>
+                            <button name="action_recipe_from_corrections" type="object" class="btn-secondary mt-2"
+                                    string="Create Recipe Version from Corrections" invisible="not correction_count"/>
+                            <field name="correction_count" invisible="1"/>
                         </page>
                         <page string="Notes" name="notes">
                             <field name="notes"/>

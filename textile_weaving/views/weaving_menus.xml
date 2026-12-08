@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Root Menu -->
+    <menuitem
+        id="menu_textile_weaving_root"
+        name="Weaving"
+        parent="textile_base.textile_menu_root"
+        sequence="50"
+    />
+    <menuitem
+        id="menu_weaving_planning"
+        name="Production Planning"
+        parent="menu_textile_weaving_root"
+        action="action_textile_production_planning"
+        sequence="10"
+    />
+    <menuitem
+        id="menu_weaving_machine_plan"
+        name="Loom / Machine Plan"
+        parent="menu_textile_weaving_root"
+        action="action_textile_weaving_machine_plan"
+        sequence="15"
+    />
+    <menuitem
+        id="menu_weaving_material_requisition"
+        name="Material Requisitions"
+        parent="menu_textile_weaving_root"
+        action="action_textile_material_requisition"
+        sequence="18"
+    />
+    <menuitem
+        id="menu_weaving_manufacturing_orders"
+        name="Manufacturing Orders"
+        parent="menu_textile_weaving_root"
+        action="action_textile_weaving_mrp_production"
+        sequence="20"
+    />
+    <menuitem
+        id="menu_weaving_work_orders"
+        name="Work Orders"
+        parent="menu_textile_weaving_root"
+        action="action_textile_weaving_mrp_workorder"
+        sequence="30"
+    />
+    <menuitem
+        id="menu_weaving_shift_production"
+        name="Shift Production"
+        parent="menu_textile_weaving_root"
+        action="action_textile_weaving_shift_entry"
+        sequence="35"
+    />
+</odoo>
