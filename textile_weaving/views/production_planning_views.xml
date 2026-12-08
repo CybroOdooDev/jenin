@@ -1,25 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
 
-    <!-- Warp Planning Action -->
-    <record id="action_textile_warp_planning" model="ir.actions.act_window">
-        <field name="name">Warp Planning</field>
-        <field name="res_model">textile.warp.planning</field>
+    <!-- Production Planning Action -->
+    <record id="action_textile_production_planning" model="ir.actions.act_window">
+        <field name="name">Production Planning</field>
+        <field name="res_model">textile.production.planning</field>
         <field name="view_mode">list,form</field>
     </record>
 
     <!-- Form View -->
-    <record id="view_textile_warp_planning_form" model="ir.ui.view">
-        <field name="name">textile.warp.planning.form</field>
-        <field name="model">textile.warp.planning</field>
+    <record id="view_textile_production_planning_form" model="ir.ui.view">
+        <field name="name">textile.production.planning.form</field>
+        <field name="model">textile.production.planning</field>
         <field name="arch" type="xml">
-            <form string="Warp Planning">
+            <form string="Production Planning">
                 <header>
                     <button name="action_confirm"
                             type="object"
                             string="Confirm"
                             class="btn-primary"
-                            invisible="state not in ('draft', 'waiting_material')"/>
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_create_material_requisition"
+                            type="object"
+                            string="Create Material Requisition"
+                            class="btn-secondary"
+                            invisible="not use_material_requisition or state == 'cancelled'"/>
 
                     <button name="action_done"
                             type="object"
@@ -50,13 +56,20 @@
                             <field name="purchase_count" widget="statinfo"
                                    string="Purchase Orders"/>
                         </button>
+                        <button name="action_view_material_requisitions"
+                                type="object"
+                                class="oe_stat_button"
+                                invisible="requisition_count == 0">
+                            <field name="requisition_count" widget="statinfo"
+                                   string="Requisitions"/>
+                        </button>
                         <button name="action_view_production"
                                 type="object"
                                 class="oe_stat_button"
-                                invisible="not production_id">
+                                invisible="production_count == 0">
 
                             <field name="production_count" widget="statinfo"
-                                   string="Manufacturing Order"/>
+                                   string="Manufacturing Orders"/>
 
                         </button>
                     </div>
@@ -69,6 +82,7 @@
                     <group>
                         <group>
                             <field name="planning_date" readonly="state != 'draft'"/>
+                            <field name="use_material_requisition" invisible="1"/>
                             <field name="fabric_id" context="{'default_is_material': True}"
                                    readonly="state != 'draft'"/>
                             <field name="fabric_type_id"
@@ -140,14 +154,77 @@
                                 </group>
                             </group>
                         </page>
-                        <page string="Operations" name="operations">
+                        <page string="Warping Plan" name="warping_plan">
+                            <group>
+                                <group>
+                                    <field name="creel_capacity" readonly="state != 'draft'"/>
+                                    <field name="number_of_beams" readonly="state != 'draft'"/>
+                                </group>
+                                <group>
+                                    <field name="ends_per_beam" readonly="state != 'draft'"/>
+                                    <field name="beam_length" readonly="state != 'draft'"/>
+                                </group>
+                            </group>
+                            <div class="mb-2" invisible="state != 'draft'">
+                                <button name="action_generate_beams"
+                                        type="object"
+                                        string="Generate Beams / Batches"
+                                        class="btn-secondary"/>
+                            </div>
+                            <field name="beam_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="line_type"/>
+                                    <field name="beam_no"/>
+                                    <field name="ends"/>
+                                    <field name="beam_length"/>
+                                    <field name="creel_capacity" optional="show"/>
+                                    <field name="section_count" optional="show"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Sizing Plan" name="sizing_plan">
+                            <group>
+                                <group>
+                                    <field name="sizing_set_no" readonly="state != 'draft'"/>
+                                    <field name="sizing_pickup_percent" readonly="state != 'draft'"/>
+                                    <field name="sizing_set_length" readonly="state != 'draft'"/>
+                                </group>
+                                <group>
+                                    <field name="sizing_speed" readonly="state != 'draft'"/>
+                                    <field name="sizing_temperature" readonly="state != 'draft'"/>
+                                    <field name="sizing_moisture_percent" readonly="state != 'draft'"/>
+                                </group>
+                            </group>
+                            <field name="sizing_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="product_id"
+                                           context="{'default_is_material': True, 'default_material_type': 'dyes_chemicals'}"/>
+                                    <field name="recipe_percent"/>
+                                    <field name="required_quantity"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Operations &amp; Schedule" name="operations">
+                            <div class="mb-2" invisible="state != 'draft'">
+                                <button name="action_schedule_stages"
+                                        type="object"
+                                        string="Auto-Schedule Stages"
+                                        class="btn-secondary"/>
+                            </div>
                             <field name="operation_line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
+                                    <field name="stage"/>
                                     <field name="operation_id" optional="show"/>
                                     <field name="name"/>
                                     <field name="workcenter_id"/>
                                     <field name="duration_expected"/>
+                                    <field name="date_start"/>
+                                    <field name="date_finished"/>
                                 </list>
                             </field>
                         </page>
@@ -160,9 +237,9 @@
 
 
     <!-- List View -->
-    <record id="view_textile_warp_planning_list" model="ir.ui.view">
-        <field name="name">textile.warp.planning.list</field>
-        <field name="model">textile.warp.planning</field>
+    <record id="view_textile_production_planning_list" model="ir.ui.view">
+        <field name="name">textile.production.planning.list</field>
+        <field name="model">textile.production.planning</field>
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
@@ -179,6 +256,15 @@
                 <field name="state"/>
             </list>
         </field>
+    </record>
+
+    <!-- Loom / Machine Plan Action (uses standard Odoo mrp.workorder views) -->
+    <record id="action_textile_weaving_machine_plan" model="ir.actions.act_window">
+        <field name="name">Loom / Machine Plan</field>
+        <field name="res_model">mrp.workorder</field>
+        <field name="view_mode">calendar,list,pivot,form</field>
+        <field name="domain">[('production_id.production_planning_id', '!=', False)]</field>
+        <field name="context">{'search_default_workcenter': 1}</field>
     </record>
 
 </odoo>

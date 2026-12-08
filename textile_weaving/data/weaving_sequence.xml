@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <record id="seq_warp_planning" model="ir.sequence">
-        <field name="name">Warp Planning</field>
-        <field name="code">textile.warp.planning</field>
-        <field name="prefix">WP/</field>
+    <record id="seq_production_planning" model="ir.sequence">
+        <field name="name">Production Planning</field>
+        <field name="code">textile.production.planning</field>
+        <field name="prefix">PP/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_material_requisition" model="ir.sequence">
+        <field name="name">Material Requisition Slip</field>
+        <field name="code">textile.material.requisition</field>
+        <field name="prefix">MRS/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_weaving_shift_entry" model="ir.sequence">
+        <field name="name">Weaving Shift Entry</field>
+        <field name="code">textile.weaving.shift.entry</field>
+        <field name="prefix">WSE/</field>
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>

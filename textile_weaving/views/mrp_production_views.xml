@@ -2,17 +2,60 @@
 <odoo>
 
     <record id="view_mrp_production_form_warping" model="ir.ui.view">
-        <field name="name">mrp.production.form.warp.planning</field>
+        <field name="name">mrp.production.form.production.planning</field>
         <field name="model">mrp.production</field>
         <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
         <field name="arch" type="xml">
 
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_shift_entries"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-clock-o"
+                        invisible="not production_planning_id">
+                    <field name="shift_entry_count" widget="statinfo"
+                           string="Shift Entries"/>
+                </button>
+            </xpath>
+
             <xpath expr="//field[@name='product_id']" position="after">
-                <field name="warp_planning_id" invisible="not warp_planning_id" readonly="1"/>
+                <field name="production_planning_id" invisible="not production_planning_id" readonly="1"/>
             </xpath>
 
             <xpath expr="//notebook//field[@name='workorder_ids']" position="attributes">
-                <attribute name="readonly">warp_planning_id or state in ('done', 'cancel')</attribute>
+                <attribute name="readonly">production_planning_id or state in ('done', 'cancel')</attribute>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Shift Production" name="weaving_shift_production" invisible="not production_planning_id">
+                    <group>
+                        <group>
+                            <field name="total_shift_produced_qty"/>
+                        </group>
+                        <group>
+                            <field name="total_shift_waste_qty"/>
+                        </group>
+                    </group>
+                    <field name="shift_entry_ids">
+                        <list editable="bottom">
+                            <field name="name" readonly="1"/>
+                            <field name="date"/>
+                            <field name="shift"/>
+                            <field name="workorder_id"/>
+                            <field name="workcenter_id"/>
+                            <field name="operator_id"/>
+                            <field name="produced_qty" sum="Total Produced"/>
+                            <field name="waste_qty" sum="Total Waste"/>
+                            <field name="downtime_minutes" sum="Total Downtime"/>
+                            <field name="state" readonly="1"/>
+                            <button name="action_confirm"
+                                    type="object"
+                                    string="Confirm"
+                                    class="btn-link"
+                                    invisible="state != 'draft'"/>
+                        </list>
+                    </field>
+                </page>
             </xpath>
 
         </field>
@@ -22,13 +65,13 @@
         <field name="name">Manufacturing Orders</field>
         <field name="res_model">mrp.production</field>
         <field name="view_mode">list,kanban,form</field>
-        <field name="domain">[('warp_planning_id', '!=', False)]</field>
+        <field name="domain">[('production_planning_id', '!=', False)]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 No weaving manufacturing orders found.
             </p>
             <p>
-                Confirm a Warp Planning record to generate a manufacturing order.
+                Confirm a Production Planning record to generate a manufacturing order.
             </p>
         </field>
     </record>
@@ -37,13 +80,13 @@
         <field name="name">Work Orders</field>
         <field name="res_model">mrp.workorder</field>
         <field name="view_mode">list,kanban,form</field>
-        <field name="domain">[('production_id.warp_planning_id', '!=', False)]</field>
+        <field name="domain">[('production_id.production_planning_id', '!=', False)]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 No weaving work orders found.
             </p>
             <p>
-                Work orders are created when a Warp Planning manufacturing order is confirmed.
+                Work orders are created when a Production Planning manufacturing order is confirmed.
             </p>
         </field>
     </record>
