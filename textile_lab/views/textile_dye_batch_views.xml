@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_dye_batch_view_list" model="ir.ui.view">
+        <field name="name">textile.dye.batch.view.list</field>
+        <field name="model">textile.dye.batch</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="shade_id"/>
+                <field name="recipe_id"/>
+                <field name="weight" sum="Total"/>
+                <field name="machine_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-info="state in ('draft', 'confirmed')" decoration-warning="state == 'dyeing'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_dye_batch_view_form" model="ir.ui.view">
+        <field name="name">textile.dye.batch.view.form</field>
+        <field name="model">textile.dye.batch</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_start" string="Start Dyeing" type="object" class="btn-primary" invisible="state != 'confirmed'"/>
+                    <button name="action_done" string="Mark Done" type="object" class="btn-primary" invisible="state != 'dyeing'"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,dyeing,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_production" type="object" class="oe_stat_button" icon="fa-cogs"
+                                invisible="not production_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Manufacturing Order</span></div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="recipe_id" readonly="state != 'draft'"/>
+                            <field name="shade_id"/>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="input_product_id" readonly="state != 'draft'"/>
+                            <field name="output_product_id" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="weight" readonly="state != 'draft'"/>
+                            <field name="liquor_ratio" readonly="state != 'draft'"/>
+                            <field name="liquor_volume"/>
+                            <field name="batch_type" readonly="state != 'draft'"/>
+                            <field name="machine_id"/>
+                            <field name="machine_type"/>
+                            <field name="lab_to_bulk_factor" readonly="state != 'draft'"/>
+                            <field name="water_quality"/>
+                            <field name="production_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Materials" name="materials">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="material_kind" optional="show"/>
+                                    <field name="amount"/>
+                                    <field name="basis"/>
+                                    <field name="stage_id"/>
+                                    <field name="quantity" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Corrections" name="corrections">
+                            <field name="correction_ids" readonly="state not in ('confirmed', 'dyeing')">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="correction_type"/>
+                                    <field name="reason"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <field name="date"/>
+                                        <field name="correction_type"/>
+                                        <field name="reason"/>
+                                    </group>
+                                    <field name="line_ids" invisible="correction_type != 'addition'">
+                                        <list editable="bottom">
+                                            <field name="product_id"/>
+                                            <field name="quantity"/>
+                                        </list>
+                                    </field>
+                                </form>
+                            </field>
+                            <button name="action_recipe_from_corrections" type="object" class="btn-secondary mt-2"
+                                    string="Create Recipe Version from Corrections" invisible="not correction_count"/>
+                            <field name="correction_count" invisible="1"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="textile_dye_batch_view_search" model="ir.ui.view">
+        <field name="name">textile.dye.batch.view.search</field>
+        <field name="model">textile.dye.batch</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="shade_id"/>
+                <field name="machine_id"/>
+                <filter string="In Progress" name="in_progress" domain="[('state', 'in', ('confirmed', 'dyeing'))]"/>
+                <separator/>
+                <filter string="Shade" name="group_shade" context="{'group_by': 'shade_id'}"/>
+                <filter string="Machine" name="group_machine" context="{'group_by': 'machine_id'}"/>
+                <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="textile_dye_batch_action" model="ir.actions.act_window">
+        <field name="name">Dye Batches</field>
+        <field name="res_model">textile.dye.batch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

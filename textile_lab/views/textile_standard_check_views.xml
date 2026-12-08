@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_standard_check_view_form" model="ir.ui.view">
+        <field name="name">textile.standard.check.view.form</field>
+        <field name="model">textile.standard.check</field>
+        <field name="arch" type="xml">
+            <form string="Standard Check">
+                <field name="dip_id" invisible="1"/>
+                <field name="threshold" invisible="1"/>
+                <group string="Compare">
+                    <group string="Buyer Sample">
+                        <field name="sample_hex" string="Colour Code"/>
+                        <field name="sample_hex" widget="color" string="Colour" readonly="1"/>
+                        <field name="fabric_product_id"/>
+                    </group>
+                    <group string="Selected Standard">
+                        <field name="selected_recipe_id"/>
+                        <field name="selected_hex" string="Colour Code"/>
+                        <field name="selected_hex" widget="color" string="Colour" readonly="1"/>
+                        <field name="selected_fabric_id" string="Recipe Fabric"/>
+                        <field name="selected_delta_e"/>
+                        <field name="selected_fabric_match" string="Fabric Check"/>
+                    </group>
+                </group>
+                <div class="alert alert-info" role="alert" invisible="not selected_hint">
+                    <field name="selected_hint" nolabel="1"/>
+                </div>
+                <separator string="Similar Standards (closest colour first, then fabric)"/>
+                <field name="line_ids" readonly="1">
+                    <list create="0" delete="0" decoration-success="is_close" decoration-danger="fabric_match == 'different'">
+                        <field name="is_close" column_invisible="1"/>
+                        <field name="recipe_id"/>
+                        <field name="hex_code" widget="color" string="Colour"/>
+                        <field name="fabric_id"/>
+                        <field name="fabric_match"/>
+                        <field name="delta_e"/>
+                        <field name="hint" optional="hide"/>
+                        <button name="action_compare" type="object" string="Compare" class="btn-link"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_matched" string="Matched" type="object" class="btn-primary"/>
+                    <button name="action_not_matched" string="Not Matched" type="object"/>
+                    <button string="Close" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

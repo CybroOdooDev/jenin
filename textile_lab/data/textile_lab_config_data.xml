@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="substrate_cotton" model="textile.lab.substrate"><field name="name">Cotton</field><field name="sequence">10</field></record>
+    <record id="substrate_polyester" model="textile.lab.substrate"><field name="name">Polyester</field><field name="sequence">20</field></record>
+    <record id="substrate_blend" model="textile.lab.substrate"><field name="name">Cotton / Polyester Blend</field><field name="sequence">30</field></record>
+    <record id="substrate_nylon" model="textile.lab.substrate"><field name="name">Nylon</field><field name="sequence">40</field></record>
+    <record id="substrate_wool" model="textile.lab.substrate"><field name="name">Wool</field><field name="sequence">50</field></record>
+    <record id="substrate_silk" model="textile.lab.substrate"><field name="name">Silk</field><field name="sequence">60</field></record>
+    <record id="substrate_viscose" model="textile.lab.substrate"><field name="name">Viscose</field><field name="sequence">70</field></record>
+
+    <record id="dye_class_reactive" model="textile.lab.dye.class"><field name="name">Reactive</field><field name="sequence">10</field></record>
+    <record id="dye_class_direct" model="textile.lab.dye.class"><field name="name">Direct</field><field name="sequence">20</field></record>
+    <record id="dye_class_vat" model="textile.lab.dye.class"><field name="name">Vat</field><field name="sequence">30</field></record>
+    <record id="dye_class_sulphur" model="textile.lab.dye.class"><field name="name">Sulphur</field><field name="sequence">40</field></record>
+    <record id="dye_class_disperse" model="textile.lab.dye.class"><field name="name">Disperse</field><field name="sequence">50</field></record>
+    <record id="dye_class_acid" model="textile.lab.dye.class"><field name="name">Acid</field><field name="sequence">60</field></record>
+    <record id="dye_class_basic" model="textile.lab.dye.class"><field name="name">Basic</field><field name="sequence">70</field></record>
+    <record id="dye_class_pigment" model="textile.lab.dye.class"><field name="name">Pigment</field><field name="sequence">80</field></record>
+
+    <record id="shade_depth_light" model="textile.lab.shade.depth"><field name="name">Light</field><field name="sequence">10</field></record>
+    <record id="shade_depth_medium" model="textile.lab.shade.depth"><field name="name">Medium</field><field name="sequence">20</field></record>
+    <record id="shade_depth_dark" model="textile.lab.shade.depth"><field name="name">Dark</field><field name="sequence">30</field></record>
+
+    <record id="stage_pre" model="textile.lab.process.stage"><field name="name">Pre-treatment</field><field name="sequence">10</field></record>
+    <record id="stage_dyeing" model="textile.lab.process.stage"><field name="name">Dyeing</field><field name="sequence">20</field></record>
+    <record id="stage_after" model="textile.lab.process.stage"><field name="name">After-treatment</field><field name="sequence">30</field></record>
+    <record id="stage_wash" model="textile.lab.process.stage"><field name="name">Wash-off</field><field name="sequence">40</field></record>
+</odoo>

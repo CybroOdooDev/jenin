@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="textile_menu_lab" name="Lab" parent="textile_base.textile_menu_root" sequence="40"/>
+
+    <menuitem id="textile_menu_shades" name="Shades" parent="textile_menu_lab" sequence="10"
+              action="textile_shade_action"/>
+    <menuitem id="textile_menu_recipes" name="Recipes" parent="textile_menu_lab" sequence="20"
+              action="textile_lab_recipe_action"/>
+    <menuitem id="textile_menu_lab_dips" name="Lab Dips" parent="textile_menu_lab" sequence="30"
+              action="textile_lab_dip_action"/>
+    <menuitem id="textile_menu_dye_batches" name="Dye Batches" parent="textile_menu_lab" sequence="40"
+              action="textile_dye_batch_action"/>
+
+    <menuitem id="textile_menu_lab_config" name="Lab" parent="textile_base.textile_menu_configuration" sequence="40"
+              groups="textile_lab.group_textile_lab_manager"/>
+    <menuitem id="textile_menu_dye_classes" name="Dye Classes" parent="textile_menu_lab_config" sequence="5"
+              action="textile_lab_dye_class_action"/>
+    <menuitem id="textile_menu_substrates" name="Substrates" parent="textile_menu_lab_config" sequence="10"
+              action="textile_lab_substrate_action"/>
+    <menuitem id="textile_menu_shade_depths" name="Shade Depths" parent="textile_menu_lab_config" sequence="20"
+              action="textile_lab_shade_depth_action"/>
+    <menuitem id="textile_menu_process_stages" name="Process Stages" parent="textile_menu_lab_config" sequence="30"
+              action="textile_lab_process_stage_action"/>
+</odoo>
