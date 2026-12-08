@@ -110,7 +110,6 @@ class TextileQualityAlert(models.Model):
     production_id = fields.Many2one('mrp.production', string='Manufacturing Order', check_company=True)
     workcenter_id = fields.Many2one('mrp.workcenter', string='Work Center / Machine', check_company=True)
     check_id = fields.Many2one('textile.quality.check', string='Quality Check', check_company=True)
-    material_qc_id = fields.Many2one('textile.material.qc', string='QC Centre Batch', check_company=True)
 
     date_assign = fields.Datetime(string='Date Assigned', default=fields.Datetime.now, copy=False)
     date_close = fields.Datetime(string='Date Closed', readonly=True, copy=False)

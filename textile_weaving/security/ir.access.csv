@@ -1,4 +1,10 @@
 id,name,model_id,group_id/id,operation,domain
-access_textile_warp_planning_user,Warp Planning User,textile.warp.planning,base.group_user,crud,
-access_textile_warp_planning_line_user,Warp Planning Line User,textile.warp.planning.line,base.group_user,crud,
-access_textile_warp_planning_operation_user,Warp Planning Operation User,textile.warp.planning.operation,base.group_user,crud,
+access_textile_production_planning_user,Production Planning User,textile.production.planning,base.group_user,crud,
+access_textile_production_planning_line_user,Production Planning Line User,textile.production.planning.line,base.group_user,crud,
+access_textile_production_planning_operation_user,Production Planning Operation User,textile.production.planning.operation,base.group_user,crud,
+access_textile_production_planning_weft_line_user,Production Planning Weft Line User,textile.production.planning.weft.line,base.group_user,crud,
+access_textile_production_planning_beam_user,Production Planning Beam User,textile.production.planning.beam,base.group_user,crud,
+access_textile_production_planning_sizing_line_user,Production Planning Sizing Line User,textile.production.planning.sizing.line,base.group_user,crud,
+access_textile_material_requisition_user,Material Requisition User,textile.material.requisition,base.group_user,crud,
+access_textile_material_requisition_line_user,Material Requisition Line User,textile.material.requisition.line,base.group_user,crud,
+access_textile_weaving_shift_entry_user,Weaving Shift Entry User,textile.weaving.shift.entry,base.group_user,crud,

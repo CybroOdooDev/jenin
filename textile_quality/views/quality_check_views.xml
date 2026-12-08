@@ -12,11 +12,9 @@
                 <field name="title"/>
                 <field name="test_type" optional="show"/>
                 <field name="product_id"/>
-                <field name="lot_id" optional="show" groups="stock.group_production_lot"/>
+                <field name="lot_ids" widget="many2many_tags" optional="show" groups="stock.group_production_lot"/>
                 <field name="picking_id" optional="show"/>
                 <field name="production_id" optional="show"/>
-                <field name="purchase_id" optional="show"/>
-                <field name="material_qc_id" optional="hide"/>
                 <field name="measure" optional="show"/>
                 <field name="team_id" optional="show"/>
                 <field name="user_id" widget="many2one_avatar_user" optional="show"/>
@@ -88,26 +86,26 @@
                     </div>
                     <group>
                         <group name="qc_target">
+                            <field name="product_tracking" invisible="1"/>
+                            <field name="show_lot_text" invisible="1"/>
+                            <field name="hide_picking_id" invisible="1"/>
+                            <field name="hide_production_id" invisible="1"/>
                             <field name="product_id" readonly="quality_state != 'none'"/>
-                            <field name="material_type" invisible="not material_type"/>
-                            <field name="lot_id" readonly="quality_state != 'none'" groups="stock.group_production_lot"/>
+                            <field name="lot_ids" widget="many2many_tags" readonly="quality_state != 'none'" invisible="product_tracking == 'none'" groups="stock.group_production_lot"/>
+                            <field name="lot_name" invisible="not show_lot_text" groups="stock.group_production_lot"/>
                             <field name="qty_tested"/>
                             <field name="test_type" readonly="quality_state != 'none'"/>
                             <field name="point_id" readonly="quality_state != 'none'"/>
-                            <field name="is_blocking" readonly="quality_state != 'none'"/>
+                            <field name="measure_on" readonly="quality_state != 'none'"/>
+                            <field name="failure_location_id" invisible="quality_state != 'fail'"/>
                         </group>
                         <group name="qc_links">
                             <field name="team_id"/>
-                            <field name="user_id"/>
-                            <field name="picking_id" invisible="not picking_id"/>
-                            <field name="production_id" invisible="not production_id"/>
-                            <field name="purchase_id" invisible="not purchase_id"/>
-                            <field name="material_qc_id" invisible="not material_qc_id"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="picking_id" invisible="hide_picking_id or not picking_id"/>
+                            <field name="production_id" invisible="hide_production_id or not production_id"/>
                             <field name="partner_id" invisible="not partner_id"/>
-                            <field name="picking_type_id" invisible="not picking_type_id"/>
                             <field name="control_date" invisible="not control_date"/>
-                            <field name="reason_id"/>
-                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
@@ -125,12 +123,11 @@
                                    decoration-danger="measure_success == 'fail'"/>
                         </group>
                         <group>
-                            <field name="norm" readonly="quality_state != 'none'"/>
                             <label for="tolerance_min" string="Allowed Range"/>
                             <div class="o_row">
-                                <field name="tolerance_min" readonly="quality_state != 'none'"/>
+                                <field name="tolerance_min" readonly="1"/>
                                 <span>to</span>
-                                <field name="tolerance_max" readonly="quality_state != 'none'"/>
+                                <field name="tolerance_max" readonly="1"/>
                             </div>
                         </group>
                     </group>
@@ -140,10 +137,10 @@
                     </group>
 
                     <notebook>
-                        <page string="Instructions &amp; Notes" name="notes">
+                        <page string="Notes" name="notes">
                             <group>
                                 <field name="note" readonly="1" invisible="not note"/>
-                                <field name="additional_note" placeholder="Inspector observations, shade notes, remarks..."/>
+                                <field name="additional_note" placeholder="Additional remarks concerning this check..."/>
                             </group>
                         </page>
                     </notebook>
@@ -184,10 +181,11 @@
                 <field name="name"/>
                 <field name="title"/>
                 <field name="product_id"/>
+                <field name="lot_ids"/>
                 <field name="picking_id"/>
                 <field name="production_id"/>
-                <field name="purchase_id"/>
                 <field name="point_id"/>
+                <field name="user_id"/>
                 <field name="team_id"/>
                 <filter name="todo" string="To Do" domain="[('quality_state', '=', 'none')]"/>
                 <filter name="passed" string="Passed" domain="[('quality_state', '=', 'pass')]"/>

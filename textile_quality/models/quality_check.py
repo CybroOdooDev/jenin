@@ -7,7 +7,8 @@ class TextileQualityCheck(models.Model):
     _name = 'textile.quality.check'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Quality Check'
-    _order = 'id desc'
+    _order = 'point_id, id'
+    _check_company_auto = True
 
     @api.model
     def _default_team_id(self):
@@ -24,28 +25,20 @@ class TextileQualityCheck(models.Model):
         readonly=True,
         default=lambda self: _('New'),
     )
-    title = fields.Char(string='Title', tracking=True)
-    company_id = fields.Many2one(
-        'res.company',
-        string='Company',
-        default=lambda self: self.env.company,
-        required=True,
+    point_id = fields.Many2one(
+        'textile.quality.point',
+        string='Control Point',
+        ondelete='set null',
+        check_company=True,
         index=True,
     )
-    team_id = fields.Many2one(
-        'textile.quality.team',
-        string='Quality Team',
-        required=True,
-        default=_default_team_id,
+    title = fields.Char(
+        string='Title',
+        compute='_compute_title',
+        store=True,
+        readonly=False,
         tracking=True,
     )
-    user_id = fields.Many2one(
-        'res.users',
-        string='Inspector',
-        tracking=True,
-        check_company=True,
-    )
-    control_date = fields.Datetime(string='Control Date', readonly=True, copy=False)
     quality_state = fields.Selection(
         selection=[
             ('none', 'To Do'),
@@ -59,14 +52,98 @@ class TextileQualityCheck(models.Model):
         tracking=True,
         index=True,
     )
+    control_date = fields.Datetime(string='Control Date', readonly=True, copy=False, tracking=True)
+    company_id = fields.Many2one(
+        'res.company',
+        string='Company',
+        default=lambda self: self.env.company,
+        required=True,
+        index=True,
+    )
+    team_id = fields.Many2one(
+        'textile.quality.team',
+        string='Team',
+        required=True,
+        compute='_compute_team_id',
+        store=True,
+        readonly=False,
+        default=_default_team_id,
+        check_company=True,
+        tracking=True,
+    )
+    user_id = fields.Many2one(
+        'res.users',
+        string='Responsible',
+        tracking=True,
+        check_company=True,
+    )
 
-    # Triggers & Source Links
-    point_id = fields.Many2one(
-        'textile.quality.point',
-        string='Control Point',
+    product_id = fields.Many2one(
+        'product.product',
+        string='Product',
+        domain="[('type', '=', 'consu')]",
+        check_company=True,
+        index=True,
+    )
+    picking_id = fields.Many2one(
+        'stock.picking',
+        string='Picking',
+        ondelete='cascade',
+        check_company=True,
+        index=True,
+    )
+    production_id = fields.Many2one(
+        'mrp.production',
+        string='Production Order',
+        ondelete='cascade',
+        check_company=True,
+        index=True,
+    )
+    partner_id = fields.Many2one(
+        'res.partner',
+        string='Partner',
+        related='picking_id.partner_id',
+        readonly=True,
+    )
+    lot_ids = fields.Many2many(
+        'stock.lot',
+        'textile_quality_check_lot_rel',
+        'check_id',
+        'lot_id',
+        string='Lot/Serial',
+        domain="[('product_id', '=', product_id)]",
+        check_company=True,
+    )
+    move_line_id = fields.Many2one(
+        'stock.move.line',
+        string='Stock Move Line',
         ondelete='set null',
         check_company=True,
         index=True,
+    )
+    lot_name = fields.Char(
+        string='Lot/Serial Number Name',
+        related='move_line_id.lot_name',
+    )
+    lot_line_id = fields.Many2one(
+        'stock.lot',
+        string='Lot/Serial Line',
+        compute='_compute_lot_line_id',
+        store=True,
+    )
+
+    measure_on = fields.Selection(
+        selection=[
+            ('operation', 'Operation'),
+            ('product', 'Product'),
+            ('move_line', 'Quantity'),
+        ],
+        string='Control per',
+        default='product',
+        required=True,
+        compute='_compute_measure_on',
+        store=True,
+        readonly=False,
     )
     test_type = fields.Selection(
         selection=[
@@ -75,142 +152,99 @@ class TextileQualityCheck(models.Model):
             ('instructions', 'Instructions'),
             ('picture', 'Take a Picture'),
         ],
-        string='Type',
+        string='Test Type',
         default='passfail',
         required=True,
+        compute='_compute_test_type',
+        store=True,
+        readonly=False,
         tracking=True,
     )
-    is_blocking = fields.Boolean(
-        string='Blocking Check',
-        default=True,
-        help='If enabled, pending checks block standard transfers or production completion.',
-    )
-    product_id = fields.Many2one(
-        'product.product',
-        string='Product',
-        check_company=True,
-        index=True,
-    )
-    product_tmpl_id = fields.Many2one(
-        'product.template',
-        related='product_id.product_tmpl_id',
-        store=True,
-        readonly=True,
-    )
-    material_type = fields.Selection(
-        related='product_id.product_tmpl_id.material_type',
-        store=True,
-        readonly=True,
-    )
-    lot_id = fields.Many2one(
-        'stock.lot',
-        string='Lot / Serial',
-        check_company=True,
-    )
-    qty_tested = fields.Float(string='Quantity Checked', digits='Product Unit')
-    picking_id = fields.Many2one(
-        'stock.picking',
-        string='Transfer',
-        ondelete='cascade',
-        check_company=True,
-        index=True,
-    )
-    move_id = fields.Many2one(
-        'stock.move',
-        string='Stock Move',
-        ondelete='set null',
-    )
-    production_id = fields.Many2one(
-        'mrp.production',
-        string='Manufacturing Order',
-        ondelete='cascade',
-        check_company=True,
-        index=True,
-    )
-    material_qc_id = fields.Many2one(
-        'textile.material.qc',
-        string='QC Centre Batch',
-        ondelete='set null',
-        check_company=True,
-        index=True,
-    )
-    purchase_id = fields.Many2one(
-        'purchase.order',
-        string='Purchase Order',
-        compute='_compute_source_links',
-        store=True,
-        readonly=True,
-        index=True,
-    )
-    partner_id = fields.Many2one(
-        'res.partner',
-        string='Partner',
-        compute='_compute_source_links',
-        store=True,
-        readonly=True,
-    )
-    picking_type_id = fields.Many2one(
-        'stock.picking.type',
-        string='Operation Type',
-        compute='_compute_source_links',
-        store=True,
-        readonly=True,
-    )
 
-    # Enterprise Measure / Picture / Instructions
-    measure = fields.Float(string='Measure', digits='Product Unit')
-    norm = fields.Float(string='Target Norm', digits='Product Unit')
-    norm_unit = fields.Char(string='Unit')
-    tolerance_min = fields.Float(string='Tolerance Min', digits='Product Unit')
-    tolerance_max = fields.Float(string='Tolerance Max', digits='Product Unit')
+    measure = fields.Float(string='Measure', default=0.0, digits='Product Unit', tracking=True)
+    quality_rate = fields.Float(
+        string='Quality Rate',
+        compute='_compute_quality_rate',
+        store=True,
+        aggregator='avg',
+    )
     measure_success = fields.Selection(
         selection=[
-            ('none', 'Pending'),
-            ('pass', 'Within Tolerance'),
-            ('fail', 'Out of Tolerance'),
+            ('none', 'No measure'),
+            ('pass', 'Pass'),
+            ('fail', 'Fail'),
         ],
-        string='Measure Evaluation',
+        string='Measure Success',
         compute='_compute_measure_success',
+        store=True,
+        readonly=True,
     )
-    picture = fields.Image(string='Inspection Photo', max_width=1024, max_height=1024)
-    note = fields.Html(string='Instructions')
-    failure_message = fields.Html(string='Failure Guidance')
-    additional_note = fields.Text(string='Inspector Remarks')
-    reason_id = fields.Many2one('textile.quality.reason', string='Failure Reason')
-    tag_ids = fields.Many2many(
-        'textile.quality.tag',
-        'textile_quality_check_tag_rel',
-        'check_id',
-        'tag_id',
-        string='Tags',
-    )
+    norm_unit = fields.Char(related='point_id.norm_unit', readonly=True)
+    tolerance_min = fields.Float(string='Min Tolerance', related='point_id.tolerance_min', readonly=True)
+    tolerance_max = fields.Float(string='Max Tolerance', related='point_id.tolerance_max', readonly=True)
+    warning_message = fields.Text(compute='_compute_warning_message')
 
-    alert_ids = fields.One2many(
-        'textile.quality.alert',
-        'check_id',
-        string='Quality Alerts',
-    )
-    alert_count = fields.Integer(string='Alerts', compute='_compute_alert_count')
+    qty_line = fields.Float(string='Quantity', compute='_compute_qty_line')
+    qty_to_test = fields.Float(string='Quantity to Test', compute='_compute_qty_to_test', digits='Product Unit')
+    qty_tested = fields.Float(string='Quantity Tested', digits='Product Unit')
+    qty_passed = fields.Float(string='Quantity Passed', compute='_compute_qty_passed_failed', store=True)
+    qty_failed = fields.Float(string='Quantity Failed', compute='_compute_qty_passed_failed', store=True)
+    uom_id = fields.Many2one('uom.uom', string='Unit', compute='_compute_uom_id')
 
-    @api.depends(
-        'picking_id',
-        'picking_id.partner_id',
-        'picking_id.picking_type_id',
-        'picking_id.move_ids.purchase_line_id.order_id',
-        'production_id',
-        'production_id.picking_type_id',
-        'material_qc_id',
-        'material_qc_id.purchase_id',
-        'material_qc_id.partner_id',
-    )
-    def _compute_source_links(self):
+    product_tracking = fields.Selection(related='product_id.tracking')
+    show_lot_text = fields.Boolean(compute='_compute_show_lot_text')
+    allowed_product_ids = fields.Many2many('product.product', compute='_compute_allowed_product_ids')
+    hide_picking_id = fields.Boolean(compute='_compute_hide_fields')
+    hide_production_id = fields.Boolean(compute='_compute_hide_fields')
+
+    picture = fields.Binary(string='Picture', attachment=True)
+    note = fields.Html(string='Note', compute='_compute_note', store=True, readonly=False)
+    failure_message = fields.Html(related='point_id.failure_message', readonly=True)
+    additional_note = fields.Text(string='Additional Note')
+    failure_location_id = fields.Many2one('stock.location', string='Failure Location', check_company=True)
+
+    alert_ids = fields.One2many('textile.quality.alert', 'check_id', string='Alerts')
+    alert_count = fields.Integer(string='# Quality Alerts', compute='_compute_alert_count')
+
+    @api.depends('point_id')
+    def _compute_title(self):
         for check in self:
-            po = check.picking_id.move_ids.purchase_line_id.order_id[:1]
-            if not po and check.material_qc_id:
-                po = check.material_qc_id.purchase_id
-            check.purchase_id = po
-            check.partner_id = check.picking_id.partner_id or po.partner_id or check.material_qc_id.partner_id
-            check.picking_type_id = check.picking_id.picking_type_id or check.production_id.picking_type_id
+            if check.point_id:
+                check.title = check.point_id.title
+
+    @api.depends('point_id')
+    def _compute_note(self):
+        for check in self:
+            if check.point_id:
+                check.note = check.point_id.note
+
+    @api.depends('point_id')
+    def _compute_team_id(self):
+        for check in self:
+            if check.point_id:
+                check.team_id = check.point_id.team_id.id
+
+    @api.depends('point_id')
+    def _compute_measure_on(self):
+        for check in self:
+            if check.point_id:
+                check.measure_on = check.point_id.measure_on
+
+    @api.depends('point_id')
+    def _compute_test_type(self):
+        for check in self:
+            if check.point_id:
+                check.test_type = check.point_id.test_type
+
+    @api.depends('move_line_id.lot_id')
+    def _compute_lot_line_id(self):
+        for check in self:
+            check.lot_line_id = check.move_line_id.lot_id
+
+    @api.depends('quality_state')
+    def _compute_quality_rate(self):
+        for check in self:
+            check.quality_rate = 100.0 if check.quality_state == 'pass' else 0.0
 
     @api.depends('test_type', 'measure', 'tolerance_min', 'tolerance_max', 'quality_state')
     def _compute_measure_success(self):
@@ -225,6 +259,63 @@ class TextileQualityCheck(models.Model):
             else:
                 check.measure_success = 'fail'
 
+    @api.depends('test_type', 'measure_success', 'failure_message')
+    def _compute_warning_message(self):
+        for check in self:
+            if check.test_type == 'measure' and check.measure_success == 'fail':
+                check.warning_message = _('Measured value is outside tolerance.')
+            else:
+                check.warning_message = False
+
+    def _compute_qty_line(self):
+        for check in self:
+            if check.move_line_id:
+                check.qty_line = check.move_line_id.quantity
+            else:
+                check.qty_line = check.qty_tested
+
+    def _compute_qty_to_test(self):
+        for check in self:
+            check.qty_to_test = check.qty_line
+
+    @api.depends('quality_state', 'qty_tested')
+    def _compute_qty_passed_failed(self):
+        for check in self:
+            if check.quality_state == 'pass':
+                check.qty_passed = check.qty_tested
+                check.qty_failed = 0.0
+            elif check.quality_state == 'fail':
+                check.qty_passed = 0.0
+                check.qty_failed = check.qty_tested
+            else:
+                check.qty_passed = 0.0
+                check.qty_failed = 0.0
+
+    def _compute_uom_id(self):
+        for check in self:
+            check.uom_id = check.move_line_id.product_uom_id or check.product_id.uom_id
+
+    @api.depends('lot_ids', 'lot_name')
+    def _compute_show_lot_text(self):
+        for check in self:
+            check.show_lot_text = bool(not check.lot_ids and check.lot_name)
+
+    @api.depends('picking_id', 'production_id')
+    def _compute_allowed_product_ids(self):
+        for check in self:
+            if check.picking_id:
+                check.allowed_product_ids = check.picking_id.move_ids.product_id
+            elif check.production_id:
+                check.allowed_product_ids = check.production_id.move_finished_ids.product_id
+            else:
+                check.allowed_product_ids = False
+
+    @api.depends('picking_id', 'production_id')
+    def _compute_hide_fields(self):
+        for check in self:
+            check.hide_picking_id = bool(check.production_id and not check.picking_id)
+            check.hide_production_id = bool(check.picking_id and not check.production_id)
+
     def _compute_alert_count(self):
         Alert = self.env['textile.quality.alert']
         counts = {
@@ -237,16 +328,6 @@ class TextileQualityCheck(models.Model):
         }
         for check in self:
             check.alert_count = counts.get(check.id, 0)
-
-    @api.onchange('point_id')
-    def _onchange_point_id(self):
-        for check in self:
-            if not check.point_id:
-                continue
-            vals = check.point_id._prepare_check_vals({}, product=check.product_id, lot=check.lot_id)
-            for fname, val in vals.items():
-                if fname in check._fields and fname != 'product_id':
-                    check[fname] = val
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -274,10 +355,7 @@ class TextileQualityCheck(models.Model):
     def do_fail(self):
         self._set_result_state('fail')
         for check in self:
-            reason_txt = f' ({check.reason_id.display_name})' if check.reason_id else ''
-            check.message_post(
-                body=_('Quality Check marked as Failed%s by %s.', reason_txt, self.env.user.display_name)
-            )
+            check.message_post(body=_('Quality Check marked as Failed by %s.', self.env.user.display_name))
         return True
 
     def do_measure(self):
@@ -298,21 +376,18 @@ class TextileQualityCheck(models.Model):
     def action_create_alert(self):
         self.ensure_one()
         default_stage = self.env['textile.quality.alert.stage'].search([], order='sequence, id', limit=1)
+        lot = self.lot_line_id or self.lot_ids[:1]
         alert = self.env['textile.quality.alert'].create({
             'title': _('%s: %s', self.name, self.title or (self.product_id.display_name if self.product_id else _('Quality Issue'))),
             'stage_id': default_stage.id,
             'team_id': self.team_id.id,
             'company_id': self.company_id.id,
-            'reason_id': self.reason_id.id or (self.point_id.reason_id.id if self.point_id else False),
-            'tag_ids': [Command.set(self.tag_ids.ids)],
             'product_id': self.product_id.id,
-            'lot_id': self.lot_id.id,
+            'lot_id': lot.id if lot else False,
             'partner_id': self.partner_id.id,
-            'purchase_id': self.purchase_id.id,
             'picking_id': self.picking_id.id,
             'production_id': self.production_id.id,
             'check_id': self.id,
-            'material_qc_id': self.material_qc_id.id,
             'description': self.additional_note or '',
         })
         return {
@@ -368,7 +443,6 @@ class TextileQualityCheck(models.Model):
             pending = self.sudo().search([
                 (fk_field, '=', rec.id),
                 ('quality_state', '=', 'none'),
-                ('is_blocking', '=', True),
             ])
             if pending:
                 raise UserError(_(

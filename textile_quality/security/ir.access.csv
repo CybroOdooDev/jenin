@@ -27,12 +27,3 @@ access_textile_quality_alert_purchase_user,textile.quality.alert.purchase.user,t
 access_textile_quality_alert_purchase_manager,textile.quality.alert.purchase.manager,textile.quality.alert,purchase.group_purchase_manager,crud,
 access_textile_quality_alert_inspector,textile.quality.alert.inspector,textile.quality.alert,textile_quality.group_textile_qc_inspector,crud,
 textile_quality_alert_comp_rule,Textile Quality Alert multi-company,textile.quality.alert,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
-access_textile_material_qc_stock_user,textile.material.qc.stock.user,textile.material.qc,stock.group_stock_user,crud,
-access_textile_material_qc_inspector,textile.material.qc.inspector,textile.material.qc,textile_quality.group_textile_qc_inspector,crud,
-access_textile_material_qc_purchase_user,textile.material.qc.purchase.user,textile.material.qc,purchase.group_purchase_user,r,
-access_textile_material_qc_purchase_manager,textile.material.qc.purchase.manager,textile.material.qc,purchase.group_purchase_manager,crud,
-textile_material_qc_comp_rule,Textile Material QC multi-company,textile.material.qc,,crud,"[('company_id', 'in', company_ids)]"
-access_textile_material_qc_line_stock_user,textile.material.qc.line.stock.user,textile.material.qc.line,stock.group_stock_user,crud,
-access_textile_material_qc_line_inspector,textile.material.qc.line.inspector,textile.material.qc.line,textile_quality.group_textile_qc_inspector,crud,
-access_textile_material_qc_line_purchase_user,textile.material.qc.line.purchase.user,textile.material.qc.line,purchase.group_purchase_user,r,
-access_textile_material_qc_line_purchase_manager,textile.material.qc.line.purchase.manager,textile.material.qc.line,purchase.group_purchase_manager,crud,

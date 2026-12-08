@@ -9,12 +9,13 @@
                 <field name="name"/>
                 <field name="title"/>
                 <field name="test_type" widget="badge"/>
-                <field name="material_type" optional="show"/>
+                <field name="apply_on" optional="hide"/>
                 <field name="product_ids" widget="many2many_tags" optional="show"/>
+                <field name="product_category_ids" widget="many2many_tags" optional="hide"/>
                 <field name="picking_type_ids" widget="many2many_tags"/>
                 <field name="measure_on" optional="show"/>
                 <field name="control_frequency" optional="show"/>
-                <field name="is_blocking" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
                 <field name="team_id" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </list>
@@ -34,24 +35,23 @@
                     </div>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
                     <div class="oe_title">
-                        <span class="o_form_label">
-                            <field name="name" readonly="1" class="oe_inline"/>
-                        </span>
-                        <h1>
-                            <field name="title" placeholder="e.g. Incoming Fabric Weight &amp; Visual Inspection"/>
+                        <h1 class="d-flex align-items-baseline">
+                            <field name="name" readonly="1" class="flex-shrink-0" invisible="name == 'New'"/>
+                            <span invisible="name == 'New'" class="me-2">:</span>
+                            <field name="title" placeholder="e.g. Check Dimensions" class="flex-grow-1"/>
                         </h1>
                     </div>
                     <group>
-                        <group name="scope_targeting" string="Scope &amp; Triggers">
+                        <group>
                             <field name="active" invisible="1"/>
-                            <field name="product_ids" widget="many2many_tags"/>
-                            <field name="product_category_ids" widget="many2many_tags"/>
-                            <field name="material_type"/>
+                            <field name="apply_on" widget="radio" options="{'horizontal': True}"/>
+                            <field name="product_ids" widget="many2many_tags" placeholder="All Products" invisible="apply_on != 'product'"/>
+                            <field name="product_category_ids" widget="many2many_tags" placeholder="All Categories" invisible="apply_on != 'category'"/>
                             <field name="picking_type_ids" widget="many2many_tags"/>
                             <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
                         </group>
-                        <group name="frequency_control" string="Control &amp; Frequency">
-                            <field name="team_id"/>
+                        <group>
                             <field name="measure_on"/>
                             <field name="control_frequency"/>
                             <field name="random_percentage" invisible="control_frequency != 'random'"/>
@@ -60,36 +60,31 @@
                                 <field name="periodic_frequency" class="oe_inline"/>
                                 <field name="periodic_unit" class="oe_inline"/>
                             </div>
-                            <field name="last_check_date" invisible="control_frequency != 'periodic' or not last_check_date"/>
-                            <field name="is_blocking"/>
-                        </group>
-                    </group>
-                    <group string="Inspection Test">
-                        <group>
                             <field name="test_type"/>
-                            <field name="reason_id"/>
-                        </group>
-                        <group invisible="test_type != 'measure'">
-                            <label for="norm"/>
-                            <div class="o_row">
+                            <label for="norm" invisible="test_type != 'measure'"/>
+                            <div class="o_row" invisible="test_type != 'measure'">
                                 <field name="norm"/>
                                 <field name="norm_unit" placeholder="Unit (e.g. GSM, kg, in)"/>
                             </div>
-                            <label for="tolerance_min" string="Tolerance"/>
-                            <div class="o_row">
+                            <label for="tolerance_min" string="Tolerance" invisible="test_type != 'measure'"/>
+                            <div class="o_row" invisible="test_type != 'measure'">
                                 <span>From</span>
                                 <field name="tolerance_min"/>
                                 <span>To</span>
                                 <field name="tolerance_max"/>
                             </div>
+                            <field name="team_id"/>
                         </group>
                     </group>
                     <notebook>
                         <page string="Instructions" name="instructions">
                             <field name="note" placeholder="Step-by-step instructions shown to the Quality Inspector..."/>
                         </page>
-                        <page string="Message If Failed" name="failure_message">
+                        <page string="Message If Failure" name="failure_message">
                             <field name="failure_message" placeholder="Guidance shown when this quality check fails..."/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Internal remarks about this Control Point..."/>
                         </page>
                     </notebook>
                 </sheet>
@@ -106,13 +101,16 @@
                 <field name="name"/>
                 <field name="title"/>
                 <field name="product_ids"/>
+                <field name="product_category_ids"/>
                 <field name="picking_type_ids"/>
+                <field name="user_id"/>
                 <field name="team_id"/>
+                <filter name="my_points" string="My Control Points" domain="[('user_id', '=', uid)]"/>
                 <filter name="measure" string="Measure Checks" domain="[('test_type', '=', 'measure')]"/>
                 <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
                 <group>
                     <filter name="group_test_type" string="Test Type" context="{'group_by': 'test_type'}"/>
-                    <filter name="group_material" string="Material Type" context="{'group_by': 'material_type'}"/>
+                    <filter name="group_user" string="Responsible" context="{'group_by': 'user_id'}"/>
                     <filter name="group_team" string="Quality Team" context="{'group_by': 'team_id'}"/>
                 </group>
             </search>
