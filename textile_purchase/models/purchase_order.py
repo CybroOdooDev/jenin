@@ -48,7 +48,7 @@ class PurchaseOrder(models.Model):
         for order in self.filtered('is_material_po'):
             if order.partner_id and not order.partner_id.is_vendors:
                 raise UserError(_(
-                    'Vendor "%s" is not marked as a Supplier (Is Supplier) in Trade Partners.',
+                    'Vendor "%s" is not marked as a Supplier (Is Supplier) in Purchase > Vendors.',
                     order.partner_id.display_name,
                 ))
             non_materials = order.order_line.filtered(

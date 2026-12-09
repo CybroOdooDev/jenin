@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <function model="hr.department" name="_cleanup_default_hr_records"/>
+</odoo>

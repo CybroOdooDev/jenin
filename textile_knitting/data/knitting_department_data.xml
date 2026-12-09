@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="department_knitting" model="hr.department">
+        <field name="name">Knitting</field>
+        <field name="code">KNIT</field>
+        <field name="is_textile_department" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

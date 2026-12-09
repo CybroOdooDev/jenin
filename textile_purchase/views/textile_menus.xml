@@ -49,4 +49,8 @@
               parent="textile_menu_purchase" sequence="30"
               action="textile_material_receipts_action"
               groups="stock.group_stock_user,purchase.group_purchase_user"/>
+
+    <menuitem id="textile_menu_vendors" name="Vendors"
+              parent="textile_menu_purchase" sequence="40"
+              action="textile_base.textile_vendor_action"/>
 </odoo>

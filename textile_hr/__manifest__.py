@@ -7,8 +7,10 @@
     "data": [
         "security/textile_hr_security.xml",
         "security/ir.access.csv",
+        "data/textile_hr_data.xml",
         "views/shift_assignment_wizard_views.xml",
         "views/textile_shift_views.xml",
+        "views/hr_department_job_views.xml",
         "views/mrp_workorder_views.xml",
         "views/textile_hr_menus.xml",
         "views/textile_time_off_menus.xml",
