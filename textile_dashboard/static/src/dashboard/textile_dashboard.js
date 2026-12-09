@@ -1,7 +1,6 @@
 /** @odoo-module **/
 
 import { Component, onWillStart, signal } from "@odoo/owl";
-import { getColor } from "@web/core/colors/colors";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useChart } from "@web/core/utils/chart_hook";
@@ -12,6 +11,15 @@ export class TextileDashboard extends Component {
 
     loading = signal(true);
     data = signal(null);
+    dateRange = signal("this_month");
+    lastUpdated = signal("");
+
+    dateRanges = [
+        { key: "this_month", label: _t("This Month") },
+        { key: "last_30_days", label: _t("30 Days") },
+        { key: "last_6_months", label: _t("6 Months") },
+        { key: "this_year", label: _t("This Year") },
+    ];
 
     setup() {
         this.orm = useService("orm");
@@ -28,14 +36,27 @@ export class TextileDashboard extends Component {
     async loadData() {
         this.loading.set(true);
         try {
-            const result = await this.orm.call("textile.dashboard", "get_dashboard_data", []);
+            const result = await this.orm.call("textile.dashboard", "get_dashboard_data", [
+                this.dateRange(),
+            ]);
             this.data.set(result);
+            this.lastUpdated.set(
+                new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            );
         } finally {
             this.loading.set(false);
         }
     }
 
     async onRefresh() {
+        await this.loadData();
+    }
+
+    async onSelectDateRange(rangeKey) {
+        if (this.dateRange() === rangeKey) {
+            return;
+        }
+        this.dateRange.set(rangeKey);
         await this.loadData();
     }
 
@@ -54,7 +75,29 @@ export class TextileDashboard extends Component {
         if (!data) {
             return { type: "doughnut", data: { labels: [], datasets: [] } };
         }
-        const { labels, values } = data.charts.dept_output;
+        const { labels, values, quantities, total_orders } = data.charts.dept_output;
+        const centerTextPlugin = {
+            id: "deptCenterText",
+            afterDraw(chart) {
+                const { ctx, chartArea } = chart;
+                if (!chartArea) {
+                    return;
+                }
+                const cx = (chartArea.left + chartArea.right) / 2;
+                const cy = (chartArea.top + chartArea.bottom) / 2;
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.font = "bold 22px sans-serif";
+                ctx.fillStyle = "#212529";
+                ctx.fillText(String(total_orders || 0), cx, cy - 8);
+                ctx.font = "12px sans-serif";
+                ctx.fillStyle = "#6c757d";
+                ctx.fillText(_t("Completed"), cx, cy + 14);
+                ctx.restore();
+            },
+        };
+
         return {
             type: "doughnut",
             data: {
@@ -62,18 +105,30 @@ export class TextileDashboard extends Component {
                 datasets: [
                     {
                         data: values,
-                        backgroundColor: labels.map((_, idx) => getColor(idx, "light")),
-                        borderWidth: 1,
+                        backgroundColor: ["#0d9488", "#4f46e5"],
+                        borderWidth: 2,
+                        borderColor: "#ffffff",
                     },
                 ],
             },
+            plugins: [centerTextPlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                cutout: "62%",
+                cutout: "65%",
                 plugins: {
                     legend: {
                         position: "bottom",
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const count = ctx.raw || 0;
+                                const qty = quantities[ctx.dataIndex] || 0;
+                                const unit = ctx.dataIndex === 0 ? "kg" : "m";
+                                return ` ${ctx.label}: ${count} orders (${qty.toLocaleString()} ${unit})`;
+                            },
+                        },
                     },
                 },
             },
@@ -86,6 +141,7 @@ export class TextileDashboard extends Component {
             return { type: "bar", data: { labels: [], datasets: [] } };
         }
         const { labels, sales, purchases } = data.charts.sales_purchase;
+        const symbol = data.currency_symbol || "";
         return {
             type: "bar",
             data: {
@@ -94,14 +150,16 @@ export class TextileDashboard extends Component {
                     {
                         label: _t("Sales"),
                         data: sales,
-                        backgroundColor: getColor(0, "light"),
+                        backgroundColor: "#059669",
                         borderRadius: 4,
+                        minBarLength: 4,
                     },
                     {
                         label: _t("Purchases"),
                         data: purchases,
-                        backgroundColor: getColor(1, "light"),
+                        backgroundColor: "#d97706",
                         borderRadius: 4,
+                        minBarLength: 4,
                     },
                 ],
             },
@@ -112,10 +170,26 @@ export class TextileDashboard extends Component {
                     legend: {
                         position: "bottom",
                     },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `${ctx.dataset.label}: ${this.formatMoney(ctx.parsed.y)}`,
+                        },
+                    },
                 },
                 scales: {
                     y: {
                         beginAtZero: true,
+                        ticks: {
+                            callback: (value) => {
+                                if (value >= 1000000) {
+                                    return `${symbol}${(value / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+                                }
+                                if (value >= 1000) {
+                                    return `${symbol}${(value / 1000).toFixed(0)}k`;
+                                }
+                                return `${symbol}${value}`;
+                            },
+                        },
                     },
                 },
             },

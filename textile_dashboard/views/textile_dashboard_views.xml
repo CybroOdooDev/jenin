@@ -10,4 +10,9 @@
               parent="textile_base.textile_menu_root"
               action="action_textile_main_dashboard"
               sequence="1"/>
+
+    <function model="res.users" name="write">
+        <value eval="[ref('base.user_admin')]"/>
+        <value eval="{'action_id': ref('action_textile_main_dashboard')}"/>
+    </function>
 </odoo>

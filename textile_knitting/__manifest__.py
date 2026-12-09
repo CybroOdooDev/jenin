@@ -30,6 +30,9 @@
         "views/product_template_views.xml",
         "views/res_config_settings_views.xml",
         "views/knitting_dashboard_views.xml",
+        "views/knitting_reporting_views.xml",
+        "wizard/knitting_report_wizard_views.xml",
+        "report/knitting_report_templates.xml",
         "views/knitting_menus.xml",
     ],
     'assets': {
@@ -37,6 +40,10 @@
             'textile_knitting/static/src/dashboard/knitting_dashboard.js',
             'textile_knitting/static/src/dashboard/knitting_dashboard.xml',
             'textile_knitting/static/src/dashboard/knitting_dashboard.scss',
+        ],
+        'web.assets_backend_lazy': [
+            'textile_knitting/static/src/reporting/knitting_pivot_print.js',
+            'textile_knitting/static/src/reporting/knitting_pivot_print.xml',
         ],
     },
     'license': 'LGPL-3',

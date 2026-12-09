@@ -6,7 +6,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
                 <div>
                     <h2 class="mb-1 fw-bold">Knitting Operations</h2>
-                    <p class="text-muted mb-0">Programmes, knitting orders, machine activity, and yarn status.</p>
+                    <p class="text-muted mb-0">Live KPIs, machine activity, and yarn status for day-to-day knitting visibility.</p>
                 </div>
                 <button class="btn btn-primary" t-on-click="() => this.onRefresh()" t-att-disabled="this.loading()">
                     <i class="fa fa-refresh me-1" t-att-class="{ 'fa-spin': this.loading() }"/>
