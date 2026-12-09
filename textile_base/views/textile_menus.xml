@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="textile_vendor_action" model="ir.actions.act_window">
-        <field name="name">Customer</field>
+        <field name="name">Vendors</field>
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('is_vendors', '=', True)]</field>
@@ -9,7 +9,7 @@
     </record>
 
     <record id="textile_customer_action" model="ir.actions.act_window">
-        <field name="name">Vendor</field>
+        <field name="name">Customers</field>
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('is_customer', '=', True)]</field>
@@ -65,40 +65,15 @@
               web_icon="base,static/description/icon.png"
               groups="textile_base.group_textile_operator"/>
 
-    <menuitem id="textile_menu_trade_partners" name="Trade Partners"
-              parent="textile_menu_root" sequence="10"/>
+    <menuitem id="textile_menu_products_menu" name="Products"
+              parent="textile_menu_root" sequence="20"/>
 
-    <menuitem id="textile_menu_vendors" name="Vendors"
-              parent="textile_menu_trade_partners" sequence="10"
-              action="textile_vendor_action"/>
-
-    <menuitem id="textile_menu_customers" name="Customers"
-              parent="textile_menu_trade_partners" sequence="20"
-              action="textile_customer_action"/>
-
-    <menuitem id="textile_menu_agents" name="Agents"
-              parent="textile_menu_trade_partners" sequence="30"
-              action="textile_agent_action"/>
-
-    <menuitem id="textile_menu_brokers" name="Brokers"
-              parent="textile_menu_trade_partners" sequence="35"
-              action="textile_broker_action"/>
-
-    <menuitem id="textile_menu_job_workers" name="Job Workers"
-              parent="textile_menu_trade_partners" sequence="40"
-              action="textile_job_worker_action"
-              groups="hr.group_hr_user"/>
-
-    <menuitem id="textile_menu_transporters" name="Transporters"
-              parent="textile_menu_trade_partners" sequence="50"
-              action="textile_transporter_action"/>
-
-    <menuitem id="textile_menu_products" name="Products"
-              parent="textile_menu_root" sequence="20"
+    <menuitem id="textile_menu_products" name="Product"
+              parent="textile_menu_products_menu" sequence="10"
               action="textile_product_action"/>
 
     <menuitem id="textile_menu_materials" name="Materials"
-              parent="textile_menu_root" sequence="30"
+              parent="textile_menu_products_menu" sequence="20"
               action="textile_material_action"/>
 
     <menuitem id="textile_menu_configuration" name="Configuration"
@@ -119,4 +94,8 @@
               parent="textile_menu_configuration" sequence="11"
               action="mrp.mrp_workcenter_action"
               groups="textile_base.group_textile_admin"/>
+
+    <menuitem id="textile_menu_transporters" name="Transporters"
+              parent="textile_menu_configuration" sequence="12"
+              action="textile_transporter_action"/>
 </odoo>

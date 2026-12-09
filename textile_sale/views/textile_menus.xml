@@ -59,4 +59,8 @@
               parent="textile_menu_sale" sequence="40"
               action="textile_sale_invoice_action"
               groups="account.group_account_invoice"/>
+
+    <menuitem id="textile_menu_customers" name="Customers"
+              parent="textile_menu_sale" sequence="50"
+              action="textile_base.textile_customer_action"/>
 </odoo>

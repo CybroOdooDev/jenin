@@ -45,7 +45,7 @@ class SaleOrder(models.Model):
             if not (partner.is_customer or partner.commercial_partner_id.is_customer):
                 raise UserError(_(
                     '"%s" is not marked as a Buyer. Add the partner from '
-                    'Trade Partners > Customers.', partner.display_name,
+                    'Sales > Customers.', partner.display_name,
                 ))
             problems = []
             for line in order.order_line.filtered(lambda l: not l.display_type and l.product_id):
