@@ -7,6 +7,7 @@
     'author': 'Shabeer',
     'depends': ['base', 'mail', 'hr', 'product', 'mrp', 'maintenance', 'stock'],
     'data': [
+        'security/textile_security.xml',
         'security/ir.access.csv',
         'views/res_partner_views.xml',
         'views/product_template_views.xml',

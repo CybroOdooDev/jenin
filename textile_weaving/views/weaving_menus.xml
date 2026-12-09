@@ -7,6 +7,7 @@
         name="Weaving"
         parent="textile_base.textile_menu_root"
         sequence="50"
+        groups="textile_base.group_textile_operator"
     />
     <menuitem
         id="menu_weaving_planning"

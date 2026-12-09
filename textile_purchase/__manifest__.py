@@ -7,6 +7,7 @@
     'author': 'Abin',
     'depends': ['base', 'textile_base', 'purchase', 'purchase_stock', 'stock', 'mail'],
     'data': [
+        'security/textile_purchase_security.xml',
         'views/product_template_views.xml',
         'views/purchase_order_views.xml',
         'views/stock_picking_views.xml',
