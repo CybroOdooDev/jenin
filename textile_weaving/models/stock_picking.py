@@ -33,48 +33,30 @@ class StockPicking(models.Model):
         req_enabled = self.env['textile.material.requisition']._is_material_requisition_enabled()
         allowed_states = ('waiting_material',) if req_enabled else ('draft', 'waiting_material')
         plannings = self.env['textile.production.planning']
+        dest_locations_by_plan = {}
         for picking in self:
-            if picking.state != 'done':
+            if picking.state != 'done' or picking.picking_type_code != 'incoming':
                 continue
-            if picking.picking_type_code == 'incoming':
-                purchase_orders = (
-                    picking.purchase_id
-                    | picking.move_ids.mapped('purchase_line_id.order_id')
-                )
-                for order in purchase_orders:
-                    planning = order.production_planning_id
-                    if (
-                        planning
-                        and planning.state in allowed_states
-                        and not planning.production_id
-                    ):
-                        plannings |= planning
-            elif picking.picking_type_code == 'internal':
-                origin_plannings = picking._get_origin_production_plannings().filtered(
-                    lambda p: (
-                        p.state in allowed_states
-                        and not p.production_id
+            purchase_orders = (
+                picking.purchase_id
+                | picking.move_ids.mapped('purchase_line_id.order_id')
+            )
+            for order in purchase_orders:
+                planning = order.production_planning_id
+                if (
+                    planning
+                    and planning.state in allowed_states
+                    and not planning.production_id
+                ):
+                    plannings |= planning
+                    dest_locs = dest_locations_by_plan.setdefault(
+                        planning.id, self.env['stock.location']
                     )
-                )
-                plannings |= origin_plannings
-
-                moved_products = picking.move_ids.filtered(
-                    lambda m: m.state == 'done'
-                ).mapped('product_id')
-                if moved_products:
-                    plannings |= self.env['textile.production.planning'].search([
-                        ('state', '=', 'waiting_material'),
-                        ('production_id', '=', False),
-                        ('company_id', '=', picking.company_id.id),
-                        '|',
-                        '|',
-                        ('line_ids.yarn_id', 'in', moved_products.ids),
-                        ('weft_line_ids.yarn_id', 'in', moved_products.ids),
-                        ('sizing_line_ids.product_id', 'in', moved_products.ids),
-                    ])
+                    dest_locations_by_plan[planning.id] = dest_locs | picking.location_dest_id
 
         for planning in plannings:
-            if planning._get_yarn_shortages():
+            extra_locs = dest_locations_by_plan.get(planning.id)
+            if planning._get_yarn_shortages(extra_locations=extra_locs):
                 continue
             production = planning._create_manufacturing_order()
             confirmed_pos = planning.purchase_ids.filtered(

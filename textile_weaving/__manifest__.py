@@ -17,9 +17,17 @@
              'views/production_planning_views.xml',
              'views/material_requisition_views.xml',
              'views/shift_production_views.xml',
+             'views/weaving_dashboard_views.xml',
              'views/weaving_menus.xml',
              'report/material_requisition_report.xml'
     ],
+    'assets': {
+        'web.assets_backend': [
+            'textile_weaving/static/src/scss/weaving_dashboard.scss',
+            'textile_weaving/static/src/js/weaving_dashboard.js',
+            'textile_weaving/static/src/xml/weaving_dashboard.xml',
+        ],
+    },
     'license': 'LGPL-3',
     'installable': True,
     'application': True,

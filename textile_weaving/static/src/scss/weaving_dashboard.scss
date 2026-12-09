@@ -1,0 +1,19 @@
+.o_weaving_dashboard {
+    height: 100%;
+    overflow-y: auto;
+    background-color: #f8f9fa;
+
+    .o_weaving_kpi_card {
+        cursor: pointer;
+        transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+        }
+    }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+}

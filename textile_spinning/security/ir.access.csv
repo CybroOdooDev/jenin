@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_textile_spinning_plan_user,Spinning Plan User,textile.spinning.plan,base.group_user,crud,
+access_textile_spinning_mixing_line_user,Spinning Mixing Line User,textile.spinning.mixing.line,base.group_user,crud,
+access_textile_spinning_plan_operation_user,Spinning Plan Operation User,textile.spinning.plan.operation,base.group_user,crud,

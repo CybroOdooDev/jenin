@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="action_textile_spinning_plan" model="ir.actions.act_window">
+        <field name="name">Spinning Plans</field>
+        <field name="res_model">textile.spinning.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_textile_spinning_plan_form" model="ir.ui.view">
+        <field name="name">textile.spinning.plan.form</field>
+        <field name="model">textile.spinning.plan</field>
+        <field name="arch" type="xml">
+            <form string="Spinning Plan">
+                <header>
+                    <button name="action_confirm"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_done"
+                            type="object"
+                            string="Mark as Done"
+                            class="btn-primary"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel"
+                            invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_reset_to_draft"
+                            type="object"
+                            string="Reset to Draft"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,waiting_material,confirmed,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchase_orders"
+                                type="object"
+                                class="oe_stat_button"
+                                invisible="purchase_count == 0">
+                            <field name="purchase_count" widget="statinfo"
+                                   string="Purchase Orders"/>
+                        </button>
+                        <button name="action_view_production"
+                                type="object"
+                                class="oe_stat_button"
+                                invisible="not production_id">
+                            <field name="production_count" widget="statinfo"
+                                   string="Manufacturing Order"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="planning_date" readonly="state != 'draft'"/>
+                            <field name="yarn_id" readonly="state != 'draft'"/>
+                            <label for="yarn_count"/>
+                            <div class="o_row">
+                                <field name="yarn_count" readonly="state != 'draft'"/>
+                                <field name="yarn_count_unit" readonly="state != 'draft'"/>
+                            </div>
+                            <field name="tpi" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <label for="planned_qty"/>
+                            <div class="o_row">
+                                <field name="planned_qty" readonly="state != 'draft'"/>
+                                <field name="uom_id" readonly="state != 'draft'"
+                                       options="{'no_open': True, 'no_create': True}"/>
+                            </div>
+                            <field name="realization_percent" readonly="state != 'draft'"/>
+                            <field name="total_blend_percent"/>
+                            <field name="total_fiber_qty"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Fiber Mixing" name="fiber_mixing">
+                            <field name="mixing_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="fiber_id"
+                                           context="{'default_is_material': True, 'default_material_type': 'raw_fiber'}"/>
+                                    <field name="blend_percent" sum="Total Blend %"/>
+                                    <field name="waste_percent" optional="show"/>
+                                    <field name="required_quantity" sum="Total Fiber Qty"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Operations &amp; Schedule" name="operations">
+                            <div class="mb-2" invisible="state != 'draft'">
+                                <button name="action_schedule_stages"
+                                        type="object"
+                                        string="Auto-Schedule Stages"
+                                        class="btn-secondary"/>
+                            </div>
+                            <field name="operation_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="stage"/>
+                                    <field name="operation_id" optional="show"/>
+                                    <field name="name"/>
+                                    <field name="workcenter_id"/>
+                                    <field name="duration_expected"/>
+                                    <field name="date_start"/>
+                                    <field name="date_finished"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" readonly="state in ('done', 'cancelled')"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_textile_spinning_plan_list" model="ir.ui.view">
+        <field name="name">textile.spinning.plan.list</field>
+        <field name="model">textile.spinning.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="planning_date"/>
+                <field name="yarn_id"/>
+                <field name="yarn_count" optional="show"/>
+                <field name="yarn_count_unit" optional="show"/>
+                <field name="planned_qty"/>
+                <field name="uom_id" optional="show"/>
+                <field name="total_fiber_qty" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

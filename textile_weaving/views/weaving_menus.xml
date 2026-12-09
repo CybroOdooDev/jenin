@@ -9,6 +9,13 @@
         sequence="50"
     />
     <menuitem
+        id="menu_weaving_dashboard"
+        name="Dashboard"
+        parent="menu_textile_weaving_root"
+        action="action_textile_weaving_dashboard"
+        sequence="5"
+    />
+    <menuitem
         id="menu_weaving_planning"
         name="Production Planning"
         parent="menu_textile_weaving_root"

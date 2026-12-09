@@ -920,16 +920,9 @@ class TextileProductionPlanning(models.Model):
         return workorder_commands
 
     def _pick_best_workcenter(self, candidates, date_start=False, date_finished=False):
-        """Filter candidates by reed width, machine status, and schedule conflicts."""
+        """Filter candidates by machine status and schedule conflicts."""
         if not candidates:
             return self.env['mrp.workcenter']
-        width_in = self._get_fabric_width_inches()
-        if width_in > 0:
-            width_ok = candidates.filtered(
-                lambda wc: not wc.max_reed_width or wc.max_reed_width >= width_in
-            )
-            if width_ok:
-                candidates = width_ok
 
         unblocked = candidates.filtered(
             lambda wc: getattr(wc, 'working_state', 'normal') != 'blocked'
@@ -1251,9 +1244,14 @@ class TextileProductionPlanning(models.Model):
             )
         return required_by_yarn
 
-    def _get_yarn_shortages(self):
+    def _get_yarn_shortages(self, extra_locations=None):
         company = self.company_id or self.env.company
         src_location = self._get_mrp_source_location(company)
+        check_locations = self.env['stock.location']
+        if src_location:
+            check_locations |= src_location
+        if extra_locations:
+            check_locations |= extra_locations
         required_by_yarn = self._get_required_yarn_quantities()
 
         self.env['stock.move'].flush_model()
@@ -1268,17 +1266,20 @@ class TextileProductionPlanning(models.Model):
                 else product.type == 'product'
             )
             if is_storable:
-                prod_ctx = product.with_company(company)
-                if src_location:
-                    prod_ctx = prod_ctx.with_context(location=src_location.id)
-                prod_ctx.invalidate_recordset([
-                    'qty_available',
-                    'virtual_available',
-                    'free_qty',
-                    'incoming_qty',
-                    'outgoing_qty',
-                ])
-                available_qty = prod_ctx.free_qty
+                available_qty = 0.0
+                locations_to_check = check_locations or [False]
+                for loc in locations_to_check:
+                    prod_ctx = product.with_company(company)
+                    if loc:
+                        prod_ctx = prod_ctx.with_context(location=loc.id)
+                    prod_ctx.invalidate_recordset([
+                        'qty_available',
+                        'virtual_available',
+                        'free_qty',
+                        'incoming_qty',
+                        'outgoing_qty',
+                    ])
+                    available_qty += prod_ctx.free_qty
             else:
                 received_lines = (
                     self.purchase_ids.filtered(lambda po: po.state != 'cancel')
