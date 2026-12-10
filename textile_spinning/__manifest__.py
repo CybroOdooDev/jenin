@@ -5,7 +5,7 @@
     'summary': 'Manages spinning production planning, fiber mixing ratios, stage operations, and yarn manufacturing orders.',
     'category': 'Manufacturing',
     'author': 'Textile ERP',
-    'depends': ['base', 'mail', 'textile_base', 'textile_purchase', 'stock', 'mrp', 'hr', 'purchase', 'purchase_stock'],
+    'depends': ['base', 'mail', 'textile_base', 'textile_purchase', 'textile_weaving', 'stock', 'mrp', 'hr', 'purchase', 'purchase_stock'],
     'data': [
         'security/ir.access.csv',
         'data/spinning_sequence.xml',
