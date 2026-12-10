@@ -8,6 +8,7 @@
     'depends': [
         'base',
         'textile_base',
+        'textile_hr',
         'textile_purchase',
         'product',
         'mrp',
@@ -21,6 +22,7 @@
         "data/sequence.xml",
         "data/knitting_break_reasons.xml",
         "data/knitting_knit_structures.xml",
+        "data/knitting_department_data.xml",
         "views/knititng_program_views.xml",
         "views/mrp_production_views.xml",
         "views/mrp_workcenter_views.xml",

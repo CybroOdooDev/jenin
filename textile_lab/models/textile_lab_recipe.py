@@ -91,8 +91,8 @@ class TextileLabRecipe(models.Model):
             recipe.name = f"{recipe.shade_id.name or ''} v{recipe.version}"
 
     def action_approve(self):
-        if not self.env.user.has_group('textile_lab.group_textile_lab_manager'):
-            raise UserError(self.env._("Only a Lab Manager can approve recipes."))
+        if not self.env.user.has_group('textile_lab.group_textile_lab_user'):
+            raise UserError(self.env._("Only a Lab User can approve recipes."))
         for recipe in self:
             if not recipe.line_ids:
                 raise UserError(self.env._("Add at least one material to '%s' before approving.", recipe.name))
@@ -102,7 +102,22 @@ class TextileLabRecipe(models.Model):
             old.state = 'obsolete'
             recipe.write({'state': 'approved', 'approved_by': self.env.user.id, 'approval_date': fields.Datetime.now()})
             recipe.shade_id.recipe_id = recipe
+            recipe._advance_waiting_dips()
         return True
+
+    def _advance_waiting_dips(self):
+        """Lab dips waiting for this recipe can continue with sample dyeing."""
+        self.ensure_one()
+        dips = self.env['textile.lab.dip'].sudo().search([
+            ('recipe_id', '=', self.id), ('state', '=', 'recipe_creation')])
+        for dip in dips:
+            dip.state = 'recipe_approved'
+            dip.message_post(body=self.env._("Recipe %s was approved. You can start the sample dyeing.", self.display_name))
+            if dip.user_id:
+                dip.activity_schedule(
+                    'mail.mail_activity_data_todo', user_id=dip.user_id.id,
+                    summary=self.env._("Start sample dyeing"),
+                    note=self.env._("Recipe %s is approved.", self.display_name))
 
     def action_set_draft(self):
         self.filtered(lambda r: r.state == 'obsolete').write({'state': 'draft'})

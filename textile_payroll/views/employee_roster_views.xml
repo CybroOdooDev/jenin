@@ -18,6 +18,15 @@
             </field>
         </field>
     </record>
+    <record id="textile_department_wage_type" model="ir.ui.view">
+        <field name="model">hr.department</field>
+        <field name="inherit_id" ref="textile_hr.textile_department_form"/>
+        <field name="arch" type="xml">
+            <field name="manager_id" position="after">
+                <field name="textile_wage_type" groups="hr.group_hr_user"/>
+            </field>
+        </field>
+    </record>
     <record id="roster_wage_form" model="ir.ui.view">
         <field name="model">textile.shift.roster</field>
         <field name="inherit_id" ref="textile_hr.textile_roster_form"/>

@@ -7,6 +7,12 @@
             <form string="Standard Check">
                 <field name="dip_id" invisible="1"/>
                 <field name="threshold" invisible="1"/>
+                <field name="above_threshold" invisible="1"/>
+                <field name="selected_line_id" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="selected_line_id">
+                    No approved recipe matches the sample colour code within the accepted Delta E.
+                    Choose Not Matched to develop a new recipe, or press Compare on a row to inspect it.
+                </div>
                 <group string="Compare">
                     <group string="Buyer Sample">
                         <field name="sample_hex" string="Colour Code"/>
@@ -39,7 +45,11 @@
                     </list>
                 </field>
                 <footer>
-                    <button name="action_matched" string="Matched" type="object" class="btn-primary"/>
+                    <button name="action_matched" string="Matched" type="object" class="btn-primary"
+                            invisible="above_threshold or not selected_line_id"/>
+                    <button name="action_matched" string="Matched" type="object" class="btn-primary"
+                            invisible="not above_threshold or not selected_line_id"
+                            confirm="The Delta E is above the accepted limit, so this colour is not a close match. Mark it as Matched anyway?"/>
                     <button name="action_not_matched" string="Not Matched" type="object"/>
                     <button string="Close" special="cancel"/>
                 </footer>

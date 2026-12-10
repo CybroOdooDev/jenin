@@ -5,11 +5,12 @@
     'summary': 'Manages weaving operations, including warping, sizing, loom production, quality inspection, and grey fabric tracking.',
     'category': 'Manufacturing',
     'author': 'Jenin',
-    'depends': ['base', 'mail', 'textile_base', 'textile_purchase', 'stock', 'mrp', 'hr', 'purchase', 'purchase_stock'],
+    'depends': ['base', 'mail', 'textile_base', 'textile_hr', 'textile_purchase', 'stock', 'mrp', 'hr', 'purchase', 'purchase_stock'],
     'data': ['security/ir.access.csv',
 
             'data/weaving_sequence.xml',
             'data/weaving_operations_data.xml',
+            'data/weaving_department_data.xml',
 
              'views/mrp_production_views.xml',
              'views/mrp_workcenter_views.xml',

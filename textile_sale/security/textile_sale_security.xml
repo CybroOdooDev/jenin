@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Link Sales & Accounting groups to the 4-tier Textile ERP roles -->
+    <record id="textile_base.group_textile_supervisor" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('sales_team.group_sale_salesman'))]"/>
+    </record>
+
+    <record id="textile_base.group_textile_manager" model="res.groups">
+        <field name="implied_ids" eval="[
+            Command.link(ref('sales_team.group_sale_manager')),
+            Command.link(ref('account.group_account_invoice')),
+        ]"/>
+    </record>
+</odoo>
+

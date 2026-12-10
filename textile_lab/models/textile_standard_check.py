@@ -21,6 +21,12 @@ class TextileStandardCheck(models.TransientModel):
     selected_delta_e = fields.Float(related='selected_line_id.delta_e', digits=(16, 2))
     selected_fabric_match = fields.Selection(related='selected_line_id.fabric_match')
     selected_hint = fields.Char(related='selected_line_id.hint')
+    above_threshold = fields.Boolean(compute='_compute_above_threshold')
+
+    @api.depends('selected_line_id.delta_e', 'threshold')
+    def _compute_above_threshold(self):
+        for check in self:
+            check.above_threshold = bool(check.selected_line_id) and check.selected_line_id.delta_e > check.threshold
 
     @api.model
     def create_for_dip(self, dip, limit=15):
@@ -40,8 +46,8 @@ class TextileStandardCheck(models.TransientModel):
             'is_close': fabric != 'different' and delta <= threshold,
         }) for delta, _rank, recipe, fabric in rows[:limit]]
         check = self.create({'dip_id': dip.id, 'threshold': threshold, 'line_ids': lines})
-        match = check.line_ids.filtered(lambda l: l.recipe_id == dip.standard_recipe_id)[:1] or check.line_ids[:1]
-        check.selected_line_id = match
+        # Pre-select a standard only when its colour code really matches (within the accepted Delta E).
+        check.selected_line_id = check.line_ids.filtered(lambda l: l.delta_e <= threshold)[:1]
         return check._reopen()
 
     def _reopen(self):
