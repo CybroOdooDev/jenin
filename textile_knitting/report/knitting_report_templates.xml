@@ -12,9 +12,9 @@
             <t t-foreach="docs" t-as="doc">
                 <t t-call="web.external_layout">
                     <div class="page">
+                        <t t-set="payload" t-value="doc._get_report_payload()"/>
                         <h2 class="mb-3">
-                            <t t-if="doc.report_type == 'program'">Knitting Program Report</t>
-                            <t t-else="">Knitting Production Report</t>
+                            <span t-out="payload['title']"/> Report
                         </h2>
                         <div class="row mb-3">
                             <div class="col-4">
@@ -25,46 +25,51 @@
                                 <strong>Date To:</strong>
                                 <span t-out="doc.date_to or 'All'"/>
                             </div>
-                            <div class="col-4">
+                            <div class="col-4" t-if="doc.report_type != 'material_requisition'">
                                 <strong>Machines:</strong>
                                 <span t-out="', '.join(doc.machine_ids.mapped('name')) if doc.machine_ids else 'All'"/>
                             </div>
                         </div>
 
-                        <t t-set="lines" t-value="doc._get_report_lines()"/>
+                        <t t-set="columns" t-value="payload['columns']"/>
+                        <t t-set="rows" t-value="payload['rows']"/>
+                        <t t-set="totals" t-value="payload['totals']"/>
                         <table class="table table-sm table-bordered">
                             <thead>
                                 <tr>
-                                    <th>Reference</th>
-                                    <th>Date</th>
-                                    <th>Machine</th>
-                                    <th>Product</th>
-                                    <th class="text-end">Planned Qty</th>
-                                    <th class="text-end">Produced Qty</th>
-                                    <th>Status</th>
+                                    <t t-foreach="columns" t-as="col">
+                                        <th t-attf-class="{{ 'text-end' if col['type'] == 'float' else '' }}">
+                                            <span t-out="col['label']"/>
+                                        </th>
+                                    </t>
                                 </tr>
                             </thead>
                             <tbody>
-                                <t t-set="total_planned" t-value="0.0"/>
-                                <t t-set="total_produced" t-value="0.0"/>
-                                <tr t-foreach="lines" t-as="line">
-                                    <td><span t-out="line['reference']"/></td>
-                                    <td><span t-out="line['date']"/></td>
-                                    <td><span t-out="line['machine']"/></td>
-                                    <td><span t-out="line['product']"/></td>
-                                    <td class="text-end"><span t-out="'%.2f' % line['planned_qty']"/></td>
-                                    <td class="text-end"><span t-out="'%.2f' % line['produced_qty']"/></td>
-                                    <td><span t-out="line['state']"/></td>
-                                    <t t-set="total_planned" t-value="total_planned + line['planned_qty']"/>
-                                    <t t-set="total_produced" t-value="total_produced + line['produced_qty']"/>
+                                <tr t-foreach="rows" t-as="line">
+                                    <t t-foreach="columns" t-as="col">
+                                        <td t-attf-class="{{ 'text-end' if col['type'] == 'float' else '' }}">
+                                            <t t-if="col['type'] == 'float'">
+                                                <span t-out="'%.2f' % line[col['key']]"/>
+                                            </t>
+                                            <t t-else="">
+                                                <span t-out="line[col['key']]"/>
+                                            </t>
+                                        </td>
+                                    </t>
                                 </tr>
                             </tbody>
-                            <tfoot>
+                            <tfoot t-if="totals">
                                 <tr class="fw-bold">
-                                    <td colspan="4" class="text-end">Total</td>
-                                    <td class="text-end"><span t-out="'%.2f' % total_planned"/></td>
-                                    <td class="text-end"><span t-out="'%.2f' % total_produced"/></td>
-                                    <td/>
+                                    <t t-foreach="columns" t-as="col">
+                                        <td t-attf-class="{{ 'text-end' if col['type'] == 'float' else '' }}">
+                                            <t t-if="col.get('sum')">
+                                                <span t-out="'%.2f' % totals[col['key']]"/>
+                                            </t>
+                                            <t t-elif="col_index == 0">
+                                                Total
+                                            </t>
+                                        </td>
+                                    </t>
                                 </tr>
                             </tfoot>
                         </table>

@@ -8,7 +8,10 @@
                 <group>
                     <group>
                         <field name="report_type"/>
-                        <field name="machine_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="machine_ids"
+                               widget="many2many_tags"
+                               options="{'no_create': True}"
+                               invisible="report_type == 'material_requisition'"/>
                     </group>
                     <group>
                         <field name="date_from"/>

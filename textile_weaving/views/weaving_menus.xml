@@ -52,25 +52,46 @@
         sequence="35"
     />
 
-    <!-- Weaving Reporting under Weaving Root Menu -->
+    <!-- Weaving Reporting under Main Textile Reporting Menu -->
     <menuitem
-        id="menu_weaving_reporting"
-        name="Reporting"
-        parent="menu_textile_weaving_root"
-        sequence="40"
+        id="menu_weaving_reporting_root"
+        name="Weaving"
+        parent="textile_base.textile_menu_reporting"
+        sequence="20"
     />
     <menuitem
         id="menu_weaving_reporting_planning"
         name="Weaving Planning"
-        parent="menu_weaving_reporting"
-        action="action_textile_production_planning"
+        parent="menu_weaving_reporting_root"
+        action="action_weaving_planning_analysis"
         sequence="10"
     />
     <menuitem
         id="menu_weaving_reporting_production"
-        name="Weaving Production"
-        parent="menu_weaving_reporting"
-        action="action_textile_weaving_shift_entry"
+        name="Weaving Shift Production"
+        parent="menu_weaving_reporting_root"
+        action="action_weaving_production_analysis"
         sequence="20"
+    />
+    <menuitem
+        id="menu_weaving_reporting_mrp_production"
+        name="Manufacturing Orders"
+        parent="menu_weaving_reporting_root"
+        action="action_weaving_mrp_production_analysis"
+        sequence="30"
+    />
+    <menuitem
+        id="menu_weaving_reporting_workorder"
+        name="Operations / Work Orders"
+        parent="menu_weaving_reporting_root"
+        action="action_weaving_mrp_workorder_analysis"
+        sequence="40"
+    />
+    <menuitem
+        id="menu_weaving_reporting_material_requisition"
+        name="Material Requisitions"
+        parent="menu_weaving_reporting_root"
+        action="action_weaving_material_requisition_analysis"
+        sequence="50"
     />
 </odoo>
