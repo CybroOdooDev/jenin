@@ -44,6 +44,7 @@ class TextileLabDip(models.Model):
         [('same', 'Same Fabric'), ('different', 'Different Fabric'), ('unknown', 'Unknown')],
         string='Fabric Check', compute='_compute_standard_check')
     standard_hint = fields.Char(string='Suggestion', compute='_compute_standard_check')
+    above_threshold = fields.Boolean(compute='_compute_standard_check')
     shade_id = fields.Many2one('textile.shade', tracking=True)
     fabric_product_id = fields.Many2one(
         'product.product', string='Base Fabric', tracking=True, domain=[('is_material', '=', True)])
@@ -51,9 +52,13 @@ class TextileLabDip(models.Model):
     date_requested = fields.Date(default=fields.Date.context_today)
     date_due = fields.Date(string='Due Date', tracking=True)
     state = fields.Selection(
-        [('draft', 'Draft'), ('standard_check', 'Standard Check'), ('in_progress', 'In Progress'),
+        [('draft', 'Draft'), ('standard_check', 'Standard Check'), ('recipe_creation', 'Recipe Creation'),
+         ('recipe_approved', 'Recipe Approved'), ('in_progress', 'In Progress'),
          ('submitted', 'Submitted'), ('sent', 'Sent to Buyer'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('cancelled', 'Cancelled')],
         default='draft', required=True, copy=False, tracking=True)
+    recipe_id = fields.Many2one(
+        'textile.lab.recipe', string='Requested Recipe', copy=False, readonly=True, tracking=True,
+        help="Draft recipe created for this dip when no standard matched. A lab user completes and approves it.")
     attempt_ids = fields.One2many('textile.lab.dip.attempt', 'dip_id', string='Attempts')
     approved_attempt_id = fields.Many2one(
         'textile.lab.dip.attempt', string='Approved Attempt', copy=False, tracking=True,
@@ -132,6 +137,7 @@ class TextileLabDip(models.Model):
             dip.delta_e = 0.0
             dip.fabric_match = False
             dip.standard_hint = False
+            dip.above_threshold = False
             if not recipe:
                 continue
             delta = dip._delta_e_to(recipe)
@@ -140,15 +146,19 @@ class TextileLabDip(models.Model):
                 dip.standard_hint = self.env._("Invalid colour code; compare manually.")
                 continue
             dip.delta_e = delta
+            dip.above_threshold = delta > threshold
             dip.standard_hint = dip._standard_hint(delta, dip.fabric_match, threshold)
 
     def _find_closest_standard(self):
-        """Approved recipe closest in colour; the fabric breaks ties."""
+        """Approved recipe closest in colour, only if within the accepted Delta E; the fabric breaks ties."""
         self.ensure_one()
+        threshold = self._delta_e_threshold()
         best = None
         for recipe in self.env['textile.lab.recipe'].search([('state', '=', 'approved')]):
             delta = self._delta_e_to(recipe)
             if delta is None:
+                continue
+            if delta > threshold:
                 continue
             status = self._fabric_status(recipe)
             key = (round(delta, 2), 0 if status == 'same' else 1 if status == 'unknown' else 2)
@@ -200,11 +210,17 @@ class TextileLabDip(models.Model):
                     "Choose Not Matched, or change the base fabric.", dip.fabric_product_id.display_name))
             dip.write({
                 'shade_id': recipe.shade_id.id, 'standard_result': 'matched', 'state': 'in_progress',
-                'attempt_ids': [(0, 0, {'recipe_id': recipe.id, 'remarks': 'Existing standard recipe'})],
+                'attempt_ids': [(0, 0, {
+                    'recipe_id': recipe.id,
+                    'date': fields.Date.context_today(dip),
+                    'result': 'pass',
+                    'measured_hex': recipe.shade_id.hex_code,
+                    'remarks': self.env._("Existing standard recipe %s", recipe.display_name),
+                })],
             })
 
     def action_standard_not_matched(self):
-        """No standard matches: create a new shade from the sample colour and develop a recipe."""
+        """No standard matches: create a new shade from the sample colour; a recipe is requested next."""
         for dip in self:
             if not dip.shade_id:
                 dip.shade_id = self.env['textile.shade'].create({
@@ -212,7 +228,34 @@ class TextileLabDip(models.Model):
                     'hex_code': dip.target_hex or '#FFFFFF',
                     'partner_id': dip.partner_id.id,
                 })
-            dip.write({'standard_result': 'not_matched', 'state': 'in_progress'})
+            dip.standard_result = 'not_matched'
+
+    def action_create_recipe(self):
+        """Request a new recipe: a draft is created for the shade and then completed and approved."""
+        self.ensure_one()
+        if not self.shade_id or self.standard_result != 'not_matched':
+            raise UserError(self.env._("Mark the standard check as Not Matched first, so the shade exists."))
+        recipe = self.env['textile.lab.recipe'].create({
+            'shade_id': self.shade_id.id,
+            'fabric_product_id': self.fabric_product_id.id,
+            'substrate_id': self.substrate_id.id,
+            'shade_depth_id': self.shade_depth_id.id,
+            'notes': self.env._("Requested by lab dip %(dip)s for shade code %(hex)s.",
+                                dip=self.name, hex=self.shade_id.hex_code),
+        })
+        self.write({'recipe_id': recipe.id, 'state': 'recipe_creation'})
+        self.message_post(body=self.env._("Recipe %s requested; waiting for the recipe to be completed and approved.", recipe.display_name))
+        return True
+
+    def action_start_dyeing(self):
+        """The requested recipe is approved: first sample attempt, then continue the normal process."""
+        for dip in self:
+            if not dip.recipe_id or dip.recipe_id.state != 'approved':
+                raise UserError(self.env._("The requested recipe of '%s' is not approved yet.", dip.name))
+            dip.write({
+                'state': 'in_progress',
+                'attempt_ids': [(0, 0, {'recipe_id': dip.recipe_id.id})],
+            })
 
     def action_submit(self):
         for dip in self:
@@ -274,7 +317,7 @@ class TextileLabDip(models.Model):
         self.write({'state': 'cancelled'})
 
     def action_reset(self):
-        self.write({'state': 'draft', 'approved_attempt_id': False, 'standard_result': False})
+        self.write({'state': 'draft', 'approved_attempt_id': False, 'standard_result': False, 'recipe_id': False})
 
 
 class TextileLabDipAttempt(models.Model):
@@ -312,8 +355,10 @@ class TextileLabDipAttempt(models.Model):
 
     @api.onchange('measured_hex')
     def _onchange_measured_hex(self):
-        if self.result == 'pending' and self._delta_for(self.measured_hex) is not None:
-            self.result = 'pass' if self.within_tolerance else 'fail'
+        if self.result == 'pending':
+            delta = self._delta_for(self.measured_hex)
+            if delta is not None:
+                self.result = 'pass' if delta <= self.dip_id._delta_e_threshold() else 'fail'
 
     @api.depends('dip_id')
     def _compute_number(self):
