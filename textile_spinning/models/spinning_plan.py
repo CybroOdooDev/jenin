@@ -1,3 +1,4 @@
+import math
 from datetime import timedelta
 
 from odoo import _, api, fields, models
@@ -115,12 +116,33 @@ class TextileSpinningPlan(models.Model):
         default=lambda self: self._default_operation_line_ids(),
     )
 
+    batch_line_ids = fields.One2many(
+        'textile.spinning.plan.batch',
+        'plan_id',
+        string='Batches',
+        copy=True,
+    )
+
+    byproduct_line_ids = fields.One2many(
+        'textile.spinning.byproduct.line',
+        'plan_id',
+        string='By-Products / Usable Waste',
+        copy=True,
+    )
+
     production_id = fields.Many2one(
         'mrp.production',
         string='Manufacturing Order',
         readonly=True,
         copy=False,
         tracking=True,
+    )
+
+    production_ids = fields.One2many(
+        'mrp.production',
+        'spinning_plan_id',
+        string='Manufacturing Orders',
+        readonly=True,
     )
 
     production_count = fields.Integer(
@@ -138,6 +160,28 @@ class TextileSpinningPlan(models.Model):
     purchase_count = fields.Integer(
         string='Purchase Orders',
         compute='_compute_counts',
+    )
+
+    requisition_ids = fields.One2many(
+        'textile.spinning.material.requisition',
+        'spinning_plan_id',
+        string='Material Requisitions',
+        readonly=True,
+    )
+
+    requisition_count = fields.Integer(
+        string='Material Requisitions',
+        compute='_compute_counts',
+    )
+
+    use_material_requisition = fields.Boolean(
+        string='Use Material Requisition',
+        compute='_compute_use_material_requisition',
+    )
+
+    is_batch_assignment_enabled = fields.Boolean(
+        string='Batch Assignment Enabled',
+        compute='_compute_is_batch_assignment_enabled',
     )
 
     state = fields.Selection([
@@ -183,8 +227,112 @@ class TextileSpinningPlan(models.Model):
 
     def _compute_counts(self):
         for rec in self:
-            rec.production_count = 1 if rec.production_id else 0
+            mos = rec.production_ids | rec.production_id
+            rec.production_count = len(mos)
             rec.purchase_count = len(rec.purchase_ids)
+            rec.requisition_count = len(rec.requisition_ids)
+
+    @api.model
+    def _is_batch_assignment_enabled(self):
+        param = (
+            self.env['ir.config_parameter']
+            .sudo()
+            .search([('key', '=', 'textile_knitting.enable_batch_assignment')], limit=1)
+        )
+        return str(param.value).lower() in ('true', '1') if param else False
+
+    def _compute_is_batch_assignment_enabled(self):
+        enabled = self._is_batch_assignment_enabled()
+        for rec in self:
+            rec.is_batch_assignment_enabled = enabled
+
+    def _get_workcenter_max_capacity(self):
+        """Return the minimum positive max_capacity across all assigned work centers."""
+        self.ensure_one()
+        capacities = [
+            op.workcenter_id.max_capacity
+            for op in self.operation_line_ids
+            if op.workcenter_id and op.workcenter_id.max_capacity > 0
+        ]
+        return min(capacities) if capacities else 0.0
+
+    def action_generate_batches(self):
+        if not self._is_batch_assignment_enabled():
+            raise UserError(_(
+                "Batch Assignment is currently disabled in Settings."
+            ))
+        for rec in self:
+            if rec.state != 'draft':
+                raise UserError(_("Batches can only be generated while in Draft."))
+            if rec.planned_qty <= 0:
+                raise UserError(_("Planned Yarn Qty must be greater than zero."))
+            max_cap = rec._get_workcenter_max_capacity()
+            if max_cap <= 0:
+                raise UserError(_(
+                    "Please set 'Max Capacity' on the assigned Work Center first."
+                ))
+            batch_count = math.ceil(rec.planned_qty / max_cap) if rec.planned_qty > max_cap else 1
+            remaining = rec.planned_qty
+            commands = [fields.Command.clear()]
+            for idx in range(batch_count):
+                qty = round(min(remaining, max_cap), 2)
+                remaining = max(0.0, remaining - qty)
+                commands.append(fields.Command.create({
+                    'sequence': (idx + 1) * 10,
+                    'batch_no': _('Batch %s', idx + 1),
+                    'batch_qty': qty,
+                }))
+            rec.write({'batch_line_ids': commands})
+
+    def _compute_use_material_requisition(self):
+        enabled = self.env['textile.spinning.material.requisition']._is_material_requisition_enabled()
+        for rec in self:
+            rec.use_material_requisition = enabled
+
+    def action_create_material_requisition(self):
+        self.ensure_one()
+        Requisition = self.env['textile.spinning.material.requisition']
+        Requisition._check_feature_enabled()
+        required = self._get_required_fiber_quantities()
+        if not required:
+            raise UserError(_("No raw fiber quantities found on this spinning plan."))
+        line_commands = [
+            fields.Command.create({
+                'product_id': product.id,
+                'description': product.display_name,
+                'requested_qty': qty,
+            })
+            for product, qty in required.items()
+        ]
+        req = Requisition.create({
+            'required_date': self.planning_date,
+            'company_id': (self.company_id or self.env.company).id,
+            'spinning_plan_id': self.id,
+            'production_id': self.production_id.id if self.production_id else False,
+            'line_ids': line_commands,
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Material Requisition Slip'),
+            'res_model': 'textile.spinning.material.requisition',
+            'view_mode': 'form',
+            'res_id': req.id,
+            'target': 'current',
+        }
+
+    def action_view_material_requisitions(self):
+        self.ensure_one()
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': _('Material Requisitions'),
+            'res_model': 'textile.spinning.material.requisition',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.requisition_ids.ids)],
+        }
+        if len(self.requisition_ids) == 1:
+            action['view_mode'] = 'form'
+            action['res_id'] = self.requisition_ids.id
+        return action
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -285,7 +433,19 @@ class TextileSpinningPlan(models.Model):
                     line_uom = (po_line[po_uom_field] if po_uom_field else False) or product.uom_id
                     available_qty += line_uom._compute_quantity(po_line.qty_received, product.uom_id)
 
-            shortage_qty = required_qty - available_qty
+            issued_by_req = 0.0
+            if self.env['textile.spinning.material.requisition']._is_material_requisition_enabled():
+                req_lines = self.requisition_ids.filtered(
+                    lambda r: r.state in ('approved', 'issued')
+                ).mapped('line_ids').filtered(lambda l: l.product_id == product)
+                for req_line in req_lines:
+                    if req_line.issued_qty > 0:
+                        req_uom = req_line.uom_id or product.uom_id
+                        issued_by_req += req_uom._compute_quantity(
+                            req_line.issued_qty, product.uom_id
+                        )
+
+            shortage_qty = required_qty - (available_qty + issued_by_req)
             if product.uom_id.compare(shortage_qty, 0.0) > 0:
                 shortages.append({'product': product, 'quantity': shortage_qty})
 
@@ -399,6 +559,17 @@ class TextileSpinningPlan(models.Model):
                     line.fiber_id.display_name,
                 ))
 
+        if self.env['textile.spinning.material.requisition']._is_material_requisition_enabled():
+            approved_reqs = self.requisition_ids.filtered(
+                lambda r: r.state in ('approved', 'issued')
+            )
+            if not approved_reqs:
+                raise UserError(_(
+                    "Material Requisition Slips are enabled. Please create and approve "
+                    "(or issue) a Material Requisition Slip before confirming '%s'.",
+                    self.name,
+                ))
+
         if self._is_create_mo_on_receipt_enabled():
             shortages = self._get_fiber_shortages()
             if shortages:
@@ -413,10 +584,93 @@ class TextileSpinningPlan(models.Model):
         self._create_manufacturing_order()
         return self.action_view_production()
 
+    def _create_single_manufacturing_order(
+        self, product_qty, origin_label, required_by_fiber, workorder_commands, byproduct_items=None
+    ):
+        self.ensure_one()
+        mo_vals = {
+            'product_id': self.yarn_id.id,
+            'product_qty': product_qty,
+            'spinning_plan_id': self.id,
+            'origin': origin_label,
+            'company_id': (self.company_id or self.env.company).id,
+        }
+        scheduled_starts = [op.date_start for op in self.operation_line_ids if op.date_start]
+        if scheduled_starts:
+            mo_vals['date_start'] = min(scheduled_starts)
+        elif self.planning_date:
+            mo_vals['date_start'] = fields.Datetime.to_datetime(self.planning_date)
+        if self.uom_id:
+            mo_vals['uom_id'] = self.uom_id.id
+
+        if self.env['textile.spinning.material.requisition']._is_material_requisition_enabled():
+            issued_req = self.requisition_ids.filtered(
+                lambda r: r.state in ('approved', 'issued')
+                and r.dest_location_id.usage == 'internal'
+                and any(l.issued_qty > 0 for l in r.line_ids)
+            )[:1]
+            if issued_req:
+                mo_vals['location_src_id'] = issued_req.dest_location_id.id
+
+        production = self.env['mrp.production'].create(mo_vals)
+
+        component_moves = []
+        for product, required_qty in required_by_fiber.items():
+            if required_qty <= 0:
+                continue
+            move_vals = production._get_move_raw_values(product, required_qty, product.uom_id)
+            component_moves.append(fields.Command.create(move_vals))
+
+        byproduct_moves = []
+        move_fields = self.env['stock.move']._fields
+        for product, qty, cost_share in (byproduct_items or []):
+            if qty <= 0:
+                continue
+            bp_vals = production._get_move_finished_values(
+                product.id, qty, product.uom_id.id
+            )
+            if 'cost_share' in move_fields:
+                bp_vals['cost_share'] = cost_share
+            byproduct_moves.append(fields.Command.create(bp_vals))
+
+        write_vals = {}
+        if component_moves:
+            write_vals['move_raw_ids'] = [fields.Command.clear()] + component_moves
+        if byproduct_moves:
+            write_vals['move_byproduct_ids'] = [fields.Command.clear()] + byproduct_moves
+        if workorder_commands:
+            write_vals['workorder_ids'] = [fields.Command.clear()] + workorder_commands
+        if write_vals:
+            production.write(write_vals)
+
+        production.action_confirm()
+        production.action_assign()
+        production.button_plan()
+        return production
+
     def _create_manufacturing_order(self):
         self.ensure_one()
         if self.production_id:
             return self.production_id
+
+        if self.uom_id:
+            unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
+            if unit_uom and self.yarn_id.uom_id == unit_uom and self.uom_id != unit_uom:
+                raise UserError(_(
+                    "Target Yarn '%(yarn)s' has Unit of Measure '%(yarn_uom)s', which is incompatible with '%(plan_uom)s'. "
+                    "Please set the Yarn product's Unit of Measure to kg (or a weight unit).",
+                    yarn=self.yarn_id.display_name,
+                    yarn_uom=self.yarn_id.uom_id.display_name,
+                    plan_uom=self.uom_id.display_name,
+                ))
+            try:
+                self.uom_id._compute_quantity(1.0, self.yarn_id.uom_id, raise_if_failure=True)
+            except UserError:
+                raise UserError(_(
+                    "UoM '%(plan_uom)s' is incompatible with Target Yarn UoM '%(yarn_uom)s'.",
+                    plan_uom=self.uom_id.display_name,
+                    yarn_uom=self.yarn_id.uom_id.display_name,
+                ))
 
         wo_fields = self.env['mrp.workorder']._fields
         workorder_commands = []
@@ -437,67 +691,81 @@ class TextileSpinningPlan(models.Model):
                 vals['date_finished'] = op_line.date_finished
             workorder_commands.append(fields.Command.create(vals))
 
-        mo_vals = {
-            'product_id': self.yarn_id.id,
-            'product_qty': self.planned_qty,
-            'spinning_plan_id': self.id,
-            'origin': self.name,
-            'company_id': (self.company_id or self.env.company).id,
-        }
-        scheduled_starts = [op.date_start for op in self.operation_line_ids if op.date_start]
-        if scheduled_starts:
-            mo_vals['date_start'] = min(scheduled_starts)
-        elif self.planning_date:
-            mo_vals['date_start'] = fields.Datetime.to_datetime(self.planning_date)
-        if self.uom_id:
-            unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
-            if unit_uom and self.yarn_id.uom_id == unit_uom and self.uom_id != unit_uom:
-                raise UserError(_(
-                    "Target Yarn '%(yarn)s' has Unit of Measure '%(yarn_uom)s', which is incompatible with '%(plan_uom)s'. "
-                    "Please set the Yarn product's Unit of Measure to kg (or a weight unit).",
-                    yarn=self.yarn_id.display_name,
-                    yarn_uom=self.yarn_id.uom_id.display_name,
-                    plan_uom=self.uom_id.display_name,
-                ))
-            try:
-                self.uom_id._compute_quantity(1.0, self.yarn_id.uom_id, raise_if_failure=True)
-            except UserError:
-                raise UserError(_(
-                    "UoM '%(plan_uom)s' is incompatible with Target Yarn UoM '%(yarn_uom)s'.",
-                    plan_uom=self.uom_id.display_name,
-                    yarn_uom=self.yarn_id.uom_id.display_name,
-                ))
-            mo_vals['uom_id'] = self.uom_id.id
+        total_required = self._get_required_fiber_quantities()
+        batch_lines = (
+            self.batch_line_ids.filtered(lambda b: b.batch_qty > 0).sorted(
+                key=lambda b: (b.sequence, b.id)
+            )
+            if self._is_batch_assignment_enabled()
+            else self.env['textile.spinning.plan.batch']
+        )
+        total_byproducts = (
+            [
+                (bp.product_id, bp.quantity, bp.cost_share)
+                for bp in self.byproduct_line_ids
+                if bp.product_id and bp.quantity > 0
+            ]
+            if self.env.user.has_group('mrp.group_mrp_byproducts')
+            else []
+        )
+        created_productions = self.env['mrp.production']
+        if len(batch_lines) > 1:
+            total_batch_qty = sum(batch_lines.mapped('batch_qty'))
+            remaining_by_fiber = dict(total_required)
+            remaining_byproducts = [qty for _, qty, _ in total_byproducts]
+            for idx, batch in enumerate(batch_lines):
+                if idx == len(batch_lines) - 1:
+                    batch_materials = remaining_by_fiber
+                    batch_byproducts = [
+                        (prod, remaining_byproducts[bp_idx], share)
+                        for bp_idx, (prod, _, share) in enumerate(total_byproducts)
+                    ]
+                else:
+                    ratio = batch.batch_qty / total_batch_qty
+                    batch_materials = {}
+                    for product, total_qty in total_required.items():
+                        qty = product.uom_id.round(total_qty * ratio)
+                        batch_materials[product] = qty
+                        remaining_by_fiber[product] = max(
+                            0.0, remaining_by_fiber[product] - qty
+                        )
+                    batch_byproducts = []
+                    for bp_idx, (prod, total_qty, share) in enumerate(total_byproducts):
+                        bp_qty = prod.uom_id.round(total_qty * ratio)
+                        batch_byproducts.append((prod, bp_qty, share))
+                        remaining_byproducts[bp_idx] = max(
+                            0.0, remaining_byproducts[bp_idx] - bp_qty
+                        )
+                created_productions |= self._create_single_manufacturing_order(
+                    batch.batch_qty,
+                    f"{self.name} ({batch.batch_no})",
+                    batch_materials,
+                    workorder_commands,
+                    byproduct_items=batch_byproducts,
+                )
+        else:
+            created_productions |= self._create_single_manufacturing_order(
+                self.planned_qty,
+                self.name,
+                total_required,
+                workorder_commands,
+                byproduct_items=total_byproducts,
+            )
 
-        production = self.env['mrp.production'].create(mo_vals)
-
-        component_moves = []
-        for product, required_qty in self._get_required_fiber_quantities().items():
-            move_vals = production._get_move_raw_values(product, required_qty, product.uom_id)
-            component_moves.append(fields.Command.create(move_vals))
-
-        write_vals = {}
-        if component_moves:
-            write_vals['move_raw_ids'] = [fields.Command.clear()] + component_moves
-        if workorder_commands:
-            write_vals['workorder_ids'] = [fields.Command.clear()] + workorder_commands
-        if write_vals:
-            production.write(write_vals)
-
-        production.action_confirm()
-        production.action_assign()
-        production.button_plan()
-
-        self.write({'production_id': production.id, 'state': 'confirmed'})
-        return production
+        primary_production = created_productions[:1]
+        self.write({'production_id': primary_production.id, 'state': 'confirmed'})
+        return primary_production
 
     def action_done(self):
         for rec in self:
-            if rec.production_id and rec.production_id.state != 'done':
+            pending_mos = (rec.production_ids | rec.production_id).filtered(
+                lambda m: m.state not in ('done', 'cancel')
+            )
+            if pending_mos:
                 raise UserError(_(
                     "Cannot mark spinning plan '%(plan)s' as done until MO '%(mo)s' is completed.",
                     plan=rec.name,
-                    mo=rec.production_id.name,
+                    mo=pending_mos[0].name,
                 ))
             rec.state = 'done'
 
@@ -505,15 +773,17 @@ class TextileSpinningPlan(models.Model):
         for rec in self:
             if rec.state == 'done':
                 raise UserError(_("You cannot cancel a completed spinning plan."))
-            if rec.production_id:
-                if rec.production_id.state == 'done':
-                    raise UserError(_(
-                        "Cannot cancel spinning plan '%(plan)s' because MO '%(mo)s' is already done.",
-                        plan=rec.name,
-                        mo=rec.production_id.name,
-                    ))
-                if rec.production_id.state != 'cancel':
-                    rec.production_id.with_context(skip_spinning_plan_cancel=True).action_cancel()
+            mos = rec.production_ids | rec.production_id
+            done_mo = mos.filtered(lambda m: m.state == 'done')
+            if done_mo:
+                raise UserError(_(
+                    "Cannot cancel spinning plan '%(plan)s' because MO '%(mo)s' is already done.",
+                    plan=rec.name,
+                    mo=done_mo[0].name,
+                ))
+            active_mos = mos.filtered(lambda m: m.state != 'cancel')
+            if active_mos:
+                active_mos.with_context(skip_spinning_plan_cancel=True).action_cancel()
             active_pos = rec.purchase_ids.filtered(lambda po: po.state not in ('cancel', 'done'))
             if active_pos:
                 active_pos.button_cancel()
@@ -521,11 +791,13 @@ class TextileSpinningPlan(models.Model):
 
     def action_reset_to_draft(self):
         for rec in self:
-            if rec.production_id and rec.production_id.state != 'cancel':
+            mos = rec.production_ids | rec.production_id
+            active_mo = mos.filtered(lambda m: m.state != 'cancel')
+            if active_mo:
                 raise UserError(_(
                     "Cannot reset spinning plan '%(plan)s' to draft while MO '%(mo)s' is active.",
                     plan=rec.name,
-                    mo=rec.production_id.name,
+                    mo=active_mo[0].name,
                 ))
             vals = {'state': 'draft'}
             if rec.production_id and rec.production_id.state == 'cancel':
@@ -534,14 +806,24 @@ class TextileSpinningPlan(models.Model):
 
     def action_view_production(self):
         self.ensure_one()
-        if not self.production_id:
+        mos = self.production_ids | self.production_id
+        if not mos:
             return
+        if len(mos) == 1:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Manufacturing Order'),
+                'res_model': 'mrp.production',
+                'view_mode': 'form',
+                'res_id': mos.id,
+                'target': 'current',
+            }
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Manufacturing Order'),
+            'name': _('Manufacturing Orders'),
             'res_model': 'mrp.production',
-            'view_mode': 'form',
-            'res_id': self.production_id.id,
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', mos.ids)],
             'target': 'current',
         }
 
@@ -694,3 +976,78 @@ class TextileSpinningPlanOperation(models.Model):
             self.workcenter_id = self.operation_id.workcenter_id
             if self.operation_id.workcenter_id.spinning_stage:
                 self.stage = self.operation_id.workcenter_id.spinning_stage
+
+
+class TextileSpinningPlanBatch(models.Model):
+    _name = 'textile.spinning.plan.batch'
+    _description = 'Spinning Plan Batch'
+    _order = 'sequence, id'
+
+    plan_id = fields.Many2one(
+        'textile.spinning.plan',
+        string='Spinning Plan',
+        required=True,
+        ondelete='cascade',
+    )
+
+    sequence = fields.Integer(string='Sequence', default=10)
+    batch_no = fields.Char(string='Batch', required=True)
+    batch_qty = fields.Float(string='Batch Qty', required=True)
+    uom_id = fields.Many2one('uom.uom', string='UoM', related='plan_id.uom_id', readonly=True)
+    remarks = fields.Char(string='Remarks')
+
+
+class TextileSpinningByproductLine(models.Model):
+    _name = 'textile.spinning.byproduct.line'
+    _description = 'Spinning Plan By-Product / Usable Waste'
+
+    plan_id = fields.Many2one(
+        'textile.spinning.plan',
+        string='Spinning Plan',
+        required=True,
+        ondelete='cascade',
+    )
+
+    product_id = fields.Many2one(
+        'product.product',
+        string='By-Product / Usable Waste',
+        required=True,
+        domain=[('is_material', '=', True)],
+        context={'default_is_material': True},
+    )
+
+    waste_percent = fields.Float(
+        string='Waste %',
+        default=0.0,
+        help='Optional percentage of Total Fiber Required to compute expected by-product weight.',
+    )
+
+    quantity = fields.Float(
+        string='Quantity',
+        compute='_compute_quantity',
+        store=True,
+        readonly=False,
+    )
+
+    uom_id = fields.Many2one(
+        'uom.uom',
+        string='UoM',
+        related='product_id.uom_id',
+        readonly=True,
+    )
+
+    cost_share = fields.Float(
+        string='Cost Share (%)',
+        default=0.0,
+    )
+
+    remarks = fields.Char(string='Remarks')
+
+    @api.depends('waste_percent', 'plan_id.total_fiber_qty', 'product_id', 'product_id.uom_id')
+    def _compute_quantity(self):
+        for line in self:
+            if line.waste_percent > 0 and line.plan_id and line.plan_id.total_fiber_qty > 0:
+                qty = line.plan_id.total_fiber_qty * (line.waste_percent / 100.0)
+                line.quantity = line.uom_id.round(qty) if line.uom_id else round(qty, 2)
+            else:
+                line.quantity = line.quantity or 0.0

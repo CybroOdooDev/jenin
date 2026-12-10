@@ -14,13 +14,3 @@ class MrpWorkcenter(models.Model):
         ('winding', 'Winding / Autoconer'),
     ], string='Spinning Stage',
         help='Spinning process stage handled by this machine/work center.')
-
-    spindle_count = fields.Integer(
-        string='Spindles / Drums',
-        help='Number of spindles or winding drums on this machine.',
-    )
-
-    spinning_max_capacity = fields.Float(
-        string='Spinning Max Capacity (kg)',
-        help='Maximum yarn/fiber batch capacity (kg) for this machine.',
-    )

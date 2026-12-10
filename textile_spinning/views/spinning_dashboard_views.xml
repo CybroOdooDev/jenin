@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_textile_spinning_dashboard" model="ir.actions.client">
+        <field name="name">Spinning Dashboard</field>
+        <field name="tag">textile_spinning.dashboard</field>
+    </record>
+</odoo>

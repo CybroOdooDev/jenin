@@ -12,7 +12,6 @@
             'data/weaving_operations_data.xml',
 
              'views/mrp_production_views.xml',
-             'views/mrp_workcenter_views.xml',
              'views/purchase_order_views.xml',
              'views/production_planning_views.xml',
              'views/material_requisition_views.xml',

@@ -7,8 +7,6 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='code']" position="after">
                 <field name="spinning_stage"/>
-                <field name="spindle_count"/>
-                <field name="spinning_max_capacity"/>
             </xpath>
         </field>
     </record>

@@ -293,6 +293,11 @@ class TextileProductionPlanning(models.Model):
         compute='_compute_use_material_requisition',
     )
 
+    is_batch_assignment_enabled = fields.Boolean(
+        string='Batch Assignment Enabled',
+        compute='_compute_is_batch_assignment_enabled',
+    )
+
     @api.model
     def _get_stage_from_operation(self, operation):
         if not operation:
@@ -365,14 +370,14 @@ class TextileProductionPlanning(models.Model):
                 record.beam_length = record.planned_length
 
     def _get_workcenter_max_capacity(self):
-        """Return max_capacity (in meters) from assigned Weaving/Warping work centers."""
+        """Return the minimum positive max_capacity across all assigned work centers."""
         self.ensure_one()
-        ops = self.operation_line_ids.sorted(key=lambda r: (r.sequence, r.id))
-        for stage in ('weaving', 'warping', 'sizing', 'other'):
-            for op in ops.filtered(lambda o: o.stage == stage and o.workcenter_id):
-                if op.workcenter_id.max_capacity > 0:
-                    return op.workcenter_id.max_capacity
-        return 0.0
+        capacities = [
+            op.workcenter_id.max_capacity
+            for op in self.operation_line_ids
+            if op.workcenter_id and op.workcenter_id.max_capacity > 0
+        ]
+        return min(capacities) if capacities else 0.0
 
     def action_generate_beams(self):
         """Generate Warper Beam lines (by creel/beam count) and Production Batch lines (by work center max capacity)."""
@@ -383,10 +388,11 @@ class TextileProductionPlanning(models.Model):
                 raise UserError(_("Please add warp yarn lines with Ends > 0 before generating beams."))
 
             total_length = record.planned_length or record.beam_length
-            max_cap = record._get_workcenter_max_capacity()
+            batch_enabled = record._is_batch_assignment_enabled()
+            max_cap = record._get_workcenter_max_capacity() if batch_enabled else 0.0
             cap_batches = (
                 math.ceil(total_length / max_cap)
-                if max_cap > 0 and total_length > max_cap
+                if batch_enabled and max_cap > 0 and total_length > max_cap
                 else 0
             )
 
@@ -816,9 +822,13 @@ class TextileProductionPlanning(models.Model):
         workorder_commands = self._prepare_workorder_commands()
         total_required = self._get_required_yarn_quantities()
 
-        batch_lines = self.beam_line_ids.filtered(
-            lambda b: b.line_type == 'batch' and b.beam_length > 0
-        ).sorted(key=lambda b: (b.sequence, b.id))
+        batch_lines = (
+            self.beam_line_ids.filtered(
+                lambda b: b.line_type == 'batch' and b.beam_length > 0
+            ).sorted(key=lambda b: (b.sequence, b.id))
+            if self._is_batch_assignment_enabled()
+            else self.env['textile.production.planning.beam']
+        )
         created_productions = self.env['mrp.production']
         if len(batch_lines) > 1:
             total_batch_len = sum(batch_lines.mapped('beam_length'))
@@ -1190,6 +1200,20 @@ class TextileProductionPlanning(models.Model):
             action['view_mode'] = 'form'
             action['res_id'] = self.requisition_ids.id
         return action
+
+    @api.model
+    def _is_batch_assignment_enabled(self):
+        param = (
+            self.env['ir.config_parameter']
+            .sudo()
+            .search([('key', '=', 'textile_knitting.enable_batch_assignment')], limit=1)
+        )
+        return str(param.value).lower() in ('true', '1') if param else False
+
+    def _compute_is_batch_assignment_enabled(self):
+        enabled = self._is_batch_assignment_enabled()
+        for record in self:
+            record.is_batch_assignment_enabled = enabled
 
     @api.model
     def _is_create_mo_on_receipt_enabled(self):

@@ -30,6 +30,8 @@ class StockPicking(models.Model):
     def _create_spinning_manufacturing_order(self):
         if not self.env['textile.spinning.plan']._is_create_mo_on_receipt_enabled():
             return
+        req_enabled = self.env['textile.spinning.material.requisition']._is_material_requisition_enabled()
+        allowed_states = ('waiting_material',) if req_enabled else ('draft', 'waiting_material')
         plans = self.env['textile.spinning.plan']
         dest_locations_by_plan = {}
         for picking in self:
@@ -43,7 +45,7 @@ class StockPicking(models.Model):
                 plan = order.spinning_plan_id
                 if (
                     plan
-                    and plan.state in ('draft', 'waiting_material')
+                    and plan.state in allowed_states
                     and not plan.production_id
                 ):
                     plans |= plan
