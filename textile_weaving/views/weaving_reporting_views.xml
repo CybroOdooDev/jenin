@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Weaving Manufacturing Orders Analysis: Pivot & Graph -->
+    <record id="weaving_mrp_production_view_pivot" model="ir.ui.view">
+        <field name="name">weaving.mrp.production.view.pivot</field>
+        <field name="model">mrp.production</field>
+        <field name="arch" type="xml">
+            <pivot string="Weaving Manufacturing Orders Analysis">
+                <field name="product_id" type="row"/>
+                <field name="date_start" interval="day" type="col"/>
+                <field name="product_qty" type="measure"/>
+                <field name="qty_producing" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="weaving_mrp_production_view_graph" model="ir.ui.view">
+        <field name="name">weaving.mrp.production.view.graph</field>
+        <field name="model">mrp.production</field>
+        <field name="arch" type="xml">
+            <graph string="Weaving Manufacturing Orders Analysis" type="bar">
+                <field name="product_id"/>
+                <field name="qty_producing" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_weaving_mrp_production_analysis" model="ir.actions.act_window">
+        <field name="name">Manufacturing Orders</field>
+        <field name="res_model">mrp.production</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="view_id" ref="weaving_mrp_production_view_pivot"/>
+        <field name="domain">[('production_planning_id', '!=', False)]</field>
+    </record>
+
+    <!-- Weaving Work Orders / Operations Analysis: Pivot & Graph -->
+    <record id="weaving_mrp_workorder_view_pivot" model="ir.ui.view">
+        <field name="name">weaving.mrp.workorder.view.pivot</field>
+        <field name="model">mrp.workorder</field>
+        <field name="arch" type="xml">
+            <pivot string="Weaving Operations Analysis">
+                <field name="workcenter_id" type="row"/>
+                <field name="operation_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="duration_expected" type="measure"/>
+                <field name="duration" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="weaving_mrp_workorder_view_graph" model="ir.ui.view">
+        <field name="name">weaving.mrp.workorder.view.graph</field>
+        <field name="model">mrp.workorder</field>
+        <field name="arch" type="xml">
+            <graph string="Weaving Operations Analysis" type="bar">
+                <field name="workcenter_id"/>
+                <field name="duration" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_weaving_mrp_workorder_analysis" model="ir.actions.act_window">
+        <field name="name">Operations / Work Orders</field>
+        <field name="res_model">mrp.workorder</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="view_id" ref="weaving_mrp_workorder_view_pivot"/>
+        <field name="domain">[('production_id.production_planning_id', '!=', False)]</field>
+    </record>
+
+    <!-- Weaving Material Requisitions Analysis: Pivot & Graph -->
+    <record id="weaving_material_requisition_view_pivot" model="ir.ui.view">
+        <field name="name">weaving.material.requisition.view.pivot</field>
+        <field name="model">textile.material.requisition</field>
+        <field name="arch" type="xml">
+            <pivot string="Weaving Material Requisitions Analysis">
+                <field name="requested_by" type="row"/>
+                <field name="request_date" interval="month" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="weaving_material_requisition_view_graph" model="ir.ui.view">
+        <field name="name">weaving.material.requisition.view.graph</field>
+        <field name="model">textile.material.requisition</field>
+        <field name="arch" type="xml">
+            <graph string="Weaving Material Requisitions Analysis" type="bar">
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_weaving_material_requisition_analysis" model="ir.actions.act_window">
+        <field name="name">Material Requisitions</field>
+        <field name="res_model">textile.material.requisition</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="view_id" ref="weaving_material_requisition_view_pivot"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No weaving material requisitions found.
+            </p>
+            <p>
+                Create a Material Requisition under Weaving → Material Requisitions to see analysis here.
+            </p>
+        </field>
+    </record>
+</odoo>

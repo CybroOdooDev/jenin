@@ -1,0 +1,17 @@
+<odoo>
+    <record id="production_form_subcontract_cost" model="ir.ui.view">
+        <field name="name">mrp.production.form.subcontract.cost</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="textile_costing.mrp_production_form_textile_cost"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='textile_extra_cost']" position="after">
+                <field name="textile_subcontract_charge" string="Subcontract charge included in extra cost" invisible="not textile_subcontract_charge"/>
+                <field name="textile_subcontract_source_available" invisible="1"/>
+                <field name="textile_subcontract_current_charge" string="Current subcontract charge" invisible="not textile_subcontract_source_available"/>
+                <field name="textile_subcontract_source_difference" string="Change from recorded charge" invisible="not textile_subcontract_source_available"/>
+                <field name="textile_subcontract_updated_total" string="Reporting cost with current subcontract charge" invisible="not textile_subcontract_source_available"/>
+                <p invisible="not textile_subcontract_charge or textile_subcontract_source_available">Current subcontract bill comparison is unavailable; check purchase and accounting access, receipt links, and posted credits.</p>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="weaving_report_wizard_view_form" model="ir.ui.view">
+        <field name="name">weaving.report.wizard.form</field>
+        <field name="model">weaving.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Weaving Report">
+                <group>
+                    <group>
+                        <field name="report_type"/>
+                        <field name="fabric_id" invisible="report_type == 'material_requisition'"/>
+                        <field name="state" invisible="report_type not in ('planning', 'production')"/>
+                    </group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="workcenter_id" invisible="report_type not in ('production', 'workorder')"/>
+                        <field name="shift" invisible="report_type != 'production'"/>
+                        <field name="operator_id" invisible="report_type != 'production'"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print_pdf"
+                            string="Print PDF"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_export_xlsx"
+                            string="Export XLSX"
+                            type="object"
+                            class="btn-secondary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_weaving_report_wizard" model="ir.actions.act_window">
+        <field name="name">Weaving Report</field>
+        <field name="res_model">weaving.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

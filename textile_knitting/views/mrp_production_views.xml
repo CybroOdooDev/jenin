@@ -39,7 +39,7 @@
                 <attribute name="domain">[('type', '=', 'consu'), ('material_type', '=', 'yarn')] if parent.production_type == 'knitting' else [('type', '=', 'consu')]</attribute>
             </xpath>
             <xpath expr="//field[@name='user_id']" position="after">
-                <field name="production_type" invisible="1"/>
+                <field name="production_type" readonly="knitting_program_id or state in ('done', 'cancel')"/>
                 <field name="knitting_program_id" invisible="production_type != 'knitting'"/>
                 <field name="knitting_type" invisible="production_type != 'knitting'"/>
                 <field name="knitting_machine_id"

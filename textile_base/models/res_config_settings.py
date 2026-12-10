@@ -13,6 +13,10 @@ class ResConfigSettings(models.TransientModel):
         string='Spinning',
         help='Install the Textile Spinning module.',
     )
+    module_textile_knitting = fields.Boolean(
+        string='Knitting',
+        help='Install the Textile Knitting module.',
+    )
     create_mo_on_receipt = fields.Boolean(
         string='Create MO on Receipt Validation',
         config_parameter='textile_base.create_mo_on_receipt',
@@ -40,4 +44,15 @@ class ResConfigSettings(models.TransientModel):
             'Manufacturing / Knitting Orders into capacity-fitting batches across Knitting, '
             'Weaving, and Spinning.'
         ),
+    module_textile_quality = fields.Boolean(
+        string='Quality Control',
+        help='Install Textile Quality to enable control points, quality checks, and quality alerts.',
+    )
+    module_textile_gatepass = fields.Boolean(
+        string='Gate Pass',
+        help='Install Textile Gate Pass to enable numbered inward and outward gate pass slips for receipts and deliveries.',
+    )
+    module_textile_commission = fields.Boolean(
+        string='Sales Commission',
+        help='Install Textile Sales Commission to enable salesperson and sales team commission plans, targets, and reports.',
     )

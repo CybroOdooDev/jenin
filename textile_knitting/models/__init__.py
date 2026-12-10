@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from . import knitting_break_reason
+from . import knitting_dashboard
 from . import knitting_knit_structure
 from . import knitting_machine_break
 from . import knitting_material_requisition

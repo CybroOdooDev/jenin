@@ -259,4 +259,44 @@
         </field>
     </record>
 
+    <!-- Pivot & Graph Views for Reporting -->
+    <record id="view_textile_production_planning_pivot" model="ir.ui.view">
+        <field name="name">textile.production.planning.pivot</field>
+        <field name="model">textile.production.planning</field>
+        <field name="arch" type="xml">
+            <pivot string="Weaving Planning">
+                <field name="fabric_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="planned_length" type="measure"/>
+                <field name="total_ends" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_textile_production_planning_graph" model="ir.ui.view">
+        <field name="name">textile.production.planning.graph</field>
+        <field name="model">textile.production.planning</field>
+        <field name="arch" type="xml">
+            <graph string="Weaving Planning" type="bar">
+                <field name="fabric_id"/>
+                <field name="planned_length" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_weaving_planning_analysis" model="ir.actions.act_window">
+        <field name="name">Weaving Planning</field>
+        <field name="res_model">textile.production.planning</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+    </record>
+
+    <!-- Loom / Machine Plan Action (uses standard Odoo mrp.workorder views) -->
+    <record id="action_textile_weaving_machine_plan" model="ir.actions.act_window">
+        <field name="name">Loom / Machine Plan</field>
+        <field name="res_model">mrp.workorder</field>
+        <field name="view_mode">calendar,list,pivot,form</field>
+        <field name="domain">[('production_id.production_planning_id', '!=', False)]</field>
+        <field name="context">{'search_default_workcenter': 1}</field>
+    </record>
+
 </odoo>

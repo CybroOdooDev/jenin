@@ -11,10 +11,6 @@
               parent="textile_base.textile_menu_root" sequence="50" groups="hr.group_hr_user"/>
     <menuitem id="textile_employees_menu" name="Employees" parent="textile_workforce_menu"
               action="hr.open_view_employee_list_my" sequence="10"/>
-    <menuitem id="textile_departments_menu" name="Departments" parent="textile_workforce_menu"
-              action="hr.hr_department_kanban_action" sequence="20"/>
-    <menuitem id="textile_job_positions_menu" name="Job Positions" parent="textile_workforce_menu"
-              action="hr.action_hr_job" sequence="25"/>
     <menuitem id="textile_shifts_menu" name="Shifts" parent="textile_workforce_menu"
               action="textile_shift_action" sequence="30"/>
     <menuitem id="textile_roster_menu" name="Shift Roster" parent="textile_workforce_menu"
@@ -28,4 +24,12 @@
               action="textile_handover_action" sequence="60"/>
     <menuitem id="textile_piece_wages_menu" name="Piece-rate Wages" parent="textile_workforce_menu"
               action="textile_piece_wage_action" sequence="70"/>
+
+    <menuitem id="textile_workforce_config_menu" name="Employees and Shifts"
+              parent="textile_base.textile_menu_configuration" sequence="50"
+              groups="hr.group_hr_user"/>
+    <menuitem id="textile_departments_menu" name="Departments" parent="textile_workforce_config_menu"
+              action="textile_department_action" sequence="10"/>
+    <menuitem id="textile_job_positions_menu" name="Job Positions" parent="textile_workforce_config_menu"
+              action="textile_job_action" sequence="20"/>
 </odoo>

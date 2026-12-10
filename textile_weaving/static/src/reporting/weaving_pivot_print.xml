@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="web.PivotView.Buttons" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('btn-group')][last()]" position="after">
+            <button t-if="this.showWeavingPrintButton"
+                    type="button"
+                    class="btn btn-secondary ms-1"
+                    t-on-click="() => this.onClickPrintWeaving()">
+                <i class="fa fa-print me-1"/>
+                PRINT
+            </button>
+        </xpath>
+    </t>
+</templates>

@@ -22,6 +22,15 @@
                     <block title="Production Workflow"
                            name="textile_weaving_workflow_block"
                            invisible="not module_textile_weaving and not module_textile_spinning">
+                        <setting id="module_textile_knitting_setting"
+                                 string="Knitting"
+                                 help="Install and enable Knitting programmes, knitting orders, machine logs, and reporting.">
+                            <field name="module_textile_knitting"/>
+                        </setting>
+                    </block>
+                    <block title="Production Workflow"
+                           name="textile_weaving_workflow_block"
+                           invisible="not module_textile_weaving and not module_textile_spinning and not module_textile_knitting">
                         <setting id="create_mo_on_receipt_setting"
                                  string="Create MO on Receipt Validation"
                                  help="When enabled, create shortage Purchase Orders on Weaving or Spinning Plan confirmation and create the Manufacturing Order only after validating the incoming receipt. Disable to use the standard Odoo Manufacturing flow.">
@@ -36,6 +45,25 @@
                                  string="Batch Assignment"
                                  help="Show machine batch capacity and batch size options, and split Manufacturing / Knitting Orders into capacity-fitting batches across Knitting, Weaving, and Spinning.">
                             <field name="enable_knitting_batch_assignment"/>
+                        </setting>
+                    </block>
+                    <block title="Quality &amp; Logistics" name="textile_quality_logistics_block">
+                        <setting id="module_textile_quality_setting"
+                                 string="Quality Control"
+                                 help="Enable control points, quality checks, and quality alerts for receipts and manufacturing.">
+                            <field name="module_textile_quality"/>
+                        </setting>
+                        <setting id="module_textile_gatepass_setting"
+                                 string="Gate Pass"
+                                 help="Enable numbered inward and outward gate pass slips for receipts and delivery orders.">
+                            <field name="module_textile_gatepass"/>
+                        </setting>
+                    </block>
+                    <block title="Sales &amp; Commissions" name="textile_sales_commissions_block">
+                        <setting id="module_textile_commission_setting"
+                                 string="Sales Commission"
+                                 help="Enable salesperson and sales team commission plans, targets, adjustments, and reports.">
+                            <field name="module_textile_commission"/>
                         </setting>
                     </block>
                 </app>

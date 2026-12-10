@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_weaving" model="ir.actions.report">
+        <field name="name">Weaving Report</field>
+        <field name="model">weaving.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">textile_weaving.report_weaving_document</field>
+    </record>
+
+    <template id="report_weaving_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <t t-set="payload" t-value="o._get_report_payload()"/>
+                        <h2>
+                            <span t-out="payload['title']"/> Report
+                        </h2>
+                        <p t-if="o.date_from or o.date_to">
+                            <strong>Period:</strong>
+                            <span t-esc="o.date_from or 'Start'"/> to <span t-esc="o.date_to or 'End'"/>
+                        </p>
+
+                        <t t-set="columns" t-value="payload['columns']"/>
+                        <t t-set="rows" t-value="payload['rows']"/>
+                        <t t-set="totals" t-value="payload['totals']"/>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <t t-foreach="columns" t-as="col">
+                                        <th t-attf-class="{{ 'text-end' if col['type'] == 'float' else '' }}">
+                                            <span t-out="col['label']"/>
+                                        </th>
+                                    </t>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="rows" t-as="line">
+                                    <t t-foreach="columns" t-as="col">
+                                        <td t-attf-class="{{ 'text-end' if col['type'] == 'float' else '' }}">
+                                            <t t-if="col['type'] == 'float'">
+                                                <span t-out="'%.2f' % line[col['key']]"/>
+                                            </t>
+                                            <t t-else="">
+                                                <span t-out="line[col['key']]"/>
+                                            </t>
+                                        </td>
+                                    </t>
+                                </tr>
+                            </tbody>
+                            <tfoot t-if="totals">
+                                <tr class="fw-bold">
+                                    <t t-foreach="columns" t-as="col">
+                                        <td t-attf-class="{{ 'text-end' if col['type'] == 'float' else '' }}">
+                                            <t t-if="col.get('sum')">
+                                                <span t-out="'%.2f' % totals[col['key']]"/>
+                                            </t>
+                                            <t t-elif="col_index == 0">
+                                                Total
+                                            </t>
+                                        </td>
+                                    </t>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

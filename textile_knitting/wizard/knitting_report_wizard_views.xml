@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="knitting_report_wizard_view_form" model="ir.ui.view">
+        <field name="name">knitting.report.wizard.view.form</field>
+        <field name="model">knitting.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Knitting Report">
+                <group>
+                    <group>
+                        <field name="report_type"/>
+                        <field name="machine_ids"
+                               widget="many2many_tags"
+                               options="{'no_create': True}"
+                               invisible="report_type == 'material_requisition'"/>
+                    </group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print_pdf" string="Print PDF" type="object" class="btn-primary"/>
+                    <button name="action_print_xlsx" string="Print XLSX" type="object" class="btn-secondary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_knitting_report_wizard" model="ir.actions.act_window">
+        <field name="name">Knitting Report (PDF / XLSX)</field>
+        <field name="res_model">knitting.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

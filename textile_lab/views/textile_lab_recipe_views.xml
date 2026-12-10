@@ -21,11 +21,11 @@
             <form>
                 <header>
                     <button name="action_approve" string="Approve" type="object" class="btn-primary"
-                            invisible="state != 'draft'" groups="textile_lab.group_textile_lab_manager"/>
+                            invisible="state != 'draft'" groups="textile_lab.group_textile_lab_user"/>
                     <button name="action_new_version" string="New Version" type="object"
-                            invisible="state == 'draft'"/>
+                            invisible="state == 'draft'" groups="textile_lab.group_textile_lab_user"/>
                     <button name="action_set_draft" string="Set to Draft" type="object"
-                            invisible="state != 'obsolete'"/>
+                            invisible="state != 'obsolete'" groups="textile_lab.group_textile_lab_user"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,approved"/>
                 </header>
                 <sheet>

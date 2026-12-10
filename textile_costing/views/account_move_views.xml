@@ -1,0 +1,26 @@
+<odoo>
+    <record id="account_move_form_textile_cost" model="ir.ui.view">
+        <field name="name">account.move.form.textile.cost</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Manufacturing Costs" groups="mrp.group_mrp_manager" invisible="move_type != 'in_invoice' or state != 'posted'">
+                    <p>Assign portions of posted bill lines to manufacturing orders in company currency. The allocations appear automatically on those orders.</p>
+                    <field name="textile_manufacturing_cost_ids" context="{'default_source_bill_id': id}">
+                        <list editable="bottom">
+                            <field name="production_id"/>
+                            <field name="category"/>
+                            <field name="description"/>
+                            <field name="company_id" column_invisible="1"/>
+                            <field name="source_bill_id" column_invisible="1"/>
+                            <field name="source_bill_line_id" required="1" domain="[('move_id', '=', parent.id)]"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="amount"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

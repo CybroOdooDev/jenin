@@ -1,0 +1,12 @@
+<odoo>
+    <record id="payslip_form_manufacturing_cost" model="ir.ui.view">
+        <field name="name">textile.payslip.form.manufacturing.cost</field>
+        <field name="model">textile.payslip</field>
+        <field name="inherit_id" ref="textile_payroll.payslip_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='manual_line_ids']/list/field[@name='amount']" position="after">
+                <field name="textile_allocate_to_manufacturing"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

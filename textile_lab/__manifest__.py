@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Textile Lab',
-    'version': '1.1',
+    'version': '1.2',
     'summary': 'Shades, lab dips, dye recipes, approvals and dye batches',
     'category': 'Manufacturing',
     'author': 'Shabeer',
