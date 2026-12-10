@@ -62,7 +62,7 @@
     </record>
 
     <menuitem id="textile_menu_root" name="Textile Management" sequence="1"
-              web_icon="base,static/description/icon.png"
+              web_icon="textile_base,static/description/icon.png"
               groups="textile_base.group_textile_operator"/>
 
     <menuitem id="textile_menu_products_menu" name="Products"

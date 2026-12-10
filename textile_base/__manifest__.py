@@ -5,7 +5,7 @@
     'summary': 'Base module for the textile ERP',
     'category': 'Manufacturing',
     'author': 'Shabeer',
-    'depends': ['base', 'mail', 'hr', 'product', 'mrp', 'maintenance', 'stock'],
+    'depends': ['base', 'web', 'mail', 'hr', 'product', 'mrp', 'maintenance', 'stock'],
     'data': [
         'security/textile_security.xml',
         'security/ir.access.csv',
@@ -22,6 +22,25 @@
         'wizard/recurring_frequency_wizard_views.xml',
         'views/equipment_menus.xml',
     ],
+    'assets': {
+        'web._assets_primary_variables': [
+            (
+                'before',
+                'web/static/src/scss/primary_variables.scss',
+                'textile_base/static/src/scss/primary_variables.scss',
+            ),
+        ],
+        'web.assets_backend': [
+            'textile_base/static/src/scss/theme.scss',
+            'textile_base/static/src/app_rail/app_rail.scss',
+            'textile_base/static/src/app_rail/app_rail.js',
+            'textile_base/static/src/app_rail/app_rail.xml',
+            'textile_base/static/src/app_grid/app_grid.scss',
+            'textile_base/static/src/app_grid/app_grid.js',
+            'textile_base/static/src/app_grid/app_grid.xml',
+            'textile_base/static/src/chatter/bottom_chatter.js',
+        ],
+    },
     'license': 'LGPL-3',
     'installable': True,
     'application': True,

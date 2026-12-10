@@ -24,3 +24,15 @@ class ResConfigSettings(models.TransientModel):
             'When disabled, the standard workflow is used.'
         ),
     )
+    module_textile_quality = fields.Boolean(
+        string='Quality Control',
+        help='Install Textile Quality to enable control points, quality checks, and quality alerts.',
+    )
+    module_textile_gatepass = fields.Boolean(
+        string='Gate Pass',
+        help='Install Textile Gate Pass to enable numbered inward and outward gate pass slips for receipts and deliveries.',
+    )
+    module_textile_commission = fields.Boolean(
+        string='Sales Commission',
+        help='Install Textile Sales Commission to enable salesperson and sales team commission plans, targets, and reports.',
+    )

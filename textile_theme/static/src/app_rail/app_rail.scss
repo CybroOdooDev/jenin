@@ -1,0 +1,141 @@
+$o-textile-rail-width: 56px !default;
+$o-textile-rail-expanded-width: 216px !default;
+
+.o_textile_shell {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+
+    > .o_action_manager {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.o_textile_app_rail {
+    position: relative;
+    flex: 0 0 $o-textile-rail-width;
+    width: $o-textile-rail-width;
+    background-color: $o-textile-indigo-dark;
+    z-index: 35;
+    user-select: none;
+
+    @include media-breakpoint-down(lg) {
+        display: none;
+    }
+}
+
+.o_textile_app_rail_inner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: $o-textile-rail-width;
+    background-color: $o-textile-indigo-dark;
+    border-right: 1px solid rgba(#ffffff, 0.08);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    transition: width 0.18s ease, box-shadow 0.18s ease;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    &:hover {
+        width: $o-textile-rail-expanded-width;
+        box-shadow: 4px 0 18px rgba(15, 23, 42, 0.22);
+
+        .o_textile_app_rail_label {
+            opacity: 1;
+            max-width: 148px;
+        }
+    }
+}
+
+.o_textile_app_rail_list {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.o_textile_app_rail_item {
+    position: relative;
+
+    &.is-active {
+        &::before {
+            content: "";
+            position: absolute;
+            left: -0.4rem;
+            top: 20%;
+            bottom: 20%;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background-color: $o-textile-teal;
+        }
+
+        .o_textile_app_rail_link {
+            background-color: rgba($o-textile-teal, 0.26);
+            color: #ffffff;
+        }
+    }
+}
+
+.o_textile_app_rail_link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.42rem 0.42rem;
+    border-radius: 7px;
+    color: rgba(#ffffff, 0.85);
+    text-decoration: none;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover {
+        background-color: rgba(#ffffff, 0.1);
+        color: #ffffff;
+    }
+}
+
+.o_textile_app_rail_icon_wrap {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: rgba(#ffffff, 0.08);
+}
+
+.o_textile_app_rail_icon {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    display: block;
+}
+
+.o_textile_app_rail_fallback {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+}
+
+.o_textile_app_rail_label {
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.83rem;
+    font-weight: 500;
+    transition: opacity 0.15s ease, max-width 0.18s ease;
+}
+
