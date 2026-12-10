@@ -2,7 +2,7 @@
 {
     'name': 'Textile Knitting',
     'version': '20.0.1.0.0',
-    'summary': 'Knitting programme planning, yarn lot traceability, roll weighing, and greige store transfer for Textile ERP',
+    'summary': 'End-to-end knitting management for Textile ERP',
     'category': 'Manufacturing',
     'author': 'Nashwa',
     'depends': [
@@ -31,8 +31,23 @@
         "views/purchase_order_views.xml",
         "views/product_template_views.xml",
         "views/res_config_settings_views.xml",
+        "views/knitting_dashboard_views.xml",
+        "views/knitting_reporting_views.xml",
+        "wizard/knitting_report_wizard_views.xml",
+        "report/knitting_report_templates.xml",
         "views/knitting_menus.xml",
     ],
+    'assets': {
+        'web.assets_backend': [
+            'textile_knitting/static/src/dashboard/knitting_dashboard.js',
+            'textile_knitting/static/src/dashboard/knitting_dashboard.xml',
+            'textile_knitting/static/src/dashboard/knitting_dashboard.scss',
+        ],
+        'web.assets_backend_lazy': [
+            'textile_knitting/static/src/reporting/knitting_pivot_print.js',
+            'textile_knitting/static/src/reporting/knitting_pivot_print.xml',
+        ],
+    },
     'license': 'LGPL-3',
     'installable': True,
     'application': True,

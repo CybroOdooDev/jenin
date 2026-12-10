@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_knitting_summary" model="ir.actions.report">
+        <field name="name">Knitting Summary Report</field>
+        <field name="model">knitting.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">textile_knitting.report_knitting_summary</field>
+    </record>
+
+    <template id="report_knitting_summary">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="mb-3">
+                            <t t-if="doc.report_type == 'program'">Knitting Program Report</t>
+                            <t t-else="">Knitting Production Report</t>
+                        </h2>
+                        <div class="row mb-3">
+                            <div class="col-4">
+                                <strong>Date From:</strong>
+                                <span t-out="doc.date_from or 'All'"/>
+                            </div>
+                            <div class="col-4">
+                                <strong>Date To:</strong>
+                                <span t-out="doc.date_to or 'All'"/>
+                            </div>
+                            <div class="col-4">
+                                <strong>Machines:</strong>
+                                <span t-out="', '.join(doc.machine_ids.mapped('name')) if doc.machine_ids else 'All'"/>
+                            </div>
+                        </div>
+
+                        <t t-set="lines" t-value="doc._get_report_lines()"/>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Date</th>
+                                    <th>Machine</th>
+                                    <th>Product</th>
+                                    <th class="text-end">Planned Qty</th>
+                                    <th class="text-end">Produced Qty</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="total_planned" t-value="0.0"/>
+                                <t t-set="total_produced" t-value="0.0"/>
+                                <tr t-foreach="lines" t-as="line">
+                                    <td><span t-out="line['reference']"/></td>
+                                    <td><span t-out="line['date']"/></td>
+                                    <td><span t-out="line['machine']"/></td>
+                                    <td><span t-out="line['product']"/></td>
+                                    <td class="text-end"><span t-out="'%.2f' % line['planned_qty']"/></td>
+                                    <td class="text-end"><span t-out="'%.2f' % line['produced_qty']"/></td>
+                                    <td><span t-out="line['state']"/></td>
+                                    <t t-set="total_planned" t-value="total_planned + line['planned_qty']"/>
+                                    <t t-set="total_produced" t-value="total_produced + line['produced_qty']"/>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-bold">
+                                    <td colspan="4" class="text-end">Total</td>
+                                    <td class="text-end"><span t-out="'%.2f' % total_planned"/></td>
+                                    <td class="text-end"><span t-out="'%.2f' % total_produced"/></td>
+                                    <td/>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

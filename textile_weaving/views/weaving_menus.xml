@@ -51,4 +51,26 @@
         action="action_textile_weaving_shift_entry"
         sequence="35"
     />
+
+    <!-- Weaving Reporting under Weaving Root Menu -->
+    <menuitem
+        id="menu_weaving_reporting"
+        name="Reporting"
+        parent="menu_textile_weaving_root"
+        sequence="40"
+    />
+    <menuitem
+        id="menu_weaving_reporting_planning"
+        name="Weaving Planning"
+        parent="menu_weaving_reporting"
+        action="action_textile_production_planning"
+        sequence="10"
+    />
+    <menuitem
+        id="menu_weaving_reporting_production"
+        name="Weaving Production"
+        parent="menu_weaving_reporting"
+        action="action_textile_weaving_shift_entry"
+        sequence="20"
+    />
 </odoo>

@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Knitting Section under Textile ERP Root Menu -->
-    <menuitem id="menu_knitting_root" name="Knitting" sequence="25" parent="textile_base.textile_menu_root"
-              groups="textile_base.group_textile_operator"/>
+    <menuitem id="menu_knitting_root" name="Knitting" sequence="25" parent="textile_base.textile_menu_root"/>
+    <menuitem id="menu_knitting_dashboard"
+              name="Dashboard"
+              parent="menu_knitting_root"
+              action="action_knitting_dashboard"
+              sequence="5"/>
     <menuitem id="menu_knitting_program" name="Programmes"
               parent="menu_knitting_root" action="action_knitting_program" sequence="10"/>
     <menuitem id="menu_knitting_orders"
@@ -26,16 +30,28 @@
               action="action_knitting_material_requisition"
               sequence="50"/>
 
+    <!-- Knitting Reporting under Main Textile Reporting Menu -->
+    <menuitem id="menu_knitting_reporting_program"
+              name="Knitting Program"
+              parent="textile_base.textile_menu_reporting"
+              action="action_knitting_program_analysis"
+              sequence="10"/>
+    <menuitem id="menu_knitting_reporting_production"
+              name="Knitting Production"
+              parent="textile_base.textile_menu_reporting"
+              action="action_knitting_production_analysis"
+              sequence="20"/>
+    <delete model="ir.ui.menu" id="menu_knitting_reporting_wizard"/>
+    <menuitem id="menu_knitting_reporting_wizard"
+              name="Knitting Report (PDF / XLSX)"
+              parent="textile_base.textile_menu_reporting"
+              action="action_knitting_report_wizard"
+              sequence="30"/>
+
     <!-- Knitting Configuration under Main Textile Configuration Menu -->
     <menuitem id="menu_knitting_config"
               name="Knitting"
               parent="textile_base.textile_menu_configuration"
-              sequence="20"
-              groups="textile_base.group_textile_admin"/>
-    <menuitem id="menu_knitting_boms"
-              name="Bills of Materials"
-              parent="menu_knitting_config"
-              action="mrp.mrp_bom_form_action"
               sequence="20"/>
     <menuitem id="menu_knitting_break_reasons"
               name="Break Reasons"
