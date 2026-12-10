@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_weaving" model="ir.actions.report">
+        <field name="name">Weaving Report</field>
+        <field name="model">weaving.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">textile_weaving.report_weaving_document</field>
+    </record>
+
+    <template id="report_weaving_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>
+                            <t t-if="o.report_type == 'planning'">Weaving Planning Report</t>
+                            <t t-else="">Weaving Production Report</t>
+                        </h2>
+                        <p t-if="o.date_from or o.date_to">
+                            <strong>Period:</strong>
+                            <span t-esc="o.date_from or 'Start'"/> to <span t-esc="o.date_to or 'End'"/>
+                        </p>
+
+                        <t t-if="o.report_type == 'planning'">
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Reference</th>
+                                        <th>Planning Date</th>
+                                        <th>Fabric</th>
+                                        <th class="text-end">Total Ends</th>
+                                        <th class="text-end">Planned Length</th>
+                                        <th>State</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o._get_planning_records()" t-as="rec">
+                                        <td><span t-field="rec.name"/></td>
+                                        <td><span t-field="rec.planning_date"/></td>
+                                        <td><span t-field="rec.fabric_id"/></td>
+                                        <td class="text-end"><span t-field="rec.total_ends"/></td>
+                                        <td class="text-end"><span t-field="rec.planned_length"/></td>
+                                        <td><span t-field="rec.state"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-else="">
+                            <table class="table table-sm table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Reference</th>
+                                        <th>Date</th>
+                                        <th>Shift</th>
+                                        <th>Loom / Machine</th>
+                                        <th>Fabric</th>
+                                        <th class="text-end">Produced Qty</th>
+                                        <th class="text-end">Waste Qty</th>
+                                        <th class="text-end">Downtime (min)</th>
+                                        <th>State</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o._get_production_records()" t-as="rec">
+                                        <td><span t-field="rec.name"/></td>
+                                        <td><span t-field="rec.date"/></td>
+                                        <td><span t-field="rec.shift"/></td>
+                                        <td><span t-field="rec.workcenter_id"/></td>
+                                        <td><span t-field="rec.fabric_id"/></td>
+                                        <td class="text-end"><span t-field="rec.produced_qty"/></td>
+                                        <td class="text-end"><span t-field="rec.waste_qty"/></td>
+                                        <td class="text-end"><span t-field="rec.downtime_minutes"/></td>
+                                        <td><span t-field="rec.state"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
