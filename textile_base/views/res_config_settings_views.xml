@@ -43,6 +43,25 @@
                             <field name="enable_knitting_batch_assignment"/>
                         </setting>
                     </block>
+                    <block title="Quality &amp; Logistics" name="textile_quality_logistics_block">
+                        <setting id="module_textile_quality_setting"
+                                 string="Quality Control"
+                                 help="Enable control points, quality checks, and quality alerts for receipts and manufacturing.">
+                            <field name="module_textile_quality"/>
+                        </setting>
+                        <setting id="module_textile_gatepass_setting"
+                                 string="Gate Pass"
+                                 help="Enable numbered inward and outward gate pass slips for receipts and delivery orders.">
+                            <field name="module_textile_gatepass"/>
+                        </setting>
+                    </block>
+                    <block title="Sales &amp; Commissions" name="textile_sales_commissions_block">
+                        <setting id="module_textile_commission_setting"
+                                 string="Sales Commission"
+                                 help="Enable salesperson and sales team commission plans, targets, adjustments, and reports.">
+                            <field name="module_textile_commission"/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>
