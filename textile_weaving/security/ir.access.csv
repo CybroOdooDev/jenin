@@ -17,3 +17,5 @@ access_textile_material_requisition_line_operator,Material Requisition Line Oper
 access_textile_material_requisition_line_supervisor,Material Requisition Line Supervisor,textile.material.requisition.line,textile_base.group_textile_supervisor,crud,
 access_textile_weaving_shift_entry_operator,Weaving Shift Entry Operator,textile.weaving.shift.entry,textile_base.group_textile_operator,cru,
 access_textile_weaving_shift_entry_supervisor,Weaving Shift Entry Supervisor,textile.weaving.shift.entry,textile_base.group_textile_supervisor,crud,
+
+access_weaving_report_wizard_user,weaving.report.wizard.user,weaving.report.wizard,base.group_user,crud,

@@ -30,7 +30,6 @@
         "views/knitting_material_requisition_views.xml",
         "views/purchase_order_views.xml",
         "views/product_template_views.xml",
-        "views/res_config_settings_views.xml",
         "views/knitting_dashboard_views.xml",
         "views/knitting_reporting_views.xml",
         "wizard/knitting_report_wizard_views.xml",

@@ -64,4 +64,99 @@
         <field name="view_id" ref="knitting_mrp_production_view_pivot"/>
         <field name="domain">[('production_type', '=', 'knitting'), ('knitting_machine_id.is_knitting_machine', '=', True)]</field>
     </record>
+
+    <!-- Knitting Production Logs Analysis: Pivot & Graph -->
+    <record id="knitting_production_log_view_pivot" model="ir.ui.view">
+        <field name="name">knitting.production.log.view.pivot</field>
+        <field name="model">knitting.production.log</field>
+        <field name="arch" type="xml">
+            <pivot string="Knitting Production Logs Analysis">
+                <field name="machine_id" type="row"/>
+                <field name="operator_id" type="row"/>
+                <field name="start_time" interval="day" type="col"/>
+                <field name="produced_qty" type="measure"/>
+                <field name="waste_qty" type="measure"/>
+                <field name="duration_hours" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="knitting_production_log_view_graph" model="ir.ui.view">
+        <field name="name">knitting.production.log.view.graph</field>
+        <field name="model">knitting.production.log</field>
+        <field name="arch" type="xml">
+            <graph string="Knitting Production Logs Analysis" type="bar">
+                <field name="machine_id"/>
+                <field name="produced_qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_knitting_production_log_analysis" model="ir.actions.act_window">
+        <field name="name">Production Logs</field>
+        <field name="res_model">knitting.production.log</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="view_id" ref="knitting_production_log_view_pivot"/>
+    </record>
+
+    <!-- Knitting Machine Breaks / Downtime Analysis: Pivot & Graph -->
+    <record id="knitting_machine_break_view_pivot" model="ir.ui.view">
+        <field name="name">knitting.machine.break.view.pivot</field>
+        <field name="model">knitting.machine.break</field>
+        <field name="arch" type="xml">
+            <pivot string="Knitting Machine Breaks Analysis">
+                <field name="reason_id" type="row"/>
+                <field name="machine_id" type="col"/>
+                <field name="duration_minutes" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="knitting_machine_break_view_graph" model="ir.ui.view">
+        <field name="name">knitting.machine.break.view.graph</field>
+        <field name="model">knitting.machine.break</field>
+        <field name="arch" type="xml">
+            <graph string="Knitting Machine Breaks Analysis" type="bar">
+                <field name="reason_id"/>
+                <field name="duration_minutes" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_knitting_machine_break_analysis" model="ir.actions.act_window">
+        <field name="name">Machine Breaks</field>
+        <field name="res_model">knitting.machine.break</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="view_id" ref="knitting_machine_break_view_pivot"/>
+    </record>
+
+    <!-- Knitting Material Requisitions Analysis: Pivot & Graph -->
+    <record id="knitting_material_requisition_view_pivot" model="ir.ui.view">
+        <field name="name">knitting.material.requisition.view.pivot</field>
+        <field name="model">knitting.material.requisition</field>
+        <field name="arch" type="xml">
+            <pivot string="Knitting Material Requisitions Analysis">
+                <field name="requested_by" type="row"/>
+                <field name="request_date" interval="month" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="knitting_material_requisition_view_graph" model="ir.ui.view">
+        <field name="name">knitting.material.requisition.view.graph</field>
+        <field name="model">knitting.material.requisition</field>
+        <field name="arch" type="xml">
+            <graph string="Knitting Material Requisitions Analysis" type="bar">
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_knitting_material_requisition_analysis" model="ir.actions.act_window">
+        <field name="name">Material Requisitions</field>
+        <field name="res_model">knitting.material.requisition</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="view_id" ref="knitting_material_requisition_view_pivot"/>
+    </record>
 </odoo>

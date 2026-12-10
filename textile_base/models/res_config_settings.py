@@ -5,25 +5,45 @@ from odoo import fields, models
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
 
+    module_textile_weaving = fields.Boolean(
+        string='Weaving',
+        help='Install the Textile Weaving module.',
+    )
+    module_textile_spinning = fields.Boolean(
+        string='Spinning',
+        help='Install the Textile Spinning module.',
+    )
+    module_textile_knitting = fields.Boolean(
+        string='Knitting',
+        help='Install the Textile Knitting module.',
+    )
     create_mo_on_receipt = fields.Boolean(
-        string='Create MO on Yarn Receipt Validation',
+        string='Create MO on Receipt Validation',
         config_parameter='textile_base.create_mo_on_receipt',
         help=(
-            'When enabled, confirming Production Planning with yarn shortages generates '
-            'Purchase Orders and creates the Manufacturing Order only after the yarn '
-            'receipt is validated. When disabled, confirming Production Planning creates '
-            'the Manufacturing Order immediately using the standard Odoo flow.'
+            'When enabled, confirming Weaving or Spinning Plans with material shortages '
+            'generates Purchase Orders and creates the Manufacturing Order only after the '
+            'incoming receipt is validated. When disabled, confirming creates the '
+            'Manufacturing Order immediately using the standard Odoo flow.'
         ),
     )
     enable_material_requisition = fields.Boolean(
         string='Enable Material Requisition Slips',
         config_parameter='textile_base.enable_material_requisition',
         help=(
-            'When enabled, allows creating, approving, issuing, and printing '
-            'Material Requisition Slips from Production Planning or Weaving. '
+            'When enabled, activates Material Requisition Slips (request, approval, '
+            'store issue, shortage PO, and printable PDF slip) across Weaving and Spinning. '
             'When disabled, the standard workflow is used.'
         ),
     )
+    enable_knitting_batch_assignment = fields.Boolean(
+        string='Enable Batch Assignment',
+        config_parameter='textile_knitting.enable_batch_assignment',
+        help=(
+            'When enabled, shows machine batch capacity and batch size options and splits '
+            'Manufacturing / Knitting Orders into capacity-fitting batches across Knitting, '
+            'Weaving, and Spinning.'
+        ),
     module_textile_quality = fields.Boolean(
         string='Quality Control',
         help='Install Textile Quality to enable control points, quality checks, and quality alerts.',

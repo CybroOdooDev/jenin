@@ -8,13 +8,13 @@
                 <group>
                     <group>
                         <field name="report_type"/>
-                        <field name="fabric_id"/>
-                        <field name="state"/>
+                        <field name="fabric_id" invisible="report_type == 'material_requisition'"/>
+                        <field name="state" invisible="report_type not in ('planning', 'production')"/>
                     </group>
                     <group>
                         <field name="date_from"/>
                         <field name="date_to"/>
-                        <field name="workcenter_id" invisible="report_type != 'production'"/>
+                        <field name="workcenter_id" invisible="report_type not in ('production', 'workorder')"/>
                         <field name="shift" invisible="report_type != 'production'"/>
                         <field name="operator_id" invisible="report_type != 'production'"/>
                     </group>

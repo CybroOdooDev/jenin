@@ -18,9 +18,18 @@
              'views/production_planning_views.xml',
              'views/material_requisition_views.xml',
              'views/shift_production_views.xml',
+             'views/weaving_reporting_views.xml',
              'views/weaving_menus.xml',
-             'report/material_requisition_report.xml'
+             'wizard/weaving_report_wizard_views.xml',
+             'report/material_requisition_report.xml',
+             'report/weaving_report_templates.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'textile_weaving/static/src/reporting/weaving_pivot_print.js',
+            'textile_weaving/static/src/reporting/weaving_pivot_print.xml',
+        ],
+    },
     'license': 'LGPL-3',
     'installable': True,
     'application': True,

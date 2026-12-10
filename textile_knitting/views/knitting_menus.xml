@@ -31,22 +31,36 @@
               sequence="50"/>
 
     <!-- Knitting Reporting under Main Textile Reporting Menu -->
+    <menuitem id="menu_knitting_reporting_root"
+              name="Knitting"
+              parent="textile_base.textile_menu_reporting"
+              sequence="10"/>
     <menuitem id="menu_knitting_reporting_program"
               name="Knitting Program"
-              parent="textile_base.textile_menu_reporting"
+              parent="menu_knitting_reporting_root"
               action="action_knitting_program_analysis"
               sequence="10"/>
     <menuitem id="menu_knitting_reporting_production"
               name="Knitting Production"
-              parent="textile_base.textile_menu_reporting"
+              parent="menu_knitting_reporting_root"
               action="action_knitting_production_analysis"
               sequence="20"/>
-    <delete model="ir.ui.menu" id="menu_knitting_reporting_wizard"/>
-    <menuitem id="menu_knitting_reporting_wizard"
-              name="Knitting Report (PDF / XLSX)"
-              parent="textile_base.textile_menu_reporting"
-              action="action_knitting_report_wizard"
+    <menuitem id="menu_knitting_reporting_production_logs"
+              name="Production Logs"
+              parent="menu_knitting_reporting_root"
+              action="action_knitting_production_log_analysis"
               sequence="30"/>
+    <menuitem id="menu_knitting_reporting_machine_breaks"
+              name="Machine Breaks"
+              parent="menu_knitting_reporting_root"
+              action="action_knitting_machine_break_analysis"
+              sequence="40"/>
+    <menuitem id="menu_knitting_reporting_material_requisitions"
+              name="Material Requisitions"
+              parent="menu_knitting_reporting_root"
+              action="action_knitting_material_requisition_analysis"
+              sequence="50"/>
+    <delete model="ir.ui.menu" id="menu_knitting_reporting_wizard"/>
 
     <!-- Knitting Configuration under Main Textile Configuration Menu -->
     <menuitem id="menu_knitting_config"

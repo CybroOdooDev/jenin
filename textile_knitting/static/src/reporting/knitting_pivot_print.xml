@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-inherit="web.PivotView.Buttons" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('btn-group')][last()]" position="after">
-            <button t-if="this.env.searchModel?.resModel === 'knitting.program' or this.env.searchModel?.resModel === 'mrp.production'"
+            <button t-if="this.showKnittingPrintButton"
                     type="button"
                     class="btn btn-secondary ms-1"
                     t-on-click="() => this.onClickPrintKnitting()">

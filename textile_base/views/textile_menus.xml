@@ -99,6 +99,10 @@
               parent="textile_menu_configuration" sequence="12"
               action="textile_transporter_action"/>
 
+    <menuitem id="textile_menu_bom" name="Bills of Materials"
+              parent="textile_menu_configuration" sequence="13"
+              action="mrp.mrp_bom_form_action"/>
+
     <menuitem id="textile_menu_reporting" name="Reporting"
               parent="textile_menu_root" sequence="90"/>
 </odoo>
