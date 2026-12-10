@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="action_textile_spinning_material_requisition" model="ir.actions.act_window">
+        <field name="name">Material Requisitions</field>
+        <field name="res_model">textile.spinning.material.requisition</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_textile_spinning_material_requisition_form" model="ir.ui.view">
+        <field name="name">textile.spinning.material.requisition.form</field>
+        <field name="model">textile.spinning.material.requisition</field>
+        <field name="arch" type="xml">
+            <form string="Spinning Material Requisition Slip">
+                <header>
+                    <button name="action_submit"
+                            type="object"
+                            string="Submit"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_approve"
+                            type="object"
+                            string="Approve"
+                            class="btn-primary"
+                            invisible="state != 'submitted'"/>
+                    <button name="action_issue_materials"
+                            type="object"
+                            string="Issue Materials"
+                            class="btn-primary"
+                            invisible="state not in ('approved', 'issued')"/>
+                    <button name="action_create_purchase_order"
+                            type="object"
+                            string="Create Purchase Order"
+                            class="btn-secondary"
+                            invisible="state not in ('approved', 'issued')"/>
+                    <button name="action_print_slip"
+                            type="object"
+                            string="Print Slip"
+                            class="btn-secondary"/>
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel"
+                            invisible="state in ('issued', 'cancelled')"/>
+                    <button name="action_reset_to_draft"
+                            type="object"
+                            string="Reset to Draft"
+                            invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,submitted,approved,issued"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pickings"
+                                type="object"
+                                class="oe_stat_button"
+                                invisible="picking_count == 0">
+                            <field name="picking_count" widget="statinfo"
+                                   string="Transfers"/>
+                        </button>
+                        <button name="action_view_purchases"
+                                type="object"
+                                class="oe_stat_button"
+                                invisible="purchase_count == 0">
+                            <field name="purchase_count" widget="statinfo"
+                                   string="Purchase Orders"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="request_date" readonly="state != 'draft'"/>
+                            <field name="required_date" readonly="state != 'draft'"/>
+                            <field name="requested_by" readonly="state != 'draft'"/>
+                            <field name="approved_by"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="spinning_plan_id" readonly="state != 'draft'"/>
+                            <field name="production_id" readonly="state != 'draft'"/>
+                            <field name="source_location_id" readonly="state != 'draft'"/>
+                            <field name="dest_location_id" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Requested Materials" name="materials">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="product_id"
+                                           context="{'default_is_material': True, 'default_material_type': 'raw_fiber'}"/>
+                                    <field name="description"/>
+                                    <field name="requested_qty"/>
+                                    <field name="available_qty"/>
+                                    <field name="issued_qty"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" readonly="state in ('issued', 'cancelled')"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_textile_spinning_material_requisition_list" model="ir.ui.view">
+        <field name="name">textile.spinning.material.requisition.list</field>
+        <field name="model">textile.spinning.material.requisition</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="request_date"/>
+                <field name="required_date" optional="show"/>
+                <field name="requested_by"/>
+                <field name="spinning_plan_id" optional="show"/>
+                <field name="source_location_id" optional="hide"/>
+                <field name="dest_location_id" optional="hide"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

@@ -293,6 +293,11 @@ class TextileProductionPlanning(models.Model):
         compute='_compute_use_material_requisition',
     )
 
+    is_batch_assignment_enabled = fields.Boolean(
+        string='Batch Assignment Enabled',
+        compute='_compute_is_batch_assignment_enabled',
+    )
+
     @api.model
     def _get_stage_from_operation(self, operation):
         if not operation:
@@ -365,14 +370,14 @@ class TextileProductionPlanning(models.Model):
                 record.beam_length = record.planned_length
 
     def _get_workcenter_max_capacity(self):
-        """Return max_capacity (in meters) from assigned Weaving/Warping work centers."""
+        """Return the minimum positive max_capacity across all assigned work centers."""
         self.ensure_one()
-        ops = self.operation_line_ids.sorted(key=lambda r: (r.sequence, r.id))
-        for stage in ('weaving', 'warping', 'sizing', 'other'):
-            for op in ops.filtered(lambda o: o.stage == stage and o.workcenter_id):
-                if op.workcenter_id.max_capacity > 0:
-                    return op.workcenter_id.max_capacity
-        return 0.0
+        capacities = [
+            op.workcenter_id.max_capacity
+            for op in self.operation_line_ids
+            if op.workcenter_id and op.workcenter_id.max_capacity > 0
+        ]
+        return min(capacities) if capacities else 0.0
 
     def action_generate_beams(self):
         """Generate Warper Beam lines (by creel/beam count) and Production Batch lines (by work center max capacity)."""
@@ -383,10 +388,11 @@ class TextileProductionPlanning(models.Model):
                 raise UserError(_("Please add warp yarn lines with Ends > 0 before generating beams."))
 
             total_length = record.planned_length or record.beam_length
-            max_cap = record._get_workcenter_max_capacity()
+            batch_enabled = record._is_batch_assignment_enabled()
+            max_cap = record._get_workcenter_max_capacity() if batch_enabled else 0.0
             cap_batches = (
                 math.ceil(total_length / max_cap)
-                if max_cap > 0 and total_length > max_cap
+                if batch_enabled and max_cap > 0 and total_length > max_cap
                 else 0
             )
 
@@ -816,9 +822,13 @@ class TextileProductionPlanning(models.Model):
         workorder_commands = self._prepare_workorder_commands()
         total_required = self._get_required_yarn_quantities()
 
-        batch_lines = self.beam_line_ids.filtered(
-            lambda b: b.line_type == 'batch' and b.beam_length > 0
-        ).sorted(key=lambda b: (b.sequence, b.id))
+        batch_lines = (
+            self.beam_line_ids.filtered(
+                lambda b: b.line_type == 'batch' and b.beam_length > 0
+            ).sorted(key=lambda b: (b.sequence, b.id))
+            if self._is_batch_assignment_enabled()
+            else self.env['textile.production.planning.beam']
+        )
         created_productions = self.env['mrp.production']
         if len(batch_lines) > 1:
             total_batch_len = sum(batch_lines.mapped('beam_length'))
@@ -920,16 +930,9 @@ class TextileProductionPlanning(models.Model):
         return workorder_commands
 
     def _pick_best_workcenter(self, candidates, date_start=False, date_finished=False):
-        """Filter candidates by reed width, machine status, and schedule conflicts."""
+        """Filter candidates by machine status and schedule conflicts."""
         if not candidates:
             return self.env['mrp.workcenter']
-        width_in = self._get_fabric_width_inches()
-        if width_in > 0:
-            width_ok = candidates.filtered(
-                lambda wc: not wc.max_reed_width or wc.max_reed_width >= width_in
-            )
-            if width_ok:
-                candidates = width_ok
 
         unblocked = candidates.filtered(
             lambda wc: getattr(wc, 'working_state', 'normal') != 'blocked'
@@ -1199,6 +1202,20 @@ class TextileProductionPlanning(models.Model):
         return action
 
     @api.model
+    def _is_batch_assignment_enabled(self):
+        param = (
+            self.env['ir.config_parameter']
+            .sudo()
+            .search([('key', '=', 'textile_knitting.enable_batch_assignment')], limit=1)
+        )
+        return str(param.value).lower() in ('true', '1') if param else False
+
+    def _compute_is_batch_assignment_enabled(self):
+        enabled = self._is_batch_assignment_enabled()
+        for record in self:
+            record.is_batch_assignment_enabled = enabled
+
+    @api.model
     def _is_create_mo_on_receipt_enabled(self):
         param = (
             self.env['ir.config_parameter']
@@ -1251,9 +1268,14 @@ class TextileProductionPlanning(models.Model):
             )
         return required_by_yarn
 
-    def _get_yarn_shortages(self):
+    def _get_yarn_shortages(self, extra_locations=None):
         company = self.company_id or self.env.company
         src_location = self._get_mrp_source_location(company)
+        check_locations = self.env['stock.location']
+        if src_location:
+            check_locations |= src_location
+        if extra_locations:
+            check_locations |= extra_locations
         required_by_yarn = self._get_required_yarn_quantities()
 
         self.env['stock.move'].flush_model()
@@ -1268,17 +1290,20 @@ class TextileProductionPlanning(models.Model):
                 else product.type == 'product'
             )
             if is_storable:
-                prod_ctx = product.with_company(company)
-                if src_location:
-                    prod_ctx = prod_ctx.with_context(location=src_location.id)
-                prod_ctx.invalidate_recordset([
-                    'qty_available',
-                    'virtual_available',
-                    'free_qty',
-                    'incoming_qty',
-                    'outgoing_qty',
-                ])
-                available_qty = prod_ctx.free_qty
+                available_qty = 0.0
+                locations_to_check = check_locations or [False]
+                for loc in locations_to_check:
+                    prod_ctx = product.with_company(company)
+                    if loc:
+                        prod_ctx = prod_ctx.with_context(location=loc.id)
+                    prod_ctx.invalidate_recordset([
+                        'qty_available',
+                        'virtual_available',
+                        'free_qty',
+                        'incoming_qty',
+                        'outgoing_qty',
+                    ])
+                    available_qty += prod_ctx.free_qty
             else:
                 received_lines = (
                     self.purchase_ids.filtered(lambda po: po.state != 'cancel')

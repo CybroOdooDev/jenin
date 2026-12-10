@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <record id="mrp_workcenter_view_form_weaving" model="ir.ui.view">
-        <field name="name">mrp.workcenter.view.form.weaving</field>
+    <record id="mrp_workcenter_view_form_spinning" model="ir.ui.view">
+        <field name="name">mrp.workcenter.view.form.spinning</field>
         <field name="model">mrp.workcenter</field>
         <field name="inherit_id" ref="mrp.mrp_workcenter_view"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='code']" position="after">
-                <field name="max_reed_width"/>
-                <field name="max_capacity"/>
+                <field name="spinning_stage"/>
             </xpath>
         </field>
     </record>

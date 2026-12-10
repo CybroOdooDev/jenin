@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="action_textile_weaving_dashboard" model="ir.actions.client">
+        <field name="name">Weaving Dashboard</field>
+        <field name="tag">textile_weaving.dashboard</field>
+    </record>
+</odoo>

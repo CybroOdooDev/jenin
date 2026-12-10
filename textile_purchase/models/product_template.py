@@ -7,6 +7,7 @@ class ProductTemplate(models.Model):
 
     material_type = fields.Selection(
         selection=[
+            ('raw_fiber', 'Raw Fiber'),
             ('yarn', 'Yarn'),
             ('greige_fabric', 'Greige Fabric'),
             ('finished_fabric', 'Finished Fabric'),

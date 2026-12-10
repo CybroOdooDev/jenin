@@ -18,6 +18,10 @@
                                  help="Install and enable Spinning production planning, fiber mixing, shift production, and dashboard.">
                             <field name="module_textile_spinning"/>
                         </setting>
+                    </block>
+                    <block title="Production Workflow"
+                           name="textile_weaving_workflow_block"
+                           invisible="not module_textile_weaving and not module_textile_spinning">
                         <setting id="module_textile_knitting_setting"
                                  string="Knitting"
                                  help="Install and enable Knitting programmes, knitting orders, machine logs, and reporting.">

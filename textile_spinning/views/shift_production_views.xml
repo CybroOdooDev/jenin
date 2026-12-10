@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="action_textile_spinning_shift_entry" model="ir.actions.act_window">
+        <field name="name">Shift Production</field>
+        <field name="res_model">textile.spinning.shift.entry</field>
+        <field name="view_mode">list,form,pivot</field>
+    </record>
+
+    <record id="view_textile_spinning_shift_entry_form" model="ir.ui.view">
+        <field name="name">textile.spinning.shift.entry.form</field>
+        <field name="model">textile.spinning.shift.entry</field>
+        <field name="arch" type="xml">
+            <form string="Spinning Shift Production Entry">
+                <header>
+                    <button name="action_confirm"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_reset_to_draft"
+                            type="object"
+                            string="Reset to Draft"
+                            invisible="state != 'confirmed'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="shift" readonly="state != 'draft'"/>
+                            <field name="production_id" readonly="state != 'draft'"/>
+                            <field name="spinning_plan_id"/>
+                            <field name="yarn_id"/>
+                        </group>
+                        <group>
+                            <field name="workorder_id" readonly="state != 'draft'"/>
+                            <field name="workcenter_id" readonly="state != 'draft'"/>
+                            <field name="operator_id" readonly="state != 'draft'"/>
+                            <field name="spindles_run" readonly="state != 'draft'"/>
+                            <field name="doff_count" readonly="state != 'draft'"/>
+                            <label for="produced_qty"/>
+                            <div class="o_row">
+                                <field name="produced_qty" readonly="state != 'draft'"/>
+                                <field name="uom_id"/>
+                            </div>
+                            <field name="waste_qty" readonly="state != 'draft'"/>
+                            <field name="downtime_minutes" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="notes" readonly="state != 'draft'"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_textile_spinning_shift_entry_list" model="ir.ui.view">
+        <field name="name">textile.spinning.shift.entry.list</field>
+        <field name="model">textile.spinning.shift.entry</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="shift"/>
+                <field name="production_id"/>
+                <field name="yarn_id" optional="show"/>
+                <field name="workcenter_id"/>
+                <field name="operator_id" optional="show"/>
+                <field name="spindles_run" optional="show"/>
+                <field name="doff_count" optional="show"/>
+                <field name="produced_qty" sum="Total Produced"/>
+                <field name="waste_qty" sum="Total Waste"/>
+                <field name="uom_id" optional="show"/>
+                <field name="downtime_minutes" sum="Total Downtime" optional="show"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_textile_spinning_shift_entry_pivot" model="ir.ui.view">
+        <field name="name">textile.spinning.shift.entry.pivot</field>
+        <field name="model">textile.spinning.shift.entry</field>
+        <field name="arch" type="xml">
+            <pivot string="Spinning Shift Production">
+                <field name="workcenter_id" type="row"/>
+                <field name="shift" type="col"/>
+                <field name="produced_qty" type="measure"/>
+                <field name="waste_qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_textile_spinning_shift_entry_search" model="ir.ui.view">
+        <field name="name">textile.spinning.shift.entry.search</field>
+        <field name="model">textile.spinning.shift.entry</field>
+        <field name="arch" type="xml">
+            <search string="Spinning Shift Production">
+                <field name="name"/>
+                <field name="production_id"/>
+                <field name="workcenter_id"/>
+                <field name="operator_id"/>
+                <field name="yarn_id"/>
+                <filter name="filter_confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <group>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                    <filter name="group_shift" string="Shift" context="{'group_by': 'shift'}"/>
+                    <filter name="group_workcenter" string="Machine / Work Center" context="{'group_by': 'workcenter_id'}"/>
+                    <filter name="group_operator" string="Operator" context="{'group_by': 'operator_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+</odoo>

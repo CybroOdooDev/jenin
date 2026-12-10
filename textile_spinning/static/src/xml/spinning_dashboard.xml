@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="textile_spinning.SpinningDashboard">
+        <div class="o_spinning_dashboard p-3 p-md-4">
+            <!-- Header & Period Filter -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom">
+                <div>
+                    <h2 class="mb-0 fw-bold">Spinning Dashboard</h2>
+                    <small class="text-muted">Spinning Plans, Machines, Manufacturing &amp; Shift Output</small>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="btn-group" role="group">
+                        <button type="button"
+                                t-attf-class="btn btn-sm #{this.state.period === 'today' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                t-on-click="() => this.onChangePeriod('today')">Today</button>
+                        <button type="button"
+                                t-attf-class="btn btn-sm #{this.state.period === 'week' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                t-on-click="() => this.onChangePeriod('week')">This Week</button>
+                        <button type="button"
+                                t-attf-class="btn btn-sm #{this.state.period === 'month' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                t-on-click="() => this.onChangePeriod('month')">This Month</button>
+                        <button type="button"
+                                t-attf-class="btn btn-sm #{this.state.period === 'all' ? 'btn-primary' : 'btn-outline-secondary'}"
+                                t-on-click="() => this.onChangePeriod('all')">All</button>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => this.loadData()">
+                        <i class="fa fa-refresh me-1"/>Refresh
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary"
+                            t-on-click="() => this.createRecord('textile.spinning.plan', 'New Spinning Plan')">
+                        <i class="fa fa-plus me-1"/>Spinning Plan
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary"
+                            t-on-click="() => this.createRecord('textile.spinning.shift.entry', 'New Shift Entry')">
+                        <i class="fa fa-plus me-1"/>Shift Entry
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card h-100 shadow-sm o_spinning_kpi_card"
+                         t-on-click="() => this.openList('textile.spinning.plan', 'Spinning Plans')">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="text-muted text-uppercase small fw-semibold">Spinning Plans</span>
+                                <span class="badge text-bg-primary"><t t-esc="this.state.data.planning.total || 0"/></span>
+                            </div>
+                            <h3 class="fw-bold mb-2">
+                                <t t-esc="this.state.data.planning.total_planned_qty || 0"/> <small class="fs-6 text-muted">kg</small>
+                            </h3>
+                            <div class="d-flex flex-wrap gap-1 small">
+                                <span class="badge text-bg-light border">Draft: <t t-esc="this.state.data.planning.draft || 0"/></span>
+                                <span class="badge text-bg-warning">Waiting: <t t-esc="this.state.data.planning.waiting_material || 0"/></span>
+                                <span class="badge text-bg-info">Confirmed: <t t-esc="this.state.data.planning.confirmed || 0"/></span>
+                                <span class="badge text-bg-success">Done: <t t-esc="this.state.data.planning.done || 0"/></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card h-100 shadow-sm o_spinning_kpi_card"
+                         t-on-click="() => this.openList('mrp.production', 'Spinning Manufacturing Orders', [['spinning_plan_id', '!=', false]])">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="text-muted text-uppercase small fw-semibold">Manufacturing Orders</span>
+                                <span class="badge text-bg-dark"><t t-esc="this.state.data.manufacturing.total || 0"/></span>
+                            </div>
+                            <h3 class="fw-bold mb-2">
+                                <t t-esc="(this.state.data.manufacturing.confirmed || 0) + (this.state.data.manufacturing.progress || 0)"/>
+                                <small class="fs-6 text-muted"> Active</small>
+                            </h3>
+                            <div class="d-flex flex-wrap gap-1 small">
+                                <span class="badge text-bg-info">Confirmed: <t t-esc="this.state.data.manufacturing.confirmed || 0"/></span>
+                                <span class="badge text-bg-warning">In Progress: <t t-esc="this.state.data.manufacturing.progress || 0"/></span>
+                                <span class="badge text-bg-primary">To Close: <t t-esc="this.state.data.manufacturing.to_close || 0"/></span>
+                                <span class="badge text-bg-success">Done: <t t-esc="this.state.data.manufacturing.done || 0"/></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card h-100 shadow-sm o_spinning_kpi_card"
+                         t-on-click="() => this.openList('textile.spinning.shift.entry', 'Shift Production', [['state', '=', 'confirmed']])">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="text-muted text-uppercase small fw-semibold">Shift Output</span>
+                                <span class="badge text-bg-success"><t t-esc="this.state.data.shift.entry_count || 0"/> Entries</span>
+                            </div>
+                            <h3 class="fw-bold mb-2">
+                                <t t-esc="this.state.data.shift.total_produced || 0"/> <small class="fs-6 text-muted">Produced</small>
+                            </h3>
+                            <div class="d-flex flex-wrap gap-2 small text-muted">
+                                <span>Waste: <strong class="text-danger"><t t-esc="this.state.data.shift.total_waste || 0"/></strong></span>
+                                <span>Downtime: <strong><t t-esc="this.state.data.shift.total_downtime || 0"/> min</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card h-100 shadow-sm o_spinning_kpi_card"
+                         t-on-click="() => this.openList('mrp.workorder', 'Spinning Work Orders', [['production_id.spinning_plan_id', '!=', false]])">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="text-muted text-uppercase small fw-semibold">Active Work Orders</span>
+                                <span class="badge text-bg-secondary"><t t-esc="this.state.data.machines.length || 0"/> Machines</span>
+                            </div>
+                            <h3 class="fw-bold mb-2">
+                                <t t-esc="(this.state.data.manufacturing.workorder_ready || 0) + (this.state.data.manufacturing.workorder_progress || 0)"/>
+                                <small class="fs-6 text-muted"> Queued / Running</small>
+                            </h3>
+                            <div class="d-flex flex-wrap gap-1 small">
+                                <span class="badge text-bg-info">Ready: <t t-esc="this.state.data.manufacturing.workorder_ready || 0"/></span>
+                                <span class="badge text-bg-warning">Running: <t t-esc="this.state.data.manufacturing.workorder_progress || 0"/></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Optional Material Requisition Summary -->
+            <div t-if="this.state.data.requisition_enabled" class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <strong class="me-2"><i class="fa fa-file-text-o me-1"/>Material Requisitions:</strong>
+                    <span class="badge text-bg-warning me-1">Submitted: <t t-esc="this.state.data.requisitions.submitted || 0"/></span>
+                    <span class="badge text-bg-info me-1">Approved: <t t-esc="this.state.data.requisitions.approved || 0"/></span>
+                    <span class="badge text-bg-success">Issued: <t t-esc="this.state.data.requisitions.issued || 0"/></span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary"
+                        t-on-click="() => this.openList('textile.spinning.material.requisition', 'Material Requisitions')">
+                    Open Requisitions
+                </button>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-lg-5">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-header bg-white fw-semibold">Daily Production Trend</div>
+                        <div class="card-body">
+                            <div style="height: 230px; position: relative;">
+                                <canvas t-ref="this.trendChart.ref"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-header bg-white fw-semibold">Plan Status Breakdown</div>
+                        <div class="card-body">
+                            <div style="height: 230px; position: relative;">
+                                <canvas t-ref="this.statusChart.ref"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-header bg-white fw-semibold">Machine Output vs. Waste</div>
+                        <div class="card-body">
+                            <div style="height: 230px; position: relative;">
+                                <canvas t-ref="this.machineChart.ref"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shift Breakdown & Planned vs Actual -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-lg-5">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-header bg-white fw-semibold">Shift-wise Production</div>
+                        <div class="card-body">
+                            <t t-foreach="this.state.data.shift.by_shift" t-as="sh" t-key="sh.key">
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="fw-semibold"><t t-esc="sh.label"/></span>
+                                        <span>
+                                            <strong><t t-esc="sh.produced"/></strong>
+                                            <span class="text-muted ms-2">(Waste: <t t-esc="sh.waste"/>, Down: <t t-esc="sh.downtime"/>m)</span>
+                                        </span>
+                                    </div>
+                                    <div class="progress" style="height: 10px;">
+                                        <div class="progress-bar bg-primary" role="progressbar"
+                                             t-attf-style="width: #{sh.pct}%;"
+                                             t-att-aria-valuenow="sh.pct" aria-valuemin="0" aria-valuemax="100"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-7">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-header bg-white fw-semibold">Planned vs. Actual Shift Progress (Active MOs)</div>
+                        <div class="card-body">
+                            <t t-if="!this.state.data.active_mos.length">
+                                <div class="text-center text-muted py-3">No active manufacturing orders in this period.</div>
+                            </t>
+                            <t t-foreach="this.state.data.active_mos" t-as="mo" t-key="mo.id">
+                                <div class="mb-3 cursor-pointer" t-on-click="() => this.openRecord('mrp.production', mo.id, mo.name)">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span><strong><t t-esc="mo.name"/></strong> — <t t-esc="mo.yarn"/></span>
+                                        <span><strong><t t-esc="mo.shift_produced"/></strong> / <t t-esc="mo.product_qty"/> <t t-esc="mo.uom"/> (<t t-esc="mo.pct"/>%)</span>
+                                    </div>
+                                    <div class="progress" style="height: 10px;">
+                                        <div class="progress-bar bg-success" role="progressbar"
+                                             t-attf-style="width: #{mo.pct}%;"
+                                             t-att-aria-valuenow="mo.pct" aria-valuemin="0" aria-valuemax="100"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Spinning Machine Status & Output -->
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white fw-semibold">Spinning Machine Status &amp; Output</div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Machine</th>
+                                            <th>Stage</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Active WOs</th>
+                                            <th class="text-end">Max Cap (kg)</th>
+                                            <th class="text-end">Produced</th>
+                                            <th class="text-end">Downtime</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-if="!this.state.data.machines.length">
+                                            <tr><td colspan="7" class="text-center text-muted py-3">No spinning machines found.</td></tr>
+                                        </t>
+                                        <t t-foreach="this.state.data.machines" t-as="mc" t-key="mc.id">
+                                            <tr class="cursor-pointer" t-on-click="() => this.openRecord('mrp.workcenter', mc.id, mc.name)">
+                                                <td class="fw-semibold"><t t-esc="mc.name"/></td>
+                                                <td><t t-esc="mc.stage"/></td>
+                                                <td>
+                                                    <span t-if="mc.working_state === 'blocked'" class="badge text-bg-danger">Blocked</span>
+                                                    <span t-elif="mc.active_wos > 0" class="badge text-bg-success">Running</span>
+                                                    <span t-else="" class="badge text-bg-secondary">Idle</span>
+                                                </td>
+                                                <td class="text-end"><t t-esc="mc.active_wos"/></td>
+                                                <td class="text-end"><t t-esc="mc.max_capacity || '-'"/></td>
+                                                <td class="text-end fw-semibold"><t t-esc="mc.produced_qty"/></td>
+                                                <td class="text-end"><t t-esc="mc.downtime_minutes"/> m</td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+    <!-- Spinning Work Centers -->
+    <record id="workcenter_blow_room" model="mrp.workcenter">
+        <field name="name">Blow Room</field>
+        <field name="code">BLOW</field>
+        <field name="spinning_stage">blow_room</field>
+    </record>
+    <record id="workcenter_carding" model="mrp.workcenter">
+        <field name="name">Carding</field>
+        <field name="code">CARD</field>
+        <field name="spinning_stage">carding</field>
+    </record>
+    <record id="workcenter_draw_frame" model="mrp.workcenter">
+        <field name="name">Draw Frame</field>
+        <field name="code">DRAW</field>
+        <field name="spinning_stage">draw_frame</field>
+    </record>
+    <record id="workcenter_roving" model="mrp.workcenter">
+        <field name="name">Simplex / Roving</field>
+        <field name="code">ROVE</field>
+        <field name="spinning_stage">roving</field>
+    </record>
+    <record id="workcenter_ring_frame" model="mrp.workcenter">
+        <field name="name">Ring Frame</field>
+        <field name="code">RING</field>
+        <field name="spinning_stage">ring_spinning</field>
+    </record>
+    <record id="workcenter_winding" model="mrp.workcenter">
+        <field name="name">Winding / Autoconer</field>
+        <field name="code">WIND</field>
+        <field name="spinning_stage">winding</field>
+    </record>
+
+    <!-- Default Spinning Operations -->
+    <record id="operation_blow_room" model="mrp.routing.workcenter">
+        <field name="name">Blow Room</field>
+        <field name="workcenter_id" ref="workcenter_blow_room"/>
+        <field name="sequence">10</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">60.0</field>
+    </record>
+    <record id="operation_carding" model="mrp.routing.workcenter">
+        <field name="name">Carding</field>
+        <field name="workcenter_id" ref="workcenter_carding"/>
+        <field name="sequence">20</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">60.0</field>
+    </record>
+    <record id="operation_draw_frame" model="mrp.routing.workcenter">
+        <field name="name">Draw Frame</field>
+        <field name="workcenter_id" ref="workcenter_draw_frame"/>
+        <field name="sequence">30</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">60.0</field>
+    </record>
+    <record id="operation_roving" model="mrp.routing.workcenter">
+        <field name="name">Simplex / Roving</field>
+        <field name="workcenter_id" ref="workcenter_roving"/>
+        <field name="sequence">40</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">60.0</field>
+    </record>
+    <record id="operation_ring_spinning" model="mrp.routing.workcenter">
+        <field name="name">Ring Spinning</field>
+        <field name="workcenter_id" ref="workcenter_ring_frame"/>
+        <field name="sequence">50</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">120.0</field>
+    </record>
+    <record id="operation_winding" model="mrp.routing.workcenter">
+        <field name="name">Winding / Cone Packing</field>
+        <field name="workcenter_id" ref="workcenter_winding"/>
+        <field name="sequence">60</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">60.0</field>
+    </record>
+</odoo>

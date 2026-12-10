@@ -83,6 +83,7 @@
                         <group>
                             <field name="planning_date" readonly="state != 'draft'"/>
                             <field name="use_material_requisition" invisible="1"/>
+                            <field name="is_batch_assignment_enabled" invisible="1"/>
                             <field name="fabric_id" context="{'default_is_material': True}"
                                    readonly="state != 'draft'"/>
                             <field name="fabric_type_id"
@@ -174,7 +175,7 @@
                             <field name="beam_line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="line_type"/>
+                                    <field name="line_type" column_invisible="not parent.is_batch_assignment_enabled"/>
                                     <field name="beam_no"/>
                                     <field name="ends"/>
                                     <field name="beam_length"/>

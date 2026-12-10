@@ -13,11 +13,11 @@
             'data/weaving_department_data.xml',
 
              'views/mrp_production_views.xml',
-             'views/mrp_workcenter_views.xml',
              'views/purchase_order_views.xml',
              'views/production_planning_views.xml',
              'views/material_requisition_views.xml',
              'views/shift_production_views.xml',
+             'views/weaving_dashboard_views.xml',
              'views/weaving_reporting_views.xml',
              'views/weaving_menus.xml',
              'wizard/weaving_report_wizard_views.xml',
@@ -26,6 +26,9 @@
     ],
     'assets': {
         'web.assets_backend': [
+            'textile_weaving/static/src/scss/weaving_dashboard.scss',
+            'textile_weaving/static/src/js/weaving_dashboard.js',
+            'textile_weaving/static/src/xml/weaving_dashboard.xml',
             'textile_weaving/static/src/reporting/weaving_pivot_print.js',
             'textile_weaving/static/src/reporting/weaving_pivot_print.xml',
         ],
