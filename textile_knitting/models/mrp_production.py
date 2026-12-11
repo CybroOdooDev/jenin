@@ -73,22 +73,11 @@ class MrpProduction(models.Model):
         string='Target Width (in)',
         help='Flat tube width in inches for Tubular fabric, or full open width for Open Width fabric.',
     )
-    stitch_length = fields.Float(string='Stitch Length (mm)')
     expected_wastage_pct = fields.Float(
         string='Expected Wastage (%)',
         default=0.0,
         tracking=True,
         help='Planned knitting wastage percentage copied from the Knitting Programme.',
-    )
-    machine_gauge = fields.Char(
-        string='Gauge / Needles',
-        related='knitting_machine_id.machine_gauge',
-        readonly=True,
-    )
-    machine_diameter = fields.Char(
-        string='Cylinder Diameter',
-        related='knitting_machine_id.machine_diameter',
-        readonly=True,
     )
 
     production_log_ids = fields.One2many(
@@ -191,11 +180,11 @@ class MrpProduction(models.Model):
                     dict(mo._fields['knitting_type'].selection).get(mo.knitting_type),
                 ))
 
-    @api.constrains('rpm', 'target_gsm', 'target_width', 'stitch_length')
+    @api.constrains('rpm', 'target_gsm', 'target_width')
     def _check_knitting_specs(self):
         for mo in self:
-            if any(v < 0 for v in (mo.rpm, mo.target_gsm, mo.target_width, mo.stitch_length)):
-                raise ValidationError(_('RPM, GSM, width, and stitch length cannot be negative.'))
+            if any(v < 0 for v in (mo.rpm, mo.target_gsm, mo.target_width)):
+                raise ValidationError(_('RPM, GSM, and width cannot be negative.'))
 
     @api.constrains('expected_wastage_pct')
     def _check_expected_wastage_pct(self):
@@ -251,6 +240,24 @@ class MrpProduction(models.Model):
                 mo.action_start()
             if mo.knitting_program_id and mo.knitting_program_id.state == 'confirmed':
                 mo.knitting_program_id.state = 'in_progress'
+            running_logs = mo.production_log_ids.filtered(lambda l: l.state == 'running')
+            if not running_logs:
+                resumable_log = mo.production_log_ids.filtered(lambda l: l.state in ('draft', 'paused'))[:1]
+                if resumable_log:
+                    resumable_log.write({
+                        'machine_id': mo.knitting_machine_id.id,
+                        'operator_id': mo.operator_id.id,
+                        'rpm': mo.rpm,
+                    })
+                    resumable_log.action_start()
+                else:
+                    log = self.env['knitting.production.log'].create({
+                        'production_id': mo.id,
+                        'machine_id': mo.knitting_machine_id.id,
+                        'operator_id': mo.operator_id.id,
+                        'rpm': mo.rpm,
+                    })
+                    log.action_start()
 
     def button_mark_done(self):
         for mo in self:
@@ -260,6 +267,22 @@ class MrpProduction(models.Model):
                     raise UserError(_(
                         'Please record End Time for all open machine breaks before completing the Knitting Order.'
                     ))
+                if not mo.production_log_ids:
+                    raise UserError(_(
+                        'Please record a Production Log with Produced Qty or Waste Qty before producing.'
+                    ))
+                empty_logs = mo.production_log_ids.filtered(
+                    lambda l: l.produced_qty <= 0 and l.waste_qty <= 0
+                )
+                if empty_logs:
+                    raise UserError(_(
+                        'Please enter Produced Qty or Waste Qty in the Production Log before producing.'
+                    ))
+                active_logs = mo.production_log_ids.filtered(
+                    lambda l: l.state in ('draft', 'running', 'paused')
+                )
+                if active_logs:
+                    active_logs.action_stop()
                 if not mo.qty_producing and mo.total_logged_qty > 0:
                     mo.qty_producing = mo.total_logged_qty
 
@@ -286,7 +309,6 @@ class MrpProduction(models.Model):
                 'fabric_form': self.fabric_form,
                 'target_gsm': self.target_gsm,
                 'target_width': self.target_width,
-                'stitch_length': self.stitch_length,
                 'expected_wastage_pct': self.expected_wastage_pct,
             })
         return vals

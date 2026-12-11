@@ -32,7 +32,7 @@ class KnittingProgram(models.Model):
     bom_id = fields.Many2one(
         'mrp.bom',
         string='Bill of Materials',
-        domain="[('company_id', 'in', (False, company_id)), ('type', '=', 'normal')]",
+        domain="[('company_id', 'in', (False, company_id)), ('type', '=', 'normal'), ('product_tmpl_id.material_type', '=', 'greige_fabric')]",
         tracking=True,
         help='Optional BoM to auto-fill and scale yarn requirements by Planned Quantity.',
     )
@@ -66,17 +66,6 @@ class KnittingProgram(models.Model):
         string='Target Width (in)',
         tracking=True,
         help='Flat tube width in inches for Tubular fabric, or full open width for Open Width fabric.',
-    )
-    stitch_length = fields.Float(string='Stitch Length (mm)', tracking=True)
-    machine_gauge = fields.Char(
-        string='Gauge / Needles',
-        related='machine_id.machine_gauge',
-        readonly=True,
-    )
-    machine_diameter = fields.Char(
-        string='Cylinder Diameter',
-        related='machine_id.machine_diameter',
-        readonly=True,
     )
     planned_qty = fields.Float(
         string='Planned Quantity',
@@ -125,7 +114,7 @@ class KnittingProgram(models.Model):
     )
     machine_id = fields.Many2one(
         'mrp.workcenter',
-        string='Knitting Machine',
+        string='Work Center',
         domain="[('is_knitting_machine', '=', True), ('knitting_type', '=', knitting_type)]",
         tracking=True,
     )
@@ -203,6 +192,10 @@ class KnittingProgram(models.Model):
     has_yarn_shortage = fields.Boolean(
         string='Has Yarn Shortage',
         compute='_compute_has_yarn_shortage',
+    )
+    uom_compatibility_warning = fields.Char(
+        string='UoM Compatibility Warning',
+        compute='_compute_uom_compatibility_warning',
     )
     is_receipt_gated_mo = fields.Boolean(
         string='Receipt-Gated MO Enabled',
@@ -438,8 +431,8 @@ class KnittingProgram(models.Model):
                 return self.uom_id.round(cap)
         return machine.batch_capacity
 
-    def _get_free_knitting_machines(self, knitting_type, exclude_machine=None, match_gauge=None, match_diameter=None):
-        """Return unoccupied knitting machines of knitting_type, prioritizing gauge/diameter matches."""
+    def _get_free_knitting_machines(self, knitting_type, exclude_machine=None):
+        """Return unoccupied knitting machines of knitting_type."""
         domain = [
             ('is_knitting_machine', '=', True),
             ('knitting_type', '=', knitting_type),
@@ -461,14 +454,7 @@ class KnittingProgram(models.Model):
         if not free:
             return free
 
-        exact = free
-        if match_gauge or match_diameter:
-            exact = free.filtered(
-                lambda wc: (not match_gauge or wc.machine_gauge == match_gauge)
-                and (not match_diameter or wc.machine_diameter == match_diameter)
-            )
-        pool = exact if exact else (self.env['mrp.workcenter'] if (match_gauge or match_diameter) else free)
-        return pool.sorted(key=lambda wc: (0 if self._get_machine_batch_capacity(wc) > 0 else 1, wc.id))
+        return free.sorted(key=lambda wc: (0 if self._get_machine_batch_capacity(wc) > 0 else 1, wc.id))
 
     def _select_best_machine_for_qty(self, free_machines, target_qty):
         """Pick the free machine whose product/batch capacity best fits target_qty."""
@@ -506,8 +492,6 @@ class KnittingProgram(models.Model):
         other_free = list(self._get_free_knitting_machines(
             self.knitting_type,
             exclude_machine=primary,
-            match_gauge=primary.machine_gauge if primary else None,
-            match_diameter=primary.machine_diameter if primary else None,
         ))
 
         plan = []
@@ -597,7 +581,6 @@ class KnittingProgram(models.Model):
                 'fabric_form': self.fabric_form,
                 'target_gsm': self.target_gsm,
                 'target_width': self.target_width,
-                'stitch_length': self.stitch_length,
                 'expected_wastage_pct': self.expected_wastage_pct,
                 'production_type': 'knitting',
                 'origin': origin,
@@ -849,11 +832,11 @@ class KnittingProgram(models.Model):
             if rec.batch_qty < 0:
                 raise ValidationError(_('Batch size cannot be negative.'))
 
-    @api.constrains('rpm', 'target_gsm', 'target_width', 'stitch_length')
+    @api.constrains('rpm', 'target_gsm', 'target_width')
     def _check_technical_specs(self):
         for rec in self:
-            if any(v < 0 for v in (rec.rpm, rec.target_gsm, rec.target_width, rec.stitch_length)):
-                raise ValidationError(_('RPM, GSM, width, and stitch length cannot be negative.'))
+            if any(v < 0 for v in (rec.rpm, rec.target_gsm, rec.target_width)):
+                raise ValidationError(_('RPM, GSM, and width cannot be negative.'))
 
     @api.constrains('expected_wastage_pct')
     def _check_expected_wastage_pct(self):
@@ -872,13 +855,15 @@ class KnittingProgram(models.Model):
                     'Total Yarn Mix %% (%.2f%%) cannot exceed 100%%.'
                 ) % total_pct)
 
-    @api.constrains('product_id', 'uom_id')
-    def _check_uom_compatibility(self):
+    @api.depends('product_id', 'product_id.uom_id', 'uom_id')
+    def _compute_uom_compatibility_warning(self):
         for rec in self:
             if rec.product_id and rec.uom_id and not rec.uom_id._has_common_reference(rec.product_id.uom_id):
-                raise ValidationError(_(
+                rec.uom_compatibility_warning = _(
                     'Unit of Measure "%s" is incompatible with fabric "%s" (%s).'
-                ) % (rec.uom_id.name, rec.product_id.display_name, rec.product_id.uom_id.name))
+                ) % (rec.uom_id.name, rec.product_id.display_name, rec.product_id.uom_id.name)
+            else:
+                rec.uom_compatibility_warning = False
 
     @api.model_create_multi
     def create(self, vals_list):
