@@ -63,11 +63,6 @@ class TextileSpinningPlan(models.Model):
         ('denier', 'Denier'),
     ], string='Count Unit', default='ne')
 
-    tpi = fields.Float(
-        string='Twist (TPI)',
-        help='Turns per inch for ring spinning.',
-    )
-
     planned_qty = fields.Float(
         string='Planned Yarn Qty',
         required=True,

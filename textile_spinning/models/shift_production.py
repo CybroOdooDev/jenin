@@ -76,16 +76,6 @@ class TextileSpinningShiftEntry(models.Model):
         string='Operator',
     )
 
-    spindles_run = fields.Integer(
-        string='Spindles Run',
-        default=0,
-    )
-
-    doff_count = fields.Integer(
-        string='Doff Count',
-        default=0,
-    )
-
     produced_qty = fields.Float(
         string='Produced Qty',
         default=0.0,
@@ -156,18 +146,16 @@ class TextileSpinningShiftEntry(models.Model):
         if self.workorder_id and self.workorder_id.workcenter_id:
             self.workcenter_id = self.workorder_id.workcenter_id
 
-    @api.constrains('produced_qty', 'waste_qty', 'downtime_minutes', 'spindles_run', 'doff_count')
+    @api.constrains('produced_qty', 'waste_qty', 'downtime_minutes')
     def _check_non_negative(self):
         for rec in self:
             if (
                 rec.produced_qty < 0
                 or rec.waste_qty < 0
                 or rec.downtime_minutes < 0
-                or rec.spindles_run < 0
-                or rec.doff_count < 0
             ):
                 raise ValidationError(_(
-                    'Produced Qty, Waste Qty, Downtime, Spindles Run, and Doff Count cannot be negative.'
+                    'Produced Qty, Waste Qty, and Downtime cannot be negative.'
                 ))
 
     def action_confirm(self):

@@ -13,11 +13,6 @@
         <field name="arch" type="xml">
             <form string="Spinning Shift Production Entry">
                 <header>
-                    <button name="action_confirm"
-                            type="object"
-                            string="Confirm"
-                            class="btn-primary"
-                            invisible="state != 'draft'"/>
                     <button name="action_reset_to_draft"
                             type="object"
                             string="Reset to Draft"
@@ -43,8 +38,6 @@
                             <field name="workorder_id" readonly="state != 'draft'"/>
                             <field name="workcenter_id" readonly="state != 'draft'"/>
                             <field name="operator_id" readonly="state != 'draft'"/>
-                            <field name="spindles_run" readonly="state != 'draft'"/>
-                            <field name="doff_count" readonly="state != 'draft'"/>
                             <label for="produced_qty"/>
                             <div class="o_row">
                                 <field name="produced_qty" readonly="state != 'draft'"/>
@@ -74,8 +67,6 @@
                 <field name="yarn_id" optional="show"/>
                 <field name="workcenter_id"/>
                 <field name="operator_id" optional="show"/>
-                <field name="spindles_run" optional="show"/>
-                <field name="doff_count" optional="show"/>
                 <field name="produced_qty" sum="Total Produced"/>
                 <field name="waste_qty" sum="Total Waste"/>
                 <field name="uom_id" optional="show"/>
