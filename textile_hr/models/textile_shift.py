@@ -132,6 +132,11 @@ class TextileShiftRoster(models.Model):
     piece_rate = fields.Float(digits="Product Price", help="Company currency per output unit.")
     piece_wages = fields.Monetary(compute="_compute_piece_wages", store=True)
 
+    _one_shift_per_employee_date = models.Constraint(
+        "UNIQUE(employee_id, date)",
+        "This employee already has a shift assignment on this date.",
+    )
+
     # A singleton employee range supports GiST equality without a database extension.
     _no_employee_overlap = models.Constraint(
         "EXCLUDE USING gist (int8range(employee_id, employee_id::bigint + 1) WITH &&, "
@@ -143,6 +148,18 @@ class TextileShiftRoster(models.Model):
         "AND (output_uom_id IS NOT NULL OR (output_qty = 0 AND piece_rate = 0)))",
         "Enter nonnegative quantities and rates, and specify the output unit.",
     )
+
+    @api.constrains("employee_id", "date")
+    def _check_one_shift_per_employee_date(self):
+        # Also validate on databases where historical duplicates prevent adding the SQL constraint.
+        counts = self.sudo()._read_group(
+            [("employee_id", "in", self.employee_id.ids), ("date", "in", self.mapped("date"))],
+            ["employee_id", "date:day"],
+            ["__count"],
+        )
+        duplicates = {(employee.id, fields.Date.to_date(day)) for employee, day, count in counts if count > 1}
+        if any((roster.employee_id.id, roster.date) in duplicates for roster in self):
+            raise ValidationError(_("This employee already has a shift assignment on this date."))
 
     @api.depends("employee_id.name", "date", "shift_id.name")
     def _compute_display_name(self):

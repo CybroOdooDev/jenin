@@ -3,8 +3,4 @@ from . import account_move
 from . import mrp_production
 from . import expense_additional_cost
 from . import hr_expense
-from . import allocation
-from . import payslip_line
-from . import payroll_period
-from . import payroll_mrp_production
 from . import subcontract_mrp_production

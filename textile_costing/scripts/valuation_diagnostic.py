@@ -5,7 +5,7 @@ from collections import Counter
 modules = env['ir.module.module'].sudo().search([
     ('name', 'in', ['mrp', 'mrp_account', 'mrp_workorder', 'stock_account',
                     'mrp_subcontracting', 'mrp_subcontracting_account', 'mrp_repair',
-                    'textile_payroll', 'textile_costing'])
+                    'textile_costing'])
 ])
 log_model = env['mrp.workcenter.productivity']
 productions = env['mrp.production'].sudo().search([('state', '=', 'done')])
@@ -20,9 +20,5 @@ result = {
     'completed_manufacturing_orders': len(productions),
     'finished_product_cost_methods': dict(methods),
     'finished_product_valuation_modes': dict(valuation_modes),
-    'allocation_snapshots': env['textile.payroll.manufacturing.allocation'].sudo().search_count([]),
-    'approved_or_paid_payroll_periods': env['textile.payroll.period'].sudo().search_count([
-        ('state', 'in', ('approved', 'paid')),
-    ]),
 }
 print('TEXTILE_VALUATION_DIAGNOSTIC=' + json.dumps(result, sort_keys=True))
