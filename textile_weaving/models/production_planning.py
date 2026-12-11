@@ -183,34 +183,9 @@ class TextileProductionPlanning(models.Model):
         help='Per-beam and section breakdown for warping.',
     )
 
-    sizing_set_no = fields.Char(
-        string='Sizing Set No.',
-        help='Reference or batch number for the sizing set.',
-    )
-
     sizing_pickup_percent = fields.Float(
         string='Chemical Pickup %',
         help='Target size pickup percentage on warp yarn weight.',
-    )
-
-    sizing_set_length = fields.Float(
-        string='Set Length',
-        help='Planned length for the sizing set.',
-    )
-
-    sizing_speed = fields.Float(
-        string='Sizing Speed (m/min)',
-        help='Target machine speed during sizing.',
-    )
-
-    sizing_temperature = fields.Float(
-        string='Sizing Temp (°C)',
-        help='Target size box / drying temperature in °C.',
-    )
-
-    sizing_moisture_percent = fields.Float(
-        string='Target Moisture %',
-        help='Target residual moisture percentage after sizing.',
     )
 
     sizing_line_ids = fields.One2many(

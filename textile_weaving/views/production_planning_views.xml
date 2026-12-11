@@ -187,16 +187,7 @@
                         </page>
                         <page string="Sizing Plan" name="sizing_plan">
                             <group>
-                                <group>
-                                    <field name="sizing_set_no" readonly="state != 'draft'"/>
-                                    <field name="sizing_pickup_percent" readonly="state != 'draft'"/>
-                                    <field name="sizing_set_length" readonly="state != 'draft'"/>
-                                </group>
-                                <group>
-                                    <field name="sizing_speed" readonly="state != 'draft'"/>
-                                    <field name="sizing_temperature" readonly="state != 'draft'"/>
-                                    <field name="sizing_moisture_percent" readonly="state != 'draft'"/>
-                                </group>
+                                <field name="sizing_pickup_percent" readonly="state != 'draft'"/>
                             </group>
                             <field name="sizing_line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">

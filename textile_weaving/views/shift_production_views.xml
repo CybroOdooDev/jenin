@@ -13,11 +13,6 @@
         <field name="arch" type="xml">
             <form string="Shift Production Entry">
                 <header>
-                    <button name="action_confirm"
-                            type="object"
-                            string="Confirm"
-                            class="btn-primary"
-                            invisible="state != 'draft'"/>
                     <button name="action_reset_to_draft"
                             type="object"
                             string="Reset to Draft"
