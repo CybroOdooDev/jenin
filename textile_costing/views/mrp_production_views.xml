@@ -21,6 +21,7 @@
                         <field name="textile_material_cost" string="Materials"/>
                         <field name="textile_operation_cost" string="Operations"/>
                         <field name="extra_cost" string="Order extra cost per product unit" readonly="1" invisible="not bom_id"/>
+                        <field name="textile_extra_cost" invisible="1"/>
                         <field name="textile_total_cost" string="Production cost before additional costs"/>
                         <field name="textile_additional_cost_total" string="Additional reporting costs"/>
                         <field name="textile_management_total_cost" string="Total reporting cost"/>
