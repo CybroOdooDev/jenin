@@ -12,8 +12,14 @@ class TextileDashboard(models.AbstractModel):
 
     @api.model
     def _get_date_bounds(self, date_range):
+        """Return (start_date, end_date, label). start_date is False for 'all_time'."""
         today = fields.Date.context_today(self)
-        if date_range == 'last_30_days':
+        if date_range == 'all_time':
+            return False, today, _('All Time')
+        if date_range == 'last_7_days':
+            start_date = today - timedelta(days=7)
+            label = _('Last Week')
+        elif date_range == 'last_30_days':
             start_date = today - timedelta(days=30)
             label = _('Last 30 Days')
         elif date_range == 'last_6_months':
@@ -28,13 +34,22 @@ class TextileDashboard(models.AbstractModel):
         return start_date, today, label
 
     @api.model
-    def get_dashboard_data(self, date_range='this_month'):
+    def get_dashboard_data(self, date_range='this_month', orders_range=None):
+        """Dashboard payload.
+
+        :param date_range: period for sales KPIs and order fulfillment.
+        :param orders_range: period for the completed-orders breakdown
+            (defaults to ``date_range``).
+        """
         company = self.env.company
         company_id = company.id
         currency_symbol = company.currency_id.symbol or ''
         today = fields.Date.context_today(self)
         start_date, end_date, range_label = self._get_date_bounds(date_range)
-        start_dt_str = fields.Datetime.to_string(start_date)
+        orders_start, _orders_end, orders_label = self._get_date_bounds(orders_range or date_range)
+
+        def _since(field_name, start):
+            return [(field_name, '>=', fields.Datetime.to_string(start))] if start else []
 
         Mo = self.env['mrp.production']
         Workorder = self.env['mrp.workorder']
@@ -61,8 +76,7 @@ class TextileDashboard(models.AbstractModel):
             knitting_done_domain = base_mo_domain + [
                 ('production_type', '=', 'knitting'),
                 ('state', '=', 'done'),
-                ('date_finished', '>=', start_dt_str),
-            ]
+            ] + _since('date_finished', orders_start)
         else:
             knitting_active_domain = [('id', '=', 0)]
             knitting_done_domain = [('id', '=', 0)]
@@ -75,8 +89,7 @@ class TextileDashboard(models.AbstractModel):
             weaving_done_domain = base_mo_domain + [
                 ('production_planning_id', '!=', False),
                 ('state', '=', 'done'),
-                ('date_finished', '>=', start_dt_str),
-            ]
+            ] + _since('date_finished', orders_start)
         else:
             weaving_active_domain = [('id', '=', 0)]
             weaving_done_domain = [('id', '=', 0)]
@@ -98,8 +111,7 @@ class TextileDashboard(models.AbstractModel):
         sales_range_domain = [
             ('company_id', '=', company_id),
             ('state', 'in', ('sale', 'done')),
-            ('date_order', '>=', start_dt_str),
-        ]
+        ] + _since('date_order', start_date)
         if 'is_textile_order' in SaleOrder._fields:
             sales_range_domain.append(('is_textile_order', '=', True))
         sales_in_range = SaleOrder.search(sales_range_domain)
@@ -118,6 +130,8 @@ class TextileDashboard(models.AbstractModel):
             ('company_id', '=', company_id),
             ('state', '=', 'purchase'),
         ]
+        if 'is_material_po' in PurchaseOrder._fields:
+            open_po_domain.append(('is_material_po', '=', True))
         open_pos = PurchaseOrder.search(open_po_domain)
         open_po_total = round(sum(open_pos.mapped('amount_total')), 2)
         pending_receipts_domain = [
@@ -125,6 +139,8 @@ class TextileDashboard(models.AbstractModel):
             ('picking_type_code', '=', 'incoming'),
             ('state', 'in', ('assigned', 'confirmed', 'waiting')),
         ]
+        if 'is_material_po' in PurchaseOrder._fields:
+            pending_receipts_domain.append(('purchase_id.is_material_po', '=', True))
         pending_receipts_count = Picking.search_count(pending_receipts_domain)
 
         # ---------------------------------------------------------------------
@@ -184,22 +200,28 @@ class TextileDashboard(models.AbstractModel):
             active_dye_batches = DyeBatch.search_count(dye_domain)
 
         # ---------------------------------------------------------------------
-        # 4. Inventory & Capacity Levels (with Orderpoint target scaling)
+        # 4. Inventory on Hand & Capacity (with Orderpoint target scaling)
         # ---------------------------------------------------------------------
-        def _stock_level_row(material_code, label, fallback_uom='kg'):
+        def _stock_row(material_code, label, initials, description, fallback_uom='kg'):
+            row = {
+                'key': material_code,
+                'initials': initials,
+                'label': label,
+                'value': f"0.00 {fallback_uom}",
+                'sub': description,
+                'tag': _('Out of stock'),
+                'tag_level': 'danger',
+                'domain': False,
+            }
             if 'material_type' not in Product._fields:
-                return {
-                    'label': label,
-                    'value': f"0.00 {fallback_uom}",
-                    'has_target': False,
-                    'pct': 0.0,
-                    'target_label': _('No target set'),
-                    'color': 'bg-secondary',
-                }
-            products = Product.search([
+                row.update(tag=_('Not tracked'), tag_level='muted')
+                return row
+            product_domain = [
                 ('material_type', '=', material_code),
                 '|', ('company_id', '=', False), ('company_id', '=', company_id),
-            ])
+            ]
+            products = Product.search(product_domain)
+            row['domain'] = product_domain
             uom_totals = {}
             for prod in products:
                 uname = prod.uom_id.name or fallback_uom
@@ -207,36 +229,30 @@ class TextileDashboard(models.AbstractModel):
 
             non_zero = [(uname, round(val, 2)) for uname, val in uom_totals.items() if val]
             if non_zero:
-                value_str = ' · '.join(f"{val:,.2f} {uname}" for uname, val in non_zero)
+                # Primary figure: the material's natural unit if stocked, else the largest.
+                primary = next((x for x in non_zero if x[0] == fallback_uom), None) \
+                    or max(non_zero, key=lambda x: x[1])
+                row['value'] = f"{primary[1]:,.2f} {primary[0]}"
+                others = [x for x in non_zero if x is not primary]
+                if others:
+                    row['sub'] = ' · '.join(f"{val:,.2f} {uname}" for uname, val in others)
+                row.update(tag=_('On hand'), tag_level='success')
             else:
-                default_uom = next(iter(uom_totals), fallback_uom)
-                value_str = f"0.00 {default_uom}"
+                row['value'] = f"0.00 {next(iter(uom_totals), fallback_uom)}"
 
-            qty = round(sum(products.mapped('qty_available')), 2)
+            qty = sum(products.mapped('qty_available'))
             orderpoints = Orderpoint.search([
                 ('product_id', 'in', products.ids),
                 ('company_id', '=', company_id),
             ])
             target_qty = sum(orderpoints.mapped('product_max_qty'))
-            if target_qty > 0 and len(uom_totals) <= 1:
+            if target_qty > 0 and len(uom_totals) <= 1 and qty > 0:
                 pct = min(100.0, round((qty / target_qty) * 100.0, 1))
-                uom_label = next(iter(uom_totals), fallback_uom)
-                return {
-                    'label': label,
-                    'value': value_str,
-                    'has_target': True,
-                    'pct': pct,
-                    'target_label': f"{pct}% of {target_qty:,.0f} {uom_label} max",
-                    'color': 'bg-success' if pct >= 50 else ('bg-warning' if pct >= 25 else 'bg-danger'),
-                }
-            return {
-                'label': label,
-                'value': value_str,
-                'has_target': False,
-                'pct': 0.0,
-                'target_label': _('On Hand'),
-                'color': 'bg-secondary',
-            }
+                if pct < 25:
+                    row.update(tag=_('Low stock'), tag_level='danger')
+                elif pct < 50:
+                    row.update(tag=_('Running low'), tag_level='warning')
+            return row
 
         # Knitting & Weaving machine utilization
         total_knitting_machines = 0
@@ -274,35 +290,34 @@ class TextileDashboard(models.AbstractModel):
             if total_weaving_machines else 0.0
         )
 
-        levels = [
-            _stock_level_row('yarn', _('Raw Yarn Stock'), 'kg'),
-            _stock_level_row('greige_fabric', _('Greige Fabric Stock'), 'kg'),
-            _stock_level_row('finished_fabric', _('Finished Fabric Stock'), 'm'),
+        stock = [
+            _stock_row('yarn', _('Raw Yarn'), 'RY', _('Yarn stores'), 'kg'),
+            _stock_row('greige_fabric', _('Greige Fabric'), 'GF', _('Awaiting processing'), 'kg'),
+            _stock_row('finished_fabric', _('Finished Fabric'), 'FF', _('Ready to ship'), 'm'),
             {
-                'label': _('Knitting Machine Utilization'),
-                'value': f"{running_knitting_machines} / {total_knitting_machines} Running",
-                'has_target': True,
-                'pct': knitting_util_pct,
-                'target_label': f"{knitting_util_pct}%",
-                'color': 'bg-primary',
-            },
-            {
-                'label': _('Weaving Loom Utilization'),
-                'value': f"{running_weaving_machines} / {total_weaving_machines} Running",
-                'has_target': True,
-                'pct': weaving_util_pct,
-                'target_label': f"{weaving_util_pct}%",
-                'color': 'bg-info',
-            },
-            {
-                'label': _('Order Fulfillment Rate'),
-                'value': f"{fulfillment_rate}%",
-                'has_target': True,
-                'pct': fulfillment_rate,
-                'target_label': f"{delivered_count} / {len(sales_in_range)} orders",
-                'color': 'bg-success',
+                'key': 'dye_batches',
+                'initials': 'DB',
+                'label': _('Dye Batches'),
+                'value': str(active_dye_batches),
+                'sub': _('In process'),
+                'tag': _('Active') if active_dye_batches else _('Idle'),
+                'tag_level': 'success' if active_dye_batches else 'muted',
+                'domain': dye_domain if DyeBatch is not None else False,
             },
         ]
+
+        capacity = {
+            'knitting_running': running_knitting_machines,
+            'knitting_total': total_knitting_machines,
+            'knitting_pct': knitting_util_pct,
+            'weaving_running': running_weaving_machines,
+            'weaving_total': total_weaving_machines,
+            'weaving_pct': weaving_util_pct,
+            'fulfillment_rate': fulfillment_rate,
+            'delivered_count': delivered_count,
+            'sales_count': len(sales_in_range),
+            'avg_wastage_pct': avg_wastage_pct,
+        }
 
         # ---------------------------------------------------------------------
         # 5. Operational Alerts & Queue (optional modules)
@@ -362,12 +377,15 @@ class TextileDashboard(models.AbstractModel):
             if 'is_textile_order' in SaleOrder._fields:
                 m_sales_domain.append(('is_textile_order', '=', True))
             m_sales = SaleOrder.search(m_sales_domain)
-            m_purchases = PurchaseOrder.search([
+            m_purchase_domain = [
                 ('company_id', '=', company_id),
                 ('state', 'in', ('purchase', 'done')),
                 ('date_order', '>=', fields.Datetime.to_string(m_start)),
                 ('date_order', '<', fields.Datetime.to_string(m_next)),
-            ])
+            ]
+            if 'is_material_po' in PurchaseOrder._fields:
+                m_purchase_domain.append(('is_material_po', '=', True))
+            m_purchases = PurchaseOrder.search(m_purchase_domain)
             sales_series.append(round(sum(m_sales.mapped('amount_total')), 2))
             purchase_series.append(round(sum(m_purchases.mapped('amount_total')), 2))
 
@@ -381,11 +399,14 @@ class TextileDashboard(models.AbstractModel):
                 'sales_range_total': sales_range_total,
                 'to_deliver_count': len(to_deliver_sales),
                 'open_po_total': open_po_total,
+                'open_po_count': len(open_pos),
                 'pending_receipts': pending_receipts_count,
                 'open_qc_alerts': open_qc_alerts + failed_qc_checks,
                 'pending_qc_checks': pending_qc_checks,
             },
-            'levels': levels,
+            'orders_label': orders_label,
+            'stock': stock,
+            'capacity': capacity,
             'alerts': {
                 'shortage_slips': shortage_slips,
                 'open_maintenance': open_maintenance,
@@ -422,6 +443,9 @@ class TextileDashboard(models.AbstractModel):
                 'pending_gatepasses': gatepass_domain,
                 'dye_batches': dye_domain,
                 'employees': employees_domain,
+                'completed_orders': [('id', 'in', (knitting_done_mos | weaving_done_mos).ids)],
+                'knitting_machines': [('is_knitting_machine', '=', True)] if 'is_knitting_machine' in Workcenter._fields else [],
+                'weaving_machines': [('id', 'in', weaving_wcs.ids)],
             },
             'installed': {
                 'quality_alert': QualityAlert is not None,

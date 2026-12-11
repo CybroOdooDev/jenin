@@ -1,233 +1,308 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
+
+    <t t-name="textile_dashboard.PeriodTabs">
+        <div class="o_td_tabs">
+            <t t-foreach="this.periods" t-as="p" t-key="p.key">
+                <button type="button" class="o_td_tab"
+                        t-att-class="{ 'active': current === p.key }"
+                        t-att-disabled="this.loading()"
+                        t-on-click="() => this.setPeriod(which, p.key)"
+                        t-out="p.label"/>
+            </t>
+        </div>
+    </t>
+
     <t t-name="textile_dashboard.TextileDashboard">
-        <div class="o_textile_dashboard h-100 overflow-auto bg-view p-3 p-md-4">
-            <!-- Header + Refresh -->
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-                <div>
-                    <h2 class="mb-1 fw-bold">Dashboard</h2>
-                    <p class="text-muted mb-0">Live production &amp; textile operations</p>
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span t-if="this.lastUpdated()" class="text-muted small ms-1">
-                        Updated <t t-esc="this.lastUpdated()"/>
-                    </span>
-                    <button class="btn btn-primary btn-sm" t-on-click="() => this.onRefresh()" t-att-disabled="this.loading()">
-                        <i class="fa fa-refresh me-1" t-att-class="{ 'fa-spin': this.loading() }"/>
-                        Refresh
-                    </button>
-                </div>
-            </div>
+        <div class="o_textile_dashboard">
+            <div class="o_td_board">
 
-            <t t-if="this.data()">
-                <t t-set="kpis" t-value="this.data().kpis"/>
-                <t t-set="alerts" t-value="this.data().alerts"/>
-                <t t-set="domains" t-value="this.data().domains"/>
-                <t t-set="installed" t-value="this.data().installed"/>
-
-                <!-- Row 1: 4 Executive KPI Cards -->
-                <div class="row g-3 mb-4">
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="card h-100 shadow-sm o_td_clickable"
-                             t-on-click="() => this.openList('mrp.production', 'Active Production Orders', domains.active_production)">
-                            <div class="card-body">
-                                <div class="text-uppercase text-muted small fw-semibold mb-1">Active Production</div>
-                                <div class="fs-2 fw-bold mb-1" t-esc="kpis.active_production"/>
-                                <div class="text-muted small">
-                                    <span t-esc="kpis.active_knitting"/> Knitting ·
-                                    <span t-esc="kpis.active_weaving"/> Weaving
-                                </div>
-                            </div>
-                        </div>
+                <!-- Header -->
+                <div class="o_td_header">
+                    <div>
+                        <h1>Dashboard</h1>
+                        <p>Live production &amp; textile operations</p>
                     </div>
-
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="card h-100 shadow-sm o_td_clickable"
-                             t-on-click="() => this.openList('sale.order', 'Sales (' + this.data().range_label + ')', domains.sales_range)">
-                            <div class="card-body">
-                                <div class="text-uppercase text-muted small fw-semibold mb-1">
-                                    Sales (<span t-esc="this.data().range_label"/>)
-                                </div>
-                                <div class="fs-2 fw-bold mb-1" t-esc="this.formatMoney(kpis.sales_range_total)"/>
-                                <div class="small">
-                                    <a href="#" class="text-decoration-none"
-                                       t-on-click.stop.prevent="() => this.openList('sale.order', 'Orders to Deliver', domains.to_deliver_sales)">
-                                        <span t-esc="kpis.to_deliver_count"/> Orders to deliver
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="o_td_header_actions">
+                        <span t-if="this.lastUpdated()" class="o_td_updated">
+                            Updated <t t-out="this.lastUpdated()"/>
+                        </span>
+                        <button type="button" class="o_td_refresh"
+                                t-on-click="() => this.onRefresh()"
+                                t-att-disabled="this.loading()">
+                            <span class="o_td_spinner" t-att-class="{ 'spinning': this.loading() }"/>
+                            Refresh
+                        </button>
                     </div>
+                </div>
 
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="card h-100 shadow-sm o_td_clickable"
+                <t t-if="this.data()">
+                    <t t-set="kpis" t-value="this.data().kpis"/>
+                    <t t-set="domains" t-value="this.data().domains"/>
+                    <t t-set="installed" t-value="this.data().installed"/>
+
+                    <!-- Row 1: hero + KPIs -->
+                    <div class="o_td_row">
+                        <div class="o_td_hero o_td_clickable"
                              t-on-click="() => this.openList('purchase.order', 'Open Purchase Orders', domains.open_pos)">
-                            <div class="card-body">
-                                <div class="text-uppercase text-muted small fw-semibold mb-1">Open Purchases</div>
-                                <div class="fs-2 fw-bold mb-1" t-esc="this.formatMoney(kpis.open_po_total)"/>
-                                <div class="small">
-                                    <a href="#" class="text-decoration-none"
+                            <div class="o_td_hero_glow"/>
+                            <div class="o_td_hero_body">
+                                <div class="o_td_hero_text">
+                                    <a href="#" class="o_td_hero_pill"
                                        t-on-click.stop.prevent="() => this.openList('stock.picking', 'Pending Receipts', domains.pending_receipts)">
-                                        <span t-esc="kpis.pending_receipts"/> Receipts pending
+                                        <t t-out="kpis.pending_receipts"/> receipts pending
+                                    </a>
+                                    <div>
+                                        <div class="o_td_hero_value" t-att-title="this.formatMoney(kpis.open_po_total)"
+                                             t-out="this.compactMoney(kpis.open_po_total)"/>
+                                        <div class="o_td_hero_label">Open Purchases</div>
+                                    </div>
+                                </div>
+                                <div class="o_td_hero_bars">
+                                    <t t-foreach="this.heroBars" t-as="b" t-key="b_index">
+                                        <div class="o_td_hero_bar" t-att-class="{ 'current': b.current }"
+                                             t-att-title="b.label"
+                                             t-attf-style="height: {{ b.height }}%;"/>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="o_td_card o_td_kpi o_td_clickable"
+                             t-on-click="() => this.openList('mrp.production', 'Active Production Orders', domains.active_production)">
+                            <div class="o_td_kpi_head">
+                                <span>Active Production</span>
+                                <span class="o_td_kpi_arrow">↗</span>
+                            </div>
+                            <div>
+                                <div class="o_td_kpi_value" t-out="kpis.active_production"/>
+                                <div class="o_td_chips">
+                                    <span class="o_td_chip o_td_chip_indigo"><t t-out="kpis.active_knitting"/> Knitting</span>
+                                    <span class="o_td_chip o_td_chip_violet"><t t-out="kpis.active_weaving"/> Weaving</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="o_td_card o_td_kpi o_td_clickable"
+                             t-on-click="() => this.openList('sale.order', 'Sales (' + this.data().range_label + ')', domains.sales_range)">
+                            <div class="o_td_kpi_head">
+                                <span>Sales · <t t-out="this.data().range_label"/></span>
+                                <span class="o_td_kpi_arrow">↗</span>
+                            </div>
+                            <div>
+                                <div class="o_td_kpi_value" t-att-title="this.formatMoney(kpis.sales_range_total)"
+                                     t-out="this.compactMoney(kpis.sales_range_total)"/>
+                                <div class="o_td_chips">
+                                    <a href="#" class="o_td_chip o_td_chip_teal"
+                                       t-on-click.stop.prevent="() => this.openList('sale.order', 'Orders to Deliver', domains.to_deliver_sales)">
+                                        <t t-out="kpis.to_deliver_count"/> orders to deliver
                                     </a>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="card h-100 shadow-sm"
+                        <div class="o_td_card o_td_kpi"
                              t-att-class="{ 'o_td_clickable': installed.quality_alert or installed.quality_check }"
                              t-on-click="() => installed.quality_alert ? this.openList('textile.quality.alert', 'Open Quality Alerts', domains.qc_alerts) : (installed.quality_check ? this.openList('textile.quality.check', 'Failed Quality Checks', domains.qc_failed) : null)">
-                            <div class="card-body">
-                                <div class="text-uppercase text-muted small fw-semibold mb-1">Quality &amp; Lab Alerts</div>
-                                <div class="fs-2 fw-bold mb-1" t-att-class="kpis.open_qc_alerts ? 'text-danger' : ''"
-                                     t-esc="kpis.open_qc_alerts"/>
-                                <div class="text-muted small">
-                                    <span t-esc="kpis.pending_qc_checks"/> Checks pending
-                                </div>
+                            <div class="o_td_kpi_head">
+                                <span>Quality &amp; Lab Alerts</span>
+                                <span class="o_td_kpi_arrow">↗</span>
                             </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Row 2: Inventory & Capacity Levels + Operational Alerts -->
-                <div class="row g-3 mb-4">
-                    <div class="col-12 col-lg-8">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent fw-semibold">
-                                Inventory &amp; Capacity Levels
-                            </div>
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle mb-0">
-                                    <thead class="table-light">
-                                        <tr>
-                                            <th>Metric / Category</th>
-                                            <th class="text-end">Current Value</th>
-                                            <th>Status / Utilization</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <t t-foreach="this.data().levels" t-as="lvl" t-key="lvl.label">
-                                            <tr>
-                                                <td t-esc="lvl.label"/>
-                                                <td class="text-end fw-semibold" t-esc="lvl.value"/>
-                                                <td>
-                                                    <t t-if="lvl.has_target">
-                                                        <div class="d-flex align-items-center gap-2">
-                                                            <div class="progress flex-grow-1" style="height: 10px;">
-                                                                <div class="progress-bar"
-                                                                     t-att-class="lvl.color"
-                                                                     role="progressbar"
-                                                                     t-attf-style="width: {{ lvl.pct }}%;"
-                                                                     t-att-aria-valuenow="lvl.pct"
-                                                                     aria-valuemin="0"
-                                                                     aria-valuemax="100"/>
-                                                            </div>
-                                                            <span class="text-muted small text-nowrap" t-esc="lvl.target_label"/>
-                                                        </div>
-                                                    </t>
-                                                    <t t-else="">
-                                                        <div class="text-end">
-                                                            <span class="badge text-bg-light border text-muted" t-esc="lvl.target_label"/>
-                                                        </div>
-                                                    </t>
-                                                </td>
-                                            </tr>
-                                        </t>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-lg-4">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent fw-semibold">
-                                Operational Alerts &amp; Queue
-                            </div>
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item d-flex justify-content-between align-items-center"
-                                    t-att-class="{ 'o_td_clickable': installed.knit_req }"
-                                    t-on-click="() => installed.knit_req ? this.openList('knitting.material.requisition', 'Yarn Shortage Requisitions', domains.shortage_knit) : null">
-                                    <span>Yarn Requisition Shortages</span>
-                                    <span class="badge rounded-pill"
-                                          t-att-class="alerts.shortage_slips ? 'text-bg-danger' : 'text-bg-secondary'"
-                                          t-esc="alerts.shortage_slips"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_td_clickable"
-                                    t-on-click="() => this.openList('maintenance.request', 'Open Maintenance Requests', domains.open_maintenance)">
-                                    <span>Equipment Maintenance Open</span>
-                                    <span class="badge rounded-pill"
-                                          t-att-class="alerts.open_maintenance ? 'text-bg-warning' : 'text-bg-secondary'"
-                                          t-esc="alerts.open_maintenance"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_td_clickable"
-                                    t-on-click="() => this.openList('stock.picking', 'Pending Gate Passes', domains.pending_gatepasses)">
-                                    <span>Pending Gate Passes</span>
-                                    <span class="badge text-bg-info rounded-pill" t-esc="alerts.pending_gatepasses"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center"
-                                    t-att-class="{ 'o_td_clickable': installed.quality_check }"
-                                    t-on-click="() => installed.quality_check ? this.openList('textile.quality.check', 'Failed Quality Checks', domains.qc_failed) : null">
-                                    <span>
-                                        Failed QC Checks
-                                        <span class="text-muted small">(<t t-esc="alerts.qc_rejection_rate"/>% reject)</span>
+                            <div>
+                                <div class="o_td_kpi_value" t-att-class="{ 'o_td_danger': kpis.open_qc_alerts }"
+                                     t-out="kpis.open_qc_alerts"/>
+                                <div class="o_td_chips">
+                                    <span class="o_td_chip o_td_chip_coral">
+                                        <t t-out="kpis.pending_qc_checks"/> check<t t-if="kpis.pending_qc_checks !== 1">s</t> pending
                                     </span>
-                                    <span class="badge rounded-pill"
-                                          t-att-class="alerts.failed_qc_checks ? 'text-bg-danger' : 'text-bg-secondary'"
-                                          t-esc="alerts.failed_qc_checks"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Avg. Knitting Wastage</span>
-                                    <span class="badge text-bg-secondary rounded-pill"><t t-esc="alerts.avg_wastage_pct"/>%</span>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center"
-                                    t-att-class="{ 'o_td_clickable': installed.dye_batch }"
-                                    t-on-click="() => installed.dye_batch ? this.openList('textile.dye.batch', 'Active Dye Batches', domains.dye_batches) : null">
-                                    <span>Active Dye Batches</span>
-                                    <span class="badge text-bg-secondary rounded-pill" t-esc="alerts.active_dye_batches"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_td_clickable"
-                                    t-on-click="() => this.openList('hr.employee', 'Employees', domains.employees)">
-                                    <span>Total Employees</span>
-                                    <span class="badge text-bg-success rounded-pill" t-esc="alerts.employees_total"/>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Row 3: 2 Cross-Module Charts -->
-                <div class="row g-3">
-                    <div class="col-12 col-lg-5">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-                                <span class="fw-semibold">Completed Orders by Department</span>
-                                <span class="text-muted small" t-esc="this.data().range_label"/>
-                            </div>
-                            <div class="card-body">
-                                <div class="o_td_chart_box">
-                                    <canvas t-ref="this.deptChart.ref"/>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-12 col-lg-7">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent fw-semibold">
-                                Sales vs. Purchase (Last 6 Months)
+                    <!-- Row 2: capacity, completed orders, alerts -->
+                    <div class="o_td_row">
+                        <t t-set="gauge" t-value="this.gauge"/>
+                        <div class="o_td_card o_td_capacity">
+                            <div class="o_td_card_head">
+                                <span class="o_td_card_title">Capacity Utilization</span>
+                                <t t-call="textile_dashboard.PeriodTabs" current="this.period()" which="'main'"/>
                             </div>
-                            <div class="card-body">
-                                <div class="o_td_chart_box">
-                                    <canvas t-ref="this.salesPurchaseChart.ref"/>
+                            <div class="o_td_gauge">
+                                <svg viewBox="-24 -24 368 196">
+                                    <path d="M 2 160 A 158 158 0 0 1 318 160" fill="none" stroke="#94A3B8" stroke-width="7" stroke-dasharray="1.4 7"/>
+                                    <path d="M 30 160 A 130 130 0 0 1 290 160" fill="none" stroke="#E6ECF2" stroke-width="22" stroke-linecap="round"/>
+                                    <path t-if="gauge.knitPath" t-att-d="gauge.knitPath" fill="none" stroke="#1E3A5F" stroke-width="22" stroke-linecap="round"/>
+                                    <path d="M 60 160 A 100 100 0 0 1 260 160" fill="none" stroke="#EDF3F5" stroke-width="12" stroke-linecap="round"/>
+                                    <path t-if="gauge.weavePath" t-att-d="gauge.weavePath" fill="none" stroke="#0D7A7E" stroke-width="12" stroke-linecap="round"/>
+                                    <text x="-14" y="164" text-anchor="end">0</text>
+                                    <text x="40" y="40" text-anchor="end">25</text>
+                                    <text x="160" y="-10" text-anchor="middle">50</text>
+                                    <text x="280" y="40">75</text>
+                                    <text x="334" y="164">100</text>
+                                </svg>
+                                <div class="o_td_gauge_values">
+                                    <div>
+                                        <div class="o_td_gauge_num"><t t-out="gauge.knit"/>%</div>
+                                        <div class="o_td_legend"><i style="background:#1E3A5F"/>Knitting</div>
+                                    </div>
+                                    <div>
+                                        <div class="o_td_gauge_num"><t t-out="gauge.weave"/>%</div>
+                                        <div class="o_td_legend"><i style="background:#0D7A7E"/>Weaving</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="o_td_lines">
+                                <t t-foreach="this.capacityLines" t-as="l" t-key="l.key">
+                                    <div class="o_td_line" t-att-class="{ 'o_td_clickable': l.open }"
+                                         t-on-click="() => l.open and l.open()">
+                                        <div t-attf-class="o_td_line_fill o_td_line_{{ l.mod }}"
+                                             t-attf-style="width: {{ Math.min(l.pct, 100) }}%;">
+                                            <span class="o_td_line_label" t-out="l.label"/>
+                                            <span class="o_td_line_tick"/>
+                                        </div>
+                                        <span class="o_td_line_value" t-out="l.value"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <t t-set="donut" t-value="this.donut"/>
+                        <div class="o_td_card o_td_orders">
+                            <div class="o_td_card_head">
+                                <span class="o_td_card_title">Completed Orders</span>
+                                <t t-call="textile_dashboard.PeriodTabs" current="this.orderPeriod()" which="'orders'"/>
+                            </div>
+                            <div class="o_td_donut_wrap">
+                                <div class="o_td_donut o_td_clickable"
+                                     t-on-click="() => this.openList('mrp.production', 'Completed Orders (' + this.data().orders_label + ')', domains.completed_orders)">
+                                    <svg viewBox="0 0 220 220">
+                                        <circle cx="110" cy="110" r="78" fill="none" stroke="#EDF2F7" stroke-width="34"/>
+                                        <circle t-if="donut.knit" cx="110" cy="110" r="78" fill="none" stroke="#1E3A5F"
+                                                class="o_td_seg o_td_seg_knit"
+                                                t-att-stroke-width="donut.knitW"
+                                                t-att-stroke-dasharray="donut.knitDash"
+                                                stroke-dashoffset="0"
+                                                transform="rotate(-90 110 110)"
+                                                t-on-mouseenter="() => this.hoverSeg.set('k')"
+                                                t-on-mouseleave="() => this.hoverSeg.set(null)"/>
+                                        <circle t-if="donut.weave" cx="110" cy="110" r="78" fill="none" stroke="#0D7A7E"
+                                                class="o_td_seg"
+                                                t-att-stroke-width="donut.weaveW"
+                                                t-att-stroke-dasharray="donut.weaveDash"
+                                                t-att-stroke-dashoffset="donut.weaveOff"
+                                                transform="rotate(-90 110 110)"
+                                                t-on-mouseenter="() => this.hoverSeg.set('w')"
+                                                t-on-mouseleave="() => this.hoverSeg.set(null)"/>
+                                    </svg>
+                                    <div class="o_td_donut_center">
+                                        <div class="o_td_donut_num" t-out="donut.center"/>
+                                        <div class="o_td_donut_label" t-out="donut.centerLabel"/>
+                                    </div>
+                                    <span t-if="donut.knit" class="o_td_donut_tag o_td_donut_tag_knit"
+                                          t-attf-style="left: {{ donut.knitPos.x }}%; top: {{ donut.knitPos.y }}%;">
+                                        <t t-out="donut.knitPct"/>%
+                                    </span>
+                                    <span t-if="donut.weave" class="o_td_donut_tag o_td_donut_tag_weave"
+                                          t-attf-style="left: {{ donut.weavePos.x }}%; top: {{ donut.weavePos.y }}%;">
+                                        <t t-out="donut.weavePct"/>%
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="o_td_donut_legend">
+                                <span><i style="background:#1E3A5F"/>Knitting · <t t-out="donut.knit"/></span>
+                                <span><i style="background:#0D7A7E"/>Weaving · <t t-out="donut.weave"/></span>
+                            </div>
+                        </div>
+
+                        <div class="o_td_card o_td_alerts">
+                            <div class="o_td_card_head mb-2">
+                                <span class="o_td_card_title">Alerts &amp; Queue</span>
+                                <span class="o_td_outline_pill"><t t-out="this.alertTotal"/> open</span>
+                            </div>
+                            <t t-foreach="this.alerts" t-as="a" t-key="a.key">
+                                <div class="o_td_alert" t-att-class="{ 'o_td_clickable': a.open }"
+                                     t-on-click="() => a.open and a.open()">
+                                    <div class="o_td_alert_text">
+                                        <div class="o_td_alert_label" t-out="a.label"/>
+                                        <div t-if="a.note" class="o_td_alert_note" t-out="a.note"/>
+                                    </div>
+                                    <span t-attf-class="o_td_badge o_td_badge_{{ a.tone }}" t-out="a.value"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: sales vs purchases, inventory -->
+                    <div class="o_td_row">
+                        <t t-set="chart" t-value="this.salesChart"/>
+                        <div class="o_td_card o_td_sales">
+                            <div class="o_td_card_head">
+                                <div>
+                                    <div class="o_td_card_title">Sales vs. Purchases</div>
+                                    <div class="o_td_card_sub">Last 6 months</div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="o_td_toggle o_td_toggle_sales"
+                                            t-att-class="{ 'active': this.showSales() }"
+                                            t-on-click="() => this.showSales.set(!this.showSales())">Sales</button>
+                                    <button type="button" class="o_td_toggle o_td_toggle_purch"
+                                            t-att-class="{ 'active': this.showPurch() }"
+                                            t-on-click="() => this.showPurch.set(!this.showPurch())">Purchases</button>
+                                </div>
+                            </div>
+                            <div class="o_td_bars">
+                                <div class="o_td_axis">
+                                    <t t-foreach="chart.ticks" t-as="tick" t-key="tick_index">
+                                        <span t-out="tick"/>
+                                    </t>
+                                </div>
+                                <div class="o_td_months">
+                                    <t t-foreach="chart.months" t-as="m" t-key="m.index">
+                                        <div class="o_td_month"
+                                             t-on-mouseenter="() => this.hoverMonth.set(m.index)"
+                                             t-on-mouseleave="() => this.hoverMonth.set(-1)">
+                                            <div class="o_td_month_col" t-att-class="{ 'hover': m.hover }">
+                                                <div t-if="m.hover" class="o_td_tooltip">
+                                                    <div>Sales <b class="o_td_tt_sales" t-out="m.salesT"/></div>
+                                                    <div>Purchases <b class="o_td_tt_purch" t-out="m.purchT"/></div>
+                                                </div>
+                                                <div t-if="this.showSales()" class="o_td_bar o_td_bar_sales"
+                                                     t-attf-style="height: {{ m.salesH }}%;"/>
+                                                <div t-if="this.showPurch()" class="o_td_bar o_td_bar_purch"
+                                                     t-att-class="{ 'current': m.current }"
+                                                     t-attf-style="height: {{ m.purchH }}%;"/>
+                                            </div>
+                                            <span class="o_td_month_label" t-out="m.label"/>
+                                        </div>
+                                    </t>
                                 </div>
                             </div>
                         </div>
+
+                        <div class="o_td_card o_td_stock">
+                            <div class="o_td_card_head mb-1">
+                                <span class="o_td_card_title">Inventory on Hand</span>
+                                <span class="o_td_card_sub">Current stock</span>
+                            </div>
+                            <t t-foreach="this.stock" t-as="s" t-key="s.key">
+                                <div class="o_td_stock_row" t-att-class="{ 'o_td_clickable': s.domain }"
+                                     t-on-click="() => this.openStock(s)">
+                                    <div class="o_td_avatar" t-attf-style="background: {{ s.color }};" t-out="s.initials"/>
+                                    <div class="o_td_stock_text">
+                                        <div class="o_td_stock_label" t-out="s.label"/>
+                                        <div class="o_td_stock_sub" t-out="s.sub"/>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="o_td_stock_value" t-out="s.value"/>
+                                        <div t-attf-class="o_td_stock_tag o_td_tag_{{ s.tag_level }}" t-out="s.tag"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
                     </div>
-                </div>
-            </t>
+                </t>
+            </div>
         </div>
     </t>
 </templates>
