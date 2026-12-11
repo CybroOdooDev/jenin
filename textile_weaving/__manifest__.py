@@ -29,6 +29,8 @@
             'textile_weaving/static/src/scss/weaving_dashboard.scss',
             'textile_weaving/static/src/js/weaving_dashboard.js',
             'textile_weaving/static/src/xml/weaving_dashboard.xml',
+        ],
+        'web.assets_backend_lazy': [
             'textile_weaving/static/src/reporting/weaving_pivot_print.js',
             'textile_weaving/static/src/reporting/weaving_pivot_print.xml',
         ],
