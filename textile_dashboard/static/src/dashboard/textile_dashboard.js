@@ -1,35 +1,58 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, signal } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, signal } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
-import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
+
+const GAUGE_CX = 160;
+const GAUGE_CY = 160;
+const DONUT_R = 78;
+const DONUT_GAP = 6;
+
+const STOCK_COLORS = {
+    yarn: "#1E3A5F",
+    greige_fabric: "#0D7A7E",
+    finished_fabric: "#2A4D7A",
+    dye_batches: "#D97706",
+};
 
 export class TextileDashboard extends Component {
     static template = "textile_dashboard.TextileDashboard";
 
     loading = signal(true);
     data = signal(null);
-    dateRange = signal("this_month");
     lastUpdated = signal("");
 
-    dateRanges = [
+    // Period for sales KPI + capacity card, and for the completed-orders donut.
+    period = signal("this_month");
+    orderPeriod = signal("this_month");
+
+    // Pure UI state.
+    hoverSeg = signal(null); // 'k' | 'w' | null
+    hoverMonth = signal(-1);
+    showSales = signal(true);
+    showPurch = signal(true);
+    isFullscreen = signal(false);
+
+    periods = [
+        { key: "last_7_days", label: _t("Last Week") },
         { key: "this_month", label: _t("This Month") },
-        { key: "last_30_days", label: _t("30 Days") },
-        { key: "last_6_months", label: _t("6 Months") },
-        { key: "this_year", label: _t("This Year") },
+        { key: "all_time", label: _t("All Time") },
     ];
 
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-
-        this.deptChart = useChart(() => this.getDeptChartConfig());
-        this.salesPurchaseChart = useChart(() => this.getSalesPurchaseChartConfig());
-
-        onWillStart(async () => {
-            await this.loadData();
+        this._onFullscreenChange = () => {
+            this.isFullscreen.set(Boolean(document.fullscreenElement));
+        };
+        onWillStart(() => this.loadData());
+        onMounted(() => {
+            document.addEventListener("fullscreenchange", this._onFullscreenChange);
+        });
+        onWillUnmount(() => {
+            document.removeEventListener("fullscreenchange", this._onFullscreenChange);
         });
     }
 
@@ -37,7 +60,8 @@ export class TextileDashboard extends Component {
         this.loading.set(true);
         try {
             const result = await this.orm.call("textile.dashboard", "get_dashboard_data", [
-                this.dateRange(),
+                this.period(),
+                this.orderPeriod(),
             ]);
             this.data.set(result);
             this.lastUpdated.set(
@@ -48,155 +72,329 @@ export class TextileDashboard extends Component {
         }
     }
 
-    async onRefresh() {
+    onRefresh() {
+        return this.loadData();
+    }
+
+    async toggleFullscreen() {
+        if (document.fullscreenElement) {
+            await document.exitFullscreen();
+        } else {
+            const el = document.querySelector(".o_textile_dashboard");
+            if (el?.requestFullscreen) {
+                await el.requestFullscreen();
+            }
+        }
+    }
+
+    async setPeriod(which, key) {
+        const sig = which === "orders" ? this.orderPeriod : this.period;
+        if (sig() === key) {
+            return;
+        }
+        sig.set(key);
         await this.loadData();
     }
 
-    async onSelectDateRange(rangeKey) {
-        if (this.dateRange() === rangeKey) {
-            return;
-        }
-        this.dateRange.set(rangeKey);
-        await this.loadData();
+    // ------------------------------------------------------------------
+    // Formatting
+    // ------------------------------------------------------------------
+
+    get symbol() {
+        return this.data()?.currency_symbol || "";
     }
 
     formatMoney(value) {
-        const data = this.data();
-        const symbol = data ? data.currency_symbol : "";
         const formatted = (value || 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
         });
-        return symbol ? `${symbol} ${formatted}` : formatted;
+        return `${this.symbol}${formatted}`;
     }
 
-    getDeptChartConfig() {
-        const data = this.data();
-        if (!data) {
-            return { type: "doughnut", data: { labels: [], datasets: [] } };
+    compactMoney(value) {
+        const v = value || 0;
+        if (Math.abs(v) >= 1e6) {
+            return `${this.symbol}${(v / 1e6).toFixed(1)}M`;
         }
-        const { labels, values, quantities, total_orders } = data.charts.dept_output;
-        const centerTextPlugin = {
-            id: "deptCenterText",
-            afterDraw(chart) {
-                const { ctx, chartArea } = chart;
-                if (!chartArea) {
-                    return;
-                }
-                const cx = (chartArea.left + chartArea.right) / 2;
-                const cy = (chartArea.top + chartArea.bottom) / 2;
-                ctx.save();
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.font = "bold 22px sans-serif";
-                ctx.fillStyle = "#212529";
-                ctx.fillText(String(total_orders || 0), cx, cy - 8);
-                ctx.font = "12px sans-serif";
-                ctx.fillStyle = "#6c757d";
-                ctx.fillText(_t("Completed"), cx, cy + 14);
-                ctx.restore();
-            },
-        };
-
-        return {
-            type: "doughnut",
-            data: {
-                labels,
-                datasets: [
-                    {
-                        data: values,
-                        backgroundColor: ["#0d9488", "#4f46e5"],
-                        borderWidth: 2,
-                        borderColor: "#ffffff",
-                    },
-                ],
-            },
-            plugins: [centerTextPlugin],
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: "65%",
-                plugins: {
-                    legend: {
-                        position: "bottom",
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: (ctx) => {
-                                const count = ctx.raw || 0;
-                                const qty = quantities[ctx.dataIndex] || 0;
-                                const unit = ctx.dataIndex === 0 ? "kg" : "m";
-                                return ` ${ctx.label}: ${count} orders (${qty.toLocaleString()} ${unit})`;
-                            },
-                        },
-                    },
-                },
-            },
-        };
-    }
-
-    getSalesPurchaseChartConfig() {
-        const data = this.data();
-        if (!data) {
-            return { type: "bar", data: { labels: [], datasets: [] } };
+        if (Math.abs(v) >= 1e3) {
+            return `${this.symbol}${(v / 1e3).toFixed(1)}K`;
         }
-        const { labels, sales, purchases } = data.charts.sales_purchase;
-        const symbol = data.currency_symbol || "";
+        return `${this.symbol}${v.toFixed(2)}`;
+    }
+
+    axisMoney(value) {
+        if (value >= 1e6) {
+            return `${this.symbol}${+(value / 1e6).toFixed(1)}M`;
+        }
+        if (value >= 1e3) {
+            return `${this.symbol}${+(value / 1e3).toFixed(1)}k`;
+        }
+        return `${this.symbol}${+value.toFixed(0)}`;
+    }
+
+    // ------------------------------------------------------------------
+    // Hero card: open purchases + last-6-month purchase bars
+    // ------------------------------------------------------------------
+
+    get heroBars() {
+        const { labels, purchases } = this.data().charts.sales_purchase;
+        const max = Math.max(...purchases, 0);
+        return labels.map((label, i) => ({
+            label: `${label}: ${this.compactMoney(purchases[i])}`,
+            height: Math.max(max ? (purchases[i] / max) * 100 : 0, 14),
+            current: i === labels.length - 1,
+        }));
+    }
+
+    // ------------------------------------------------------------------
+    // Capacity gauge
+    // ------------------------------------------------------------------
+
+    arc(p, r) {
+        if (p <= 0) {
+            return "";
+        }
+        const a = Math.PI * Math.min(p, 0.999);
+        const x = (GAUGE_CX - r * Math.cos(a)).toFixed(2);
+        const y = (GAUGE_CY - r * Math.sin(a)).toFixed(2);
+        return `M ${GAUGE_CX - r} ${GAUGE_CY} A ${r} ${r} 0 0 1 ${x} ${y}`;
+    }
+
+    get gauge() {
+        const c = this.data().capacity;
         return {
-            type: "bar",
-            data: {
-                labels,
-                datasets: [
-                    {
-                        label: _t("Sales"),
-                        data: sales,
-                        backgroundColor: "#059669",
-                        borderRadius: 4,
-                        minBarLength: 4,
-                    },
-                    {
-                        label: _t("Purchases"),
-                        data: purchases,
-                        backgroundColor: "#d97706",
-                        borderRadius: 4,
-                        minBarLength: 4,
-                    },
-                ],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: "bottom",
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: (ctx) => `${ctx.dataset.label}: ${this.formatMoney(ctx.parsed.y)}`,
-                        },
-                    },
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: (value) => {
-                                if (value >= 1000000) {
-                                    return `${symbol}${(value / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
-                                }
-                                if (value >= 1000) {
-                                    return `${symbol}${(value / 1000).toFixed(0)}k`;
-                                }
-                                return `${symbol}${value}`;
-                            },
-                        },
-                    },
-                },
-            },
+            knit: Math.round(c.knitting_pct),
+            weave: Math.round(c.weaving_pct),
+            knitPath: this.arc(c.knitting_pct / 100, 130),
+            weavePath: this.arc(c.weaving_pct / 100, 100),
         };
     }
+
+    get capacityLines() {
+        const c = this.data().capacity;
+        const d = this.data().domains;
+        const lines = [
+            {
+                key: "knit",
+                label: _t("Knitting machines"),
+                value: _t("%(running)s / %(total)s running", {
+                    running: c.knitting_running,
+                    total: c.knitting_total,
+                }),
+                pct: c.knitting_pct,
+                mod: "knit",
+                open: () => this.openList("mrp.workcenter", _t("Knitting Machines"), d.knitting_machines),
+            },
+            {
+                key: "weave",
+                label: _t("Weaving looms"),
+                value: _t("%(running)s / %(total)s running", {
+                    running: c.weaving_running,
+                    total: c.weaving_total,
+                }),
+                pct: c.weaving_pct,
+                mod: "weave",
+                open: () => this.openList("mrp.workcenter", _t("Weaving Looms"), d.weaving_machines),
+            },
+            {
+                key: "fulfil",
+                label: _t("Order fulfillment"),
+                value: `${c.fulfillment_rate}% · ${c.delivered_count} / ${c.sales_count}`,
+                pct: c.fulfillment_rate,
+                mod: "fulfil",
+                open: () => this.openList("sale.order", _t("Sales Orders"), d.sales_range),
+            },
+            {
+                key: "waste",
+                label: _t("Knitting wastage"),
+                value: `${c.avg_wastage_pct}%`,
+                pct: c.avg_wastage_pct,
+                mod: "waste",
+                open: null,
+            },
+        ];
+        // A full bar has no room for the trailing value: fold it into the label.
+        return lines.map((l) =>
+            l.pct >= 100 ? { ...l, label: `${l.label} · ${l.value}`, value: "" } : l
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Completed orders donut
+    // ------------------------------------------------------------------
+
+    get donut() {
+        const { values } = this.data().charts.dept_output;
+        const [knit, weave] = values;
+        const total = knit + weave;
+        const C = 2 * Math.PI * DONUT_R;
+        const pk = total ? knit / total : 0;
+        const pw = total ? weave / total : 0;
+        const pos = (start, frac) => {
+            const a = (start + frac / 2) * 2 * Math.PI - Math.PI / 2;
+            return { x: 50 + 37 * Math.cos(a), y: 50 + 37 * Math.sin(a) };
+        };
+        const hs = this.hoverSeg();
+        return {
+            knit,
+            weave,
+            total,
+            knitDash: `${Math.max(C * pk - (pw ? DONUT_GAP : 0), 0)} ${C}`,
+            weaveDash: `${Math.max(C * pw - (pk ? DONUT_GAP : 0), 0)} ${C}`,
+            weaveOff: -C * pk,
+            knitW: hs === "k" ? 42 : 34,
+            weaveW: hs === "w" ? 42 : 34,
+            knitPct: Math.round(pk * 100),
+            weavePct: Math.round(pw * 100),
+            knitPos: pos(0, pk),
+            weavePos: pos(pk, pw),
+            center: hs === "k" ? knit : hs === "w" ? weave : total,
+            centerLabel:
+                hs === "k"
+                    ? _t("Knitting orders")
+                    : hs === "w"
+                        ? _t("Weaving orders")
+                        : _t("Completed"),
+        };
+    }
+
+    // ------------------------------------------------------------------
+    // Alerts & queue
+    // ------------------------------------------------------------------
+
+    get alerts() {
+        const a = this.data().alerts;
+        const d = this.data().domains;
+        const inst = this.data().installed;
+        const tone = (value, active) => (value ? active : "muted");
+        return [
+            {
+                key: "shortage",
+                label: _t("Yarn requisition shortages"),
+                value: a.shortage_slips,
+                tone: tone(a.shortage_slips, "danger"),
+                open: inst.knit_req
+                    ? () => this.openList("knitting.material.requisition", _t("Yarn Shortage Requisitions"), d.shortage_knit)
+                    : null,
+            },
+            {
+                key: "maint",
+                label: _t("Equipment maintenance open"),
+                value: a.open_maintenance,
+                tone: tone(a.open_maintenance, "warning"),
+                open: () => this.openList("maintenance.request", _t("Open Maintenance Requests"), d.open_maintenance),
+            },
+            {
+                key: "gate",
+                label: _t("Pending gate passes"),
+                value: a.pending_gatepasses,
+                tone: tone(a.pending_gatepasses, "info"),
+                open: () => this.openList("stock.picking", _t("Pending Gate Passes"), d.pending_gatepasses),
+            },
+            {
+                key: "qc",
+                label: _t("Failed QC checks"),
+                note: a.failed_qc_checks ? _t("%s%% reject rate", a.qc_rejection_rate) : "",
+                value: a.failed_qc_checks,
+                tone: tone(a.failed_qc_checks, "danger"),
+                open: inst.quality_check
+                    ? () => this.openList("textile.quality.check", _t("Failed Quality Checks"), d.qc_failed)
+                    : null,
+            },
+            {
+                key: "waste",
+                label: _t("Avg. knitting wastage"),
+                value: `${a.avg_wastage_pct}%`,
+                tone: "primary",
+                open: null,
+            },
+            {
+                key: "dye",
+                label: _t("Active dye batches"),
+                value: a.active_dye_batches,
+                tone: tone(a.active_dye_batches, "info"),
+                open: inst.dye_batch
+                    ? () => this.openList("textile.dye.batch", _t("Active Dye Batches"), d.dye_batches)
+                    : null,
+            },
+            {
+                key: "emp",
+                label: _t("Total employees"),
+                value: a.employees_total,
+                tone: "success",
+                open: () => this.openList("hr.employee", _t("Employees"), d.employees),
+            },
+        ];
+    }
+
+    get alertTotal() {
+        const a = this.data().alerts;
+        return a.shortage_slips + a.open_maintenance + a.pending_gatepasses + a.failed_qc_checks;
+    }
+
+    // ------------------------------------------------------------------
+    // Sales vs purchases bars
+    // ------------------------------------------------------------------
+
+    niceCeil(v) {
+        if (v <= 0) {
+            return 1000;
+        }
+        const step = v / 5;
+        const mag = 10 ** Math.floor(Math.log10(step));
+        const norm = step / mag;
+        const nice = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+        return nice * mag * 5;
+    }
+
+    get salesChart() {
+        const { labels, sales, purchases } = this.data().charts.sales_purchase;
+        const visible = [
+            ...(this.showSales() ? sales : []),
+            ...(this.showPurch() ? purchases : []),
+        ];
+        const max = this.niceCeil(Math.max(...visible, 0));
+        const ticks = [5, 4, 3, 2, 1, 0].map((i) => this.axisMoney((max / 5) * i));
+        const hover = this.hoverMonth();
+        const months = labels.map((label, i) => ({
+            index: i,
+            label,
+            hover: hover === i,
+            current: i === labels.length - 1,
+            salesH: Math.min((sales[i] / max) * 100, 100),
+            purchH: Math.min((purchases[i] / max) * 100, 100),
+            salesT: this.compactMoney(sales[i]),
+            purchT: this.compactMoney(purchases[i]),
+        }));
+        return { ticks, months };
+    }
+
+    // ------------------------------------------------------------------
+    // Inventory
+    // ------------------------------------------------------------------
+
+    get stock() {
+        return this.data().stock.map((s) => ({ ...s, color: STOCK_COLORS[s.key] || "#1E3A5F" }));
+    }
+
+    openStock(row) {
+        if (!row.domain) {
+            return;
+        }
+        if (row.key === "dye_batches") {
+            this.openList("textile.dye.batch", _t("Active Dye Batches"), row.domain);
+        } else {
+            this.openList("product.product", row.label, row.domain);
+        }
+    }
+
+    // ------------------------------------------------------------------
 
     openList(model, name, domain) {
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => { });
+        }
         this.action.doAction({
             type: "ir.actions.act_window",
             name,
