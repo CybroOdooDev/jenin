@@ -1,233 +1,250 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="textile_knitting.KnittingDashboard">
-        <div class="o_knitting_dashboard h-100 overflow-auto bg-view p-3 p-md-4">
-            <!-- Header -->
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-                <div>
-                    <h2 class="mb-1 fw-bold">Knitting Operations</h2>
-                    <p class="text-muted mb-0">Live KPIs, machine activity, and yarn status for day-to-day knitting visibility.</p>
+        <div class="o_knitting_dashboard">
+            <div class="o_kd_board">
+
+                <!-- Header -->
+                <div class="o_kd_header">
+                    <div>
+                        <h1>Knitting Operations</h1>
+                        <p>Live KPIs, machine activity, and yarn status for day-to-day knitting visibility.</p>
+                    </div>
+                    <div class="o_kd_header_actions">
+                        <span t-if="this.lastUpdated()" class="o_kd_updated">
+                            Updated <t t-out="this.lastUpdated()"/>
+                        </span>
+                        <button type="button" class="o_kd_refresh"
+                                t-on-click="() => this.onRefresh()"
+                                t-att-disabled="this.loading()">
+                            <span class="o_kd_spinner" t-att-class="{ 'spinning': this.loading() }"/>
+                            Refresh
+                        </button>
+                    </div>
                 </div>
-                <button class="btn btn-primary" t-on-click="() => this.onRefresh()" t-att-disabled="this.loading()">
-                    <i class="fa fa-refresh me-1" t-att-class="{ 'fa-spin': this.loading() }"/>
-                    Refresh
-                </button>
-            </div>
 
-            <t t-if="this.data()">
-                <t t-set="kpis" t-value="this.data().kpis"/>
-                <t t-set="domains" t-value="this.data().domains"/>
-                <t t-set="progs" t-value="this.data().programmes"/>
-                <t t-set="floor" t-value="this.data().floor"/>
-                <t t-set="wastage" t-value="this.data().wastage"/>
+                <t t-if="this.data()">
+                    <t t-set="kpis" t-value="this.data().kpis"/>
+                    <t t-set="domains" t-value="this.data().domains"/>
+                    <t t-set="progs" t-value="this.data().programmes"/>
+                    <t t-set="floor" t-value="this.data().floor"/>
+                    <t t-set="wastage" t-value="this.data().wastage"/>
 
-                <!-- Row 1: 4 Unique KPI Cards -->
-                <div class="row g-3 mb-4">
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="card h-100 shadow-sm o_kd_clickable"
-                             t-on-click="() => this.openList('knitting.program', 'Active Knitting Programmes', domains.active_programmes)">
-                            <div class="card-body">
-                                <div class="text-uppercase text-muted small fw-semibold mb-1">Active Programmes</div>
-                                <div class="fs-2 fw-bold mb-1" t-esc="kpis.active_programmes"/>
-                                <div class="text-muted small">
-                                    <span t-esc="kpis.draft_programmes"/> Draft ·
-                                    <span t-esc="kpis.done_programmes"/> Done
-                                </div>
+                    <!-- Row 1: Hero + 3 KPI Cards -->
+                    <div class="o_kd_row">
+                        <div class="o_kd_hero o_kd_clickable"
+                             t-on-click="() => this.openList('knitting.program', 'Active Knitting Plans', domains.active_programmes)">
+                            <div class="o_kd_hero_glow"/>
+                            <div class="o_kd_hero_top">
+                                <span class="o_kd_hero_pill">
+                                    <t t-esc="kpis.draft_programmes"/> Draft · <t t-esc="kpis.done_programmes"/> Done
+                                </span>
+                                <span class="o_kd_hero_arrow">↗</span>
+                            </div>
+                            <div>
+                                <div class="o_kd_hero_value" t-esc="kpis.active_programmes"/>
+                                <div class="o_kd_hero_label">Active Plans</div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="card h-100 shadow-sm o_kd_clickable"
+                        <div class="o_kd_card o_kd_kpi o_kd_clickable"
                              t-on-click="() => this.openList('mrp.production', 'Active Knitting Orders', domains.active_orders)">
-                            <div class="card-body">
-                                <div class="text-uppercase text-muted small fw-semibold mb-1">Active Knitting Orders</div>
-                                <div class="fs-2 fw-bold mb-1" t-esc="kpis.active_orders"/>
-                                <div class="small" t-att-class="kpis.late_orders ? 'text-danger fw-semibold' : 'text-muted'">
-                                    <span t-esc="kpis.late_orders"/> Late orders
+                            <div class="o_kd_kpi_top">
+                                <span class="o_kd_kpi_title">Active Knitting Orders</span>
+                                <span class="o_kd_arrow">↗</span>
+                            </div>
+                            <div>
+                                <div class="o_kd_kpi_value" t-esc="kpis.active_orders"/>
+                                <div class="o_kd_chips">
+                                    <span class="o_kd_chip"
+                                          t-att-class="kpis.late_orders ? 'o_kd_chip_coral' : 'o_kd_chip_muted'">
+                                        <t t-esc="kpis.late_orders"/> Late orders
+                                    </span>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="card h-100 shadow-sm o_kd_clickable"
+                        <div class="o_kd_card o_kd_kpi o_kd_clickable"
                              t-on-click="() => this.openList('mrp.production', 'Completed Knitting Orders', domains.completed_orders)">
-                            <div class="card-body">
-                                <div class="text-uppercase text-muted small fw-semibold mb-1">Completed Output</div>
-                                <div class="fs-2 fw-bold mb-1" t-esc="kpis.completed_qty.toFixed(2)"/>
-                                <div class="text-muted small">
-                                    <span t-esc="kpis.completed_orders"/> Orders done (<span t-esc="kpis.completion_rate"/>%)
+                            <div class="o_kd_kpi_top">
+                                <span class="o_kd_kpi_title">Completed Output</span>
+                                <span class="o_kd_arrow">↗</span>
+                            </div>
+                            <div>
+                                <div class="o_kd_kpi_value" t-esc="kpis.completed_qty.toFixed(2)"/>
+                                <div class="o_kd_chips">
+                                    <span class="o_kd_chip o_kd_chip_teal">
+                                        <t t-esc="kpis.completed_orders"/> Orders done (<t t-esc="kpis.completion_rate"/>%)
+                                    </span>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="card h-100 shadow-sm o_kd_clickable"
+                        <div class="o_kd_card o_kd_kpi o_kd_clickable"
                              t-on-click="() => this.openList('knitting.material.requisition', 'Yarn Requisitions', domains.pending_requisitions)">
-                            <div class="card-body">
-                                <div class="text-uppercase text-muted small fw-semibold mb-1">Yarn Shortages</div>
-                                <div class="fs-2 fw-bold mb-1" t-att-class="kpis.shortage_requisitions ? 'text-danger' : ''"
+                            <div class="o_kd_kpi_top">
+                                <span class="o_kd_kpi_title">Yarn Shortages</span>
+                                <span class="o_kd_arrow">↗</span>
+                            </div>
+                            <div>
+                                <div class="o_kd_kpi_value"
+                                     t-att-class="kpis.shortage_requisitions ? 'o_kd_kpi_danger' : ''"
                                      t-esc="kpis.shortage_requisitions"/>
-                                <div class="text-muted small">
-                                    <span t-esc="kpis.pending_requisitions"/> Pending requisitions
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Row 2: 2 Charts -->
-                <div class="row g-3 mb-4">
-                    <div class="col-12 col-lg-5">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent fw-semibold">
-                                Knitting Order Status
-                            </div>
-                            <div class="card-body">
-                                <div class="o_kd_chart_box">
-                                    <canvas t-ref="this.statusChart.ref"/>
+                                <div class="o_kd_chips">
+                                    <span class="o_kd_chip"
+                                          t-att-class="kpis.shortage_requisitions ? 'o_kd_chip_coral' : 'o_kd_chip_indigo'">
+                                        <t t-esc="kpis.pending_requisitions"/> Pending requisitions
+                                    </span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-12 col-lg-7">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent fw-semibold">
-                                Top Knitted Greige Fabrics
-                            </div>
-                            <div class="card-body">
-                                <div class="o_kd_chart_box">
-                                    <canvas t-ref="this.fabricChart.ref"/>
+                    <!-- Row 2: 2 Charts -->
+                    <div class="o_kd_row">
+                        <div class="o_kd_card o_kd_chart_card_sm">
+                            <div class="o_kd_card_head">
+                                <div>
+                                    <div class="o_kd_card_title">Knitting Order Status</div>
+                                    <div class="o_kd_card_sub">Order breakdown by stage</div>
                                 </div>
+                            </div>
+                            <div class="o_kd_chart_box">
+                                <canvas t-ref="this.statusChart.ref"/>
+                            </div>
+                        </div>
+
+                        <div class="o_kd_card o_kd_chart_card_lg">
+                            <div class="o_kd_card_head">
+                                <div>
+                                    <div class="o_kd_card_title">Top Knitted Greige Fabrics</div>
+                                    <div class="o_kd_card_sub">Knitting orders by fabric</div>
+                                </div>
+                            </div>
+                            <div class="o_kd_chart_box">
+                                <canvas t-ref="this.fabricChart.ref"/>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Row 3: 3 Operational Cards -->
-                <div class="row g-3">
-                    <!-- Card 1: Knitting Programmes -->
-                    <div class="col-12 col-lg-4">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-                                <span class="fw-semibold">Knitting Programmes</span>
-                                <button class="btn btn-sm btn-link text-decoration-none p-0"
-                                        t-on-click="() => this.openList('knitting.program', 'Knitting Programmes', domains.all_programmes)">
+                    <!-- Row 3: 3 Operational Cards -->
+                    <div class="o_kd_row">
+                        <!-- Card 1: Knitting Planning -->
+                        <div class="o_kd_card o_kd_op_card">
+                            <div class="o_kd_card_head">
+                                <span class="o_kd_card_title">Knitting Planning</span>
+                                <button type="button" class="o_kd_view_all"
+                                        t-on-click="() => this.openList('knitting.program', 'Knitting Planning', domains.all_programmes)">
                                     View All
                                 </button>
                             </div>
-                            <div class="card-body border-bottom">
-                                <div class="d-flex justify-content-between small mb-1">
-                                    <span class="text-muted">Planned vs. Allocated to Orders</span>
-                                    <span class="fw-semibold">
-                                        <span t-esc="progs.allocated_qty.toFixed(2)"/> / <span t-esc="progs.total_planned_qty.toFixed(2)"/>
-                                    </span>
+                            <div class="o_kd_progress_block">
+                                <div class="o_kd_progress_meta">
+                                    <span>Planned vs. Allocated to Orders</span>
+                                    <strong>
+                                        <t t-esc="progs.allocated_qty.toFixed(2)"/> / <t t-esc="progs.total_planned_qty.toFixed(2)"/>
+                                    </strong>
                                 </div>
-                                <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-primary" role="progressbar"
-                                         t-attf-style="width: {{ progs.allocation_pct }}%;"
-                                         t-att-aria-valuenow="progs.allocation_pct"
-                                         aria-valuemin="0" aria-valuemax="100"/>
+                                <div class="o_kd_progress_track">
+                                    <div class="o_kd_progress_fill"
+                                         t-attf-style="width: {{ progs.allocation_pct }}%;"/>
                                 </div>
                             </div>
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Total Planned Qty</span>
-                                    <span class="fw-semibold" t-esc="progs.total_planned_qty.toFixed(2)"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Unsplit Remaining Qty</span>
-                                    <span class="fw-semibold" t-esc="progs.unsplit_qty.toFixed(2)"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_kd_clickable"
-                                    t-on-click="() => this.openList('knitting.program', 'In Progress Programmes', domains.in_progress_programmes)">
-                                    <span>In Progress Programmes</span>
-                                    <span class="badge text-bg-secondary rounded-pill" t-esc="progs.in_progress_count"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_kd_clickable"
-                                    t-on-click="() => this.openList('knitting.program', 'Confirmed Programmes', domains.confirmed_programmes)">
-                                    <span>Confirmed (Ready to Split)</span>
-                                    <span class="badge text-bg-secondary rounded-pill" t-esc="progs.confirmed_count"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Weft / Warp Split</span>
-                                    <span class="text-muted small">
-                                        <span t-esc="progs.weft_count"/> Weft · <span t-esc="progs.warp_count"/> Warp
+                            <div class="o_kd_list">
+                                <div class="o_kd_list_row">
+                                    <span class="o_kd_list_label">Total Planned Qty</span>
+                                    <span class="o_kd_list_val" t-esc="progs.total_planned_qty.toFixed(2)"/>
+                                </div>
+                                <div class="o_kd_list_row">
+                                    <span class="o_kd_list_label">Unsplit Remaining Qty</span>
+                                    <span class="o_kd_list_val" t-esc="progs.unsplit_qty.toFixed(2)"/>
+                                </div>
+                                <div class="o_kd_list_row o_kd_clickable"
+                                     t-on-click="() => this.openList('knitting.program', 'In Progress Plans', domains.in_progress_programmes)">
+                                    <span class="o_kd_list_label">In Progress Plans</span>
+                                    <span class="o_kd_badge o_kd_badge_indigo" t-esc="progs.in_progress_count"/>
+                                </div>
+                                <div class="o_kd_list_row o_kd_clickable"
+                                     t-on-click="() => this.openList('knitting.program', 'Confirmed Plans', domains.confirmed_programmes)">
+                                    <span class="o_kd_list_label">Confirmed (Ready to Split)</span>
+                                    <span class="o_kd_badge o_kd_badge_muted" t-esc="progs.confirmed_count"/>
+                                </div>
+                                <div class="o_kd_list_row">
+                                    <span class="o_kd_list_label">Weft / Warp Split</span>
+                                    <span class="o_kd_list_muted">
+                                        <t t-esc="progs.weft_count"/> Weft · <t t-esc="progs.warp_count"/> Warp
                                     </span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- Card 2: Machine & Floor Activity -->
-                    <div class="col-12 col-lg-4">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent fw-semibold">
-                                Machine &amp; Floor Activity
+                                </div>
                             </div>
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_kd_clickable"
-                                    t-on-click="() => this.openList('knitting.production.log', 'Running Production Logs', domains.running_logs)">
-                                    <span>Running Machines Now</span>
-                                    <span class="badge text-bg-secondary rounded-pill" t-esc="floor.running_machines"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_kd_clickable"
-                                    t-on-click="() => this.openList('knitting.production.log', 'Paused Production Logs', domains.paused_logs)">
-                                    <span>Paused Production Logs</span>
-                                    <span class="badge text-bg-secondary rounded-pill" t-esc="floor.paused_logs"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Total Logged Hours</span>
-                                    <span class="fw-semibold"><span t-esc="floor.total_logged_hours.toFixed(2)"/> h</span>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_kd_clickable"
-                                    t-on-click="() => this.openList('knitting.machine.break', 'Machine Breaks', domains.machine_breaks)">
-                                    <span>Total Stoppage Time</span>
-                                    <span class="fw-semibold"><span t-esc="floor.total_break_minutes"/> min</span>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Top Break Reason</span>
-                                    <span class="text-muted" t-esc="floor.top_break_reason"/>
-                                </li>
-                            </ul>
                         </div>
-                    </div>
 
-                    <!-- Card 3: Quality & Wastage -->
-                    <div class="col-12 col-lg-4">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-header bg-transparent fw-semibold">
-                                Quality &amp; Wastage
+                        <!-- Card 2: Machine & Floor Activity -->
+                        <div class="o_kd_card o_kd_op_card">
+                            <div class="o_kd_card_head">
+                                <span class="o_kd_card_title">Machine &amp; Floor Activity</span>
                             </div>
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item d-flex justify-content-between align-items-center o_kd_clickable"
-                                    t-on-click="() => this.openList('mrp.production', 'Logged Knitting Orders', domains.logged_orders)">
-                                    <span>Total Logged Output</span>
-                                    <span class="fw-semibold" t-esc="wastage.total_logged_qty.toFixed(2)"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Total Waste Qty</span>
-                                    <span class="fw-semibold" t-esc="wastage.total_waste_qty.toFixed(2)"/>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Avg. Process Loss</span>
-                                    <span class="fw-semibold"><span t-esc="wastage.avg_process_loss"/>%</span>
-                                </li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <span>Avg. Wastage Variance</span>
-                                    <span class="fw-semibold"
-                                          t-att-class="wastage.avg_wastage_variance &gt; 0 ? 'text-danger' : 'text-success'">
-                                        <span t-if="wastage.avg_wastage_variance &gt; 0">+</span><span t-esc="wastage.avg_wastage_variance"/>%
+                            <div class="o_kd_list">
+                                <div class="o_kd_list_row o_kd_clickable"
+                                     t-on-click="() => this.openList('knitting.production.log', 'Running Production Logs', domains.running_logs)">
+                                    <span class="o_kd_list_label">Running Machines Now</span>
+                                    <span class="o_kd_badge"
+                                          t-att-class="floor.running_machines ? 'o_kd_badge_teal' : 'o_kd_badge_muted'"
+                                          t-esc="floor.running_machines"/>
+                                </div>
+                                <div class="o_kd_list_row o_kd_clickable"
+                                     t-on-click="() => this.openList('knitting.production.log', 'Paused Production Logs', domains.paused_logs)">
+                                    <span class="o_kd_list_label">Paused Production Logs</span>
+                                    <span class="o_kd_badge"
+                                          t-att-class="floor.paused_logs ? 'o_kd_badge_amber' : 'o_kd_badge_muted'"
+                                          t-esc="floor.paused_logs"/>
+                                </div>
+                                <div class="o_kd_list_row">
+                                    <span class="o_kd_list_label">Total Logged Hours</span>
+                                    <span class="o_kd_list_val"><t t-esc="floor.total_logged_hours.toFixed(2)"/> h</span>
+                                </div>
+                                <div class="o_kd_list_row o_kd_clickable"
+                                     t-on-click="() => this.openList('knitting.machine.break', 'Machine Breaks', domains.machine_breaks)">
+                                    <span class="o_kd_list_label">Total Stoppage Time</span>
+                                    <span class="o_kd_list_val"><t t-esc="floor.total_break_minutes"/> min</span>
+                                </div>
+                                <div class="o_kd_list_row">
+                                    <span class="o_kd_list_label">Top Break Reason</span>
+                                    <span class="o_kd_list_muted" t-esc="floor.top_break_reason"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: Quality & Wastage -->
+                        <div class="o_kd_card o_kd_op_card">
+                            <div class="o_kd_card_head">
+                                <span class="o_kd_card_title">Quality &amp; Wastage</span>
+                            </div>
+                            <div class="o_kd_list">
+                                <div class="o_kd_list_row o_kd_clickable"
+                                     t-on-click="() => this.openList('mrp.production', 'Logged Knitting Orders', domains.logged_orders)">
+                                    <span class="o_kd_list_label">Total Logged Output</span>
+                                    <span class="o_kd_list_val" t-esc="wastage.total_logged_qty.toFixed(2)"/>
+                                </div>
+                                <div class="o_kd_list_row">
+                                    <span class="o_kd_list_label">Total Waste Qty</span>
+                                    <span class="o_kd_list_val" t-esc="wastage.total_waste_qty.toFixed(2)"/>
+                                </div>
+                                <div class="o_kd_list_row">
+                                    <span class="o_kd_list_label">Avg. Process Loss</span>
+                                    <span class="o_kd_list_val"><t t-esc="wastage.avg_process_loss"/>%</span>
+                                </div>
+                                <div class="o_kd_list_row">
+                                    <span class="o_kd_list_label">Avg. Wastage Variance</span>
+                                    <span class="o_kd_list_val"
+                                          t-att-class="wastage.avg_wastage_variance &gt; 0 ? 'o_kd_val_danger' : 'o_kd_val_success'">
+                                        <t t-if="wastage.avg_wastage_variance &gt; 0">+</t><t t-esc="wastage.avg_wastage_variance"/>%
                                     </span>
-                                </li>
-                            </ul>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </t>
+                </t>
+            </div>
         </div>
     </t>
 </templates>

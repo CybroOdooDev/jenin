@@ -1,17 +1,19 @@
 /** @odoo-module **/
 
 import { Component, onWillStart, signal } from "@odoo/owl";
-import { getColor } from "@web/core/colors/colors";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
+
+const TEXTILE_CHART_COLORS = ["#1E3A5F", "#0D7A7E", "#3B7EA1", "#D97706", "#2A4D7A", "#198754"];
 
 export class KnittingDashboard extends Component {
     static template = "textile_knitting.KnittingDashboard";
 
     loading = signal(true);
     data = signal(null);
+    lastUpdated = signal("");
 
     setup() {
         this.orm = useService("orm");
@@ -30,6 +32,9 @@ export class KnittingDashboard extends Component {
         try {
             const result = await this.orm.call("knitting.dashboard", "get_dashboard_data", []);
             this.data.set(result);
+            this.lastUpdated.set(
+                new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            );
         } finally {
             this.loading.set(false);
         }
@@ -52,8 +57,9 @@ export class KnittingDashboard extends Component {
                 datasets: [
                     {
                         data: values,
-                        backgroundColor: labels.map((_, idx) => getColor(idx, "light")),
-                        borderWidth: 1,
+                        backgroundColor: labels.map((_, idx) => TEXTILE_CHART_COLORS[idx % TEXTILE_CHART_COLORS.length]),
+                        borderWidth: 2,
+                        borderColor: "#ffffff",
                     },
                 ],
             },
@@ -84,8 +90,9 @@ export class KnittingDashboard extends Component {
                     {
                         label: _t("Knitting Orders"),
                         data: orders,
-                        backgroundColor: getColor(0, "light"),
-                        borderRadius: 4,
+                        backgroundColor: "#1E3A5F",
+                        hoverBackgroundColor: "#0D7A7E",
+                        borderRadius: 8,
                     },
                 ],
             },

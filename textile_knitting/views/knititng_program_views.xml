@@ -5,7 +5,7 @@
         <field name="name">knitting.program.view.list</field>
         <field name="model">knitting.program</field>
         <field name="arch" type="xml">
-            <list string="Knitting Programmes" decoration-info="state == 'draft'"
+            <list string="Knitting Planning" decoration-info="state == 'draft'"
                   decoration-primary="state == 'confirmed'"
                   decoration-warning="state == 'in_progress'"
                   decoration-success="state == 'done'"
@@ -29,7 +29,7 @@
         <field name="name">knitting.program.view.form</field>
         <field name="model">knitting.program</field>
         <field name="arch" type="xml">
-           <form string="Knitting Programme">
+           <form string="Knitting Planning">
                 <header>
                     <button name="action_confirm"
                             string="Confirm Programme"
@@ -177,7 +177,7 @@
         <field name="name">knitting.program.view.search</field>
         <field name="model">knitting.program</field>
         <field name="arch" type="xml">
-            <search string="Search Knitting Programmes">
+            <search string="Search Knitting Planning">
                 <field name="name"/>
                 <field name="product_id"/>
                 <field name="machine_id"/>
@@ -202,7 +202,7 @@
 
     <!-- Action & Menus -->
     <record id="action_knitting_program" model="ir.actions.act_window">
-        <field name="name">Knitting Programmes</field>
+        <field name="name">Knitting Planning</field>
         <field name="res_model">knitting.program</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="knitting_program_view_search"/>
