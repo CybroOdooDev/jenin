@@ -79,7 +79,6 @@
                                 <field name="yarn_count" readonly="state != 'draft'"/>
                                 <field name="yarn_count_unit" readonly="state != 'draft'"/>
                             </div>
-                            <field name="tpi" readonly="state != 'draft'"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
                         </group>
                         <group>

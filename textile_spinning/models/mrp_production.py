@@ -1,4 +1,5 @@
 from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class MrpProduction(models.Model):
@@ -9,6 +10,12 @@ class MrpProduction(models.Model):
         string='Spinning Plan',
         copy=False,
         help='Spinning plan associated with this manufacturing order.',
+    )
+    spinning_operator_id = fields.Many2one(
+        'hr.employee',
+        string='Operator',
+        copy=False,
+        help='Operator assigned to run this spinning manufacturing order.',
     )
     spinning_shift_entry_ids = fields.One2many(
         'textile.spinning.shift.entry',
@@ -51,7 +58,65 @@ class MrpProduction(models.Model):
             'context': {'default_production_id': self.id},
         }
 
+    def _create_default_spinning_shift_entry(self, workorder=False):
+        ShiftEntry = self.env['textile.spinning.shift.entry']
+        for mo in self:
+            if not mo.spinning_plan_id:
+                continue
+            wo = workorder or ShiftEntry._get_default_workorder(mo)
+            if workorder and mo.spinning_shift_entry_ids.filtered(
+                lambda s: s.workorder_id == workorder and s.state == 'draft'
+            ):
+                continue
+            if not workorder and mo.spinning_shift_entry_ids.filtered(lambda s: s.state == 'draft'):
+                continue
+            workcenter = (
+                (wo.workcenter_id if wo else False)
+                or mo.workorder_ids.mapped('workcenter_id')[:1]
+                or mo.spinning_plan_id.operation_line_ids.mapped('workcenter_id')[:1]
+            )
+            if not workcenter:
+                continue
+            ShiftEntry.create({
+                'date': fields.Date.context_today(mo),
+                'shift': 'shift_a',
+                'production_id': mo.id,
+                'workorder_id': wo.id if wo else False,
+                'workcenter_id': workcenter.id,
+                'operator_id': mo.spinning_operator_id.id,
+                'produced_qty': 0.0,
+                'waste_qty': 0.0,
+                'downtime_minutes': 0.0,
+                'state': 'draft',
+            })
+
+    def _check_spinning_operator(self):
+        for mo in self:
+            if mo.spinning_plan_id and not mo.spinning_operator_id:
+                raise UserError(_(
+                    'Please select an Operator on Manufacturing Order %s before starting production.',
+                    mo.name,
+                ))
+
+    def action_start(self):
+        self._check_spinning_operator()
+        res = super().action_start()
+        self.filtered('spinning_plan_id')._create_default_spinning_shift_entry()
+        return res
+
     def button_mark_done(self):
+        for mo in self:
+            if mo.spinning_plan_id:
+                if not any(entry.produced_qty > 0 for entry in mo.spinning_shift_entry_ids):
+                    raise UserError(_(
+                        'Please enter Produced Qty in Shift Production before producing Manufacturing Order %s.',
+                        mo.name,
+                    ))
+                draft_entries = mo.spinning_shift_entry_ids.filtered(
+                    lambda s: s.state == 'draft' and (s.produced_qty > 0 or s.waste_qty > 0)
+                )
+                if draft_entries:
+                    draft_entries.action_confirm()
         res = super().button_mark_done()
         plans = self.filtered(
             lambda p: p.state == 'done'
@@ -81,4 +146,18 @@ class MrpProduction(models.Model):
             )
             if cancel_plans:
                 cancel_plans.write({'state': 'cancelled'})
+        return res
+
+
+class MrpWorkorder(models.Model):
+    _inherit = 'mrp.workorder'
+
+    def button_start(self, raise_on_invalid_state=False):
+        for wo in self:
+            if wo.production_id and wo.production_id.spinning_plan_id:
+                wo.production_id._check_spinning_operator()
+        res = super().button_start(raise_on_invalid_state=raise_on_invalid_state)
+        for wo in self:
+            if wo.production_id and wo.production_id.spinning_plan_id:
+                wo.production_id._create_default_spinning_shift_entry(workorder=wo)
         return res

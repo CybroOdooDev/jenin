@@ -36,13 +36,13 @@ class MrpProduction(models.Model):
     textile_rework_order_ids = fields.One2many('mrp.production', 'textile_rework_of_id', string='Rework Orders')
     textile_rework_cost = fields.Monetary(compute='_compute_rework_cost', currency_field='textile_cost_currency_id',
         string='Linked Completed Rework Cost',
-        help='Total cost of directly linked completed rework orders, excluding separate payroll allocations. May include the original product as a component; do not add it to original cost without removing that carried value.')
+        help='Total cost of directly linked completed rework orders. May include the original product as a component; do not add it to original cost without removing that carried value.')
     textile_rework_carried_value = fields.Monetary(compute='_compute_rework_cost', currency_field='textile_cost_currency_id',
         string='Original Product Value Consumed by Rework',
         help='Value of completed rework component moves for the original product. This assumes those components came from the linked original order.')
     textile_rework_combined_cost = fields.Monetary(compute='_compute_rework_cost', currency_field='textile_cost_currency_id',
         string='Original and Rework Cost Less Carried Value',
-        help='Original production cost plus directly linked completed rework costs, less their consumed original-product value. Excludes separate payroll and additional reporting costs.')
+        help='Original production cost plus directly linked completed rework costs, less their consumed original-product value. Excludes additional reporting costs.')
     textile_rework_reporting_available = fields.Boolean(compute='_compute_rework_reporting', groups='mrp.group_mrp_manager')
     textile_rework_reporting_total = fields.Monetary(
         compute='_compute_rework_reporting', currency_field='textile_cost_currency_id', groups='mrp.group_mrp_manager',

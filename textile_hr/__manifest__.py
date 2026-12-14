@@ -14,6 +14,7 @@
         "views/mrp_workorder_views.xml",
         "views/textile_hr_menus.xml",
         "views/textile_time_off_menus.xml",
+        "views/textile_hr_reporting_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

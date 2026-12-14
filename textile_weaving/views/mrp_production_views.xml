@@ -20,6 +20,7 @@
 
             <xpath expr="//field[@name='product_id']" position="after">
                 <field name="production_planning_id" invisible="not production_planning_id" readonly="1"/>
+                <field name="weaving_operator_id" invisible="not production_planning_id" readonly="state in ('done', 'cancel')"/>
             </xpath>
 
             <xpath expr="//notebook//field[@name='workorder_ids']" position="attributes">
@@ -48,11 +49,6 @@
                             <field name="waste_qty" sum="Total Waste"/>
                             <field name="downtime_minutes" sum="Total Downtime"/>
                             <field name="state" readonly="1"/>
-                            <button name="action_confirm"
-                                    type="object"
-                                    string="Confirm"
-                                    class="btn-link"
-                                    invisible="state != 'draft'"/>
                         </list>
                     </field>
                 </page>

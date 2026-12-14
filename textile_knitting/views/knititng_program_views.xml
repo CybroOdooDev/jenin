@@ -65,6 +65,10 @@
                     <field name="is_material_requisition_enabled" invisible="1"/>
                     <field name="has_active_requisition" invisible="1"/>
                     <div class="alert alert-warning mb-3" role="alert"
+                         invisible="not uom_compatibility_warning">
+                        <field name="uom_compatibility_warning" readonly="1"/>
+                    </div>
+                    <div class="alert alert-warning mb-3" role="alert"
                          invisible="not is_receipt_gated_mo or not has_yarn_shortage or state != 'draft'">
                         Some yarn lines have a stock shortage. Confirming this programme will automatically generate draft Purchase Order(s) for the shortfall.
                     </div>
@@ -155,9 +159,6 @@
                                     <field name="estimated_fabric_weight" readonly="1"/>
                                     <field name="target_gsm" readonly="state != 'draft'"/>
                                     <field name="target_width" readonly="state != 'draft'"/>
-                                    <field name="stitch_length" readonly="state != 'draft'"/>
-                                    <field name="machine_gauge" readonly="1"/>
-                                    <field name="machine_diameter" readonly="1"/>
                                 </group>
                             </group>
                         </page>

@@ -1,5 +1,3 @@
 id,name,model_id,group_id/id,operation,domain
 access_textile_manufacturing_additional_cost_manager,Manufacturing additional cost manager,textile.manufacturing.additional.cost,mrp.group_mrp_manager,crud,
 textile_manufacturing_additional_cost_company,Manufacturing additional cost companies,textile.manufacturing.additional.cost,,crud,"[('company_id', 'in', company_ids)]"
-access_payroll_manufacturing_allocation_manager,Payroll manufacturing allocation manager,textile.payroll.manufacturing.allocation,hr.group_hr_manager,r,
-payroll_manufacturing_allocation_company,Payroll manufacturing allocation by company,textile.payroll.manufacturing.allocation,,crud,"[('company_id', 'in', company_ids)]"

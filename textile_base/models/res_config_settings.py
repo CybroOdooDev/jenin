@@ -43,7 +43,7 @@ class ResConfigSettings(models.TransientModel):
             'When enabled, shows machine batch capacity and batch size options and splits '
             'Manufacturing / Knitting Orders into capacity-fitting batches across Knitting, '
             'Weaving, and Spinning.'
-        ),
+        ),)
     module_textile_quality = fields.Boolean(
         string='Quality Control',
         help='Install Textile Quality to enable control points, quality checks, and quality alerts.',

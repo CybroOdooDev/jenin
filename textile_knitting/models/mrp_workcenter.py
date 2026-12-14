@@ -19,8 +19,6 @@ class MrpWorkcenter(models.Model):
         default='weft',
         tracking=True,
     )
-    machine_gauge = fields.Char(string='Gauge / Needles')
-    machine_diameter = fields.Char(string='Cylinder Diameter')
     batch_capacity = fields.Float(
         string='Batch Capacity',
         default=0.0,

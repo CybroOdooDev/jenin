@@ -23,7 +23,7 @@ class MrpProduction(models.Model):
     textile_subcontract_updated_total = fields.Monetary(
         compute='_compute_textile_subcontract_source', currency_field='textile_cost_currency_id',
         string='Reporting Cost with Current Subcontract Charge', groups='mrp.group_mrp_manager',
-        help='Reporting total with the current bill or purchase-order difference included once. Excludes separately allocated payroll.')
+        help='Reporting total with the current bill or purchase-order difference included once.')
     textile_subcontract_updated_main = fields.Monetary(
         compute='_compute_textile_subcontract_source', currency_field='textile_cost_currency_id',
         string='Main Product Reporting Cost with Current Charge', groups='mrp.group_mrp_manager')
