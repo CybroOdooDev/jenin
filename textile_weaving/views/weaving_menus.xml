@@ -18,7 +18,7 @@
     />
     <menuitem
         id="menu_weaving_planning"
-        name="Production Planning"
+        name="Weaving Planning"
         parent="menu_textile_weaving_root"
         action="action_textile_production_planning"
         sequence="10"
@@ -32,10 +32,10 @@
     />
     <menuitem
         id="menu_weaving_manufacturing_orders"
-        name="Manufacturing Orders"
+        name="Weaving Orders"
         parent="menu_textile_weaving_root"
         action="action_textile_weaving_mrp_production"
-        sequence="20"
+        sequence="15"
     />
     <menuitem
         id="menu_weaving_work_orders"
@@ -75,7 +75,7 @@
     />
     <menuitem
         id="menu_weaving_reporting_mrp_production"
-        name="Manufacturing Orders"
+        name="Weaving Orders"
         parent="menu_weaving_reporting_root"
         action="action_weaving_mrp_production_analysis"
         sequence="30"

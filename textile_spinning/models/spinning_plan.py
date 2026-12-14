@@ -16,7 +16,7 @@ SPINNING_OPERATION_XML_IDS = (
 
 class TextileSpinningPlan(models.Model):
     _name = 'textile.spinning.plan'
-    _description = 'Spinning Plan'
+    _description = 'Spinning Planning'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'id desc'
 
@@ -127,7 +127,7 @@ class TextileSpinningPlan(models.Model):
 
     production_id = fields.Many2one(
         'mrp.production',
-        string='Manufacturing Order',
+        string='Spinning Order',
         readonly=True,
         copy=False,
         tracking=True,
@@ -136,12 +136,12 @@ class TextileSpinningPlan(models.Model):
     production_ids = fields.One2many(
         'mrp.production',
         'spinning_plan_id',
-        string='Manufacturing Orders',
+        string='Spinning Orders',
         readonly=True,
     )
 
     production_count = fields.Integer(
-        string='Manufacturing Orders',
+        string='Spinning Orders',
         compute='_compute_counts',
     )
 
@@ -807,7 +807,7 @@ class TextileSpinningPlan(models.Model):
         if len(mos) == 1:
             return {
                 'type': 'ir.actions.act_window',
-                'name': _('Manufacturing Order'),
+                'name': _('Spinning Order'),
                 'res_model': 'mrp.production',
                 'view_mode': 'form',
                 'res_id': mos.id,
@@ -815,7 +815,7 @@ class TextileSpinningPlan(models.Model):
             }
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Manufacturing Orders'),
+            'name': _('Spinning Orders'),
             'res_model': 'mrp.production',
             'view_mode': 'list,form',
             'domain': [('id', 'in', mos.ids)],
@@ -853,7 +853,7 @@ class TextileSpinningMixingLine(models.Model):
 
     plan_id = fields.Many2one(
         'textile.spinning.plan',
-        string='Spinning Plan',
+        string='Spinning Planning',
         required=True,
         ondelete='cascade',
     )
@@ -928,7 +928,7 @@ class TextileSpinningPlanOperation(models.Model):
 
     plan_id = fields.Many2one(
         'textile.spinning.plan',
-        string='Spinning Plan',
+        string='Spinning Planning',
         required=True,
         ondelete='cascade',
     )
@@ -980,7 +980,7 @@ class TextileSpinningPlanBatch(models.Model):
 
     plan_id = fields.Many2one(
         'textile.spinning.plan',
-        string='Spinning Plan',
+        string='Spinning Planning',
         required=True,
         ondelete='cascade',
     )
@@ -998,7 +998,7 @@ class TextileSpinningByproductLine(models.Model):
 
     plan_id = fields.Many2one(
         'textile.spinning.plan',
-        string='Spinning Plan',
+        string='Spinning Planning',
         required=True,
         ondelete='cascade',
     )

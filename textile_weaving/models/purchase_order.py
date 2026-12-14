@@ -6,21 +6,21 @@ class PurchaseOrder(models.Model):
 
     production_planning_id = fields.Many2one(
         'textile.production.planning',
-        string='Production Planning',
+        string='Weaving Planning',
         copy=False,
         help='Production planning record from which this purchase order was generated.',
     )
 
     production_id = fields.Many2one(
         'mrp.production',
-        string='Manufacturing Order',
+        string='Weaving Order',
         readonly=True,
         copy=False,
         help='Manufacturing order created when the yarn receipt for this purchase order is validated.',
     )
 
     production_count = fields.Integer(
-        string='Manufacturing Order Count',
+        string='Weaving Order Count',
         compute='_compute_production_count',
         help='Number of manufacturing orders linked to this purchase order.',
     )
@@ -35,7 +35,7 @@ class PurchaseOrder(models.Model):
             return
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Manufacturing Order',
+            'name': 'Weaving Order',
             'res_model': 'mrp.production',
             'view_mode': 'form',
             'res_id': self.production_id.id,

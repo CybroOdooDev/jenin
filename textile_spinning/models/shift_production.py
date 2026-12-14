@@ -29,7 +29,7 @@ class TextileSpinningShiftEntry(models.Model):
 
     production_id = fields.Many2one(
         'mrp.production',
-        string='Manufacturing Order',
+        string='Spinning Order',
         required=True,
         ondelete='cascade',
         domain="[('spinning_plan_id', '!=', False)]",
@@ -37,7 +37,7 @@ class TextileSpinningShiftEntry(models.Model):
 
     spinning_plan_id = fields.Many2one(
         'textile.spinning.plan',
-        string='Spinning Plan',
+        string='Spinning Planning',
         related='production_id.spinning_plan_id',
         store=True,
         readonly=True,

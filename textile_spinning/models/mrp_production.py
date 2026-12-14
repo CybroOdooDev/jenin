@@ -7,7 +7,7 @@ class MrpProduction(models.Model):
 
     spinning_plan_id = fields.Many2one(
         'textile.spinning.plan',
-        string='Spinning Plan',
+        string='Spinning Planning',
         copy=False,
         help='Spinning plan associated with this manufacturing order.',
     )
@@ -94,7 +94,7 @@ class MrpProduction(models.Model):
         for mo in self:
             if mo.spinning_plan_id and not mo.spinning_operator_id:
                 raise UserError(_(
-                    'Please select an Operator on Manufacturing Order %s before starting production.',
+                    'Please select an Operator on Spinning Order %s before starting production.',
                     mo.name,
                 ))
 
@@ -109,7 +109,7 @@ class MrpProduction(models.Model):
             if mo.spinning_plan_id:
                 if not any(entry.produced_qty > 0 for entry in mo.spinning_shift_entry_ids):
                     raise UserError(_(
-                        'Please enter Produced Qty in Shift Production before producing Manufacturing Order %s.',
+                        'Please enter Produced Qty in Shift Production before producing Spinning Order %s.',
                         mo.name,
                     ))
                 draft_entries = mo.spinning_shift_entry_ids.filtered(

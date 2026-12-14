@@ -13,7 +13,7 @@ WEAVING_OPERATION_XML_IDS = (
 
 class TextileProductionPlanning(models.Model):
     _name = 'textile.production.planning'
-    _description = 'Production Planning'
+    _description = 'Weaving Planning'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'name'
     _order = 'id desc'
@@ -207,7 +207,7 @@ class TextileProductionPlanning(models.Model):
 
     production_id = fields.Many2one(
         'mrp.production',
-        string='Manufacturing Order',
+        string='Weaving Order',
         readonly=True,
         copy=False,
         tracking=True,
@@ -217,7 +217,7 @@ class TextileProductionPlanning(models.Model):
     production_ids = fields.One2many(
         'mrp.production',
         'production_planning_id',
-        string='Manufacturing Orders',
+        string='Weaving Orders',
         readonly=True,
         help='All manufacturing orders (including split batches) linked to this plan.',
     )
@@ -232,7 +232,7 @@ class TextileProductionPlanning(models.Model):
         help='Current status of the production planning workflow.')
 
     production_count = fields.Integer(
-        string="Manufacturing Order Count",
+        string="Weaving Order Count",
         compute="_compute_production_count",
         help="Number of manufacturing orders linked to this production plan.",
     )
@@ -612,7 +612,7 @@ class TextileProductionPlanning(models.Model):
         if self.production_id:
             return {
                 'type': 'ir.actions.act_window',
-                'name': 'Manufacturing Order',
+                'name': 'Weaving Order',
                 'res_model': 'mrp.production',
                 'view_mode': 'form',
                 'res_id': self.production_id.id,
@@ -1049,7 +1049,7 @@ class TextileProductionPlanning(models.Model):
             )
             if pending_mos:
                 raise UserError(_(
-                    "Cannot mark production plan '%(plan)s' as done until Manufacturing Order '%(mo)s' is completed.",
+                    "Cannot mark production plan '%(plan)s' as done until Weaving Order '%(mo)s' is completed.",
                     plan=record.name,
                     mo=pending_mos[0].name,
                 ))
@@ -1063,7 +1063,7 @@ class TextileProductionPlanning(models.Model):
             done_mo = mos.filtered(lambda m: m.state == 'done')
             if done_mo:
                 raise UserError(_(
-                    "Cannot cancel production plan '%(plan)s' because Manufacturing Order '%(mo)s' is already done.",
+                    "Cannot cancel production plan '%(plan)s' because Weaving Order '%(mo)s' is already done.",
                     plan=record.name,
                     mo=done_mo[0].name,
                 ))
@@ -1085,7 +1085,7 @@ class TextileProductionPlanning(models.Model):
             active_mo = mos.filtered(lambda m: m.state != 'cancel')
             if active_mo:
                 raise UserError(_(
-                    "Cannot reset production plan '%(plan)s' to draft while Manufacturing Order '%(mo)s' is active.",
+                    "Cannot reset production plan '%(plan)s' to draft while Weaving Order '%(mo)s' is active.",
                     plan=record.name,
                     mo=active_mo[0].name,
                 ))
@@ -1107,7 +1107,7 @@ class TextileProductionPlanning(models.Model):
         if len(mos) == 1:
             return {
                 'type': 'ir.actions.act_window',
-                'name': 'Manufacturing Order',
+                'name': 'Weaving Order',
                 'res_model': 'mrp.production',
                 'view_mode': 'form',
                 'res_id': mos.id,
@@ -1115,7 +1115,7 @@ class TextileProductionPlanning(models.Model):
             }
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Manufacturing Orders',
+            'name': 'Weaving Orders',
             'res_model': 'mrp.production',
             'view_mode': 'list,form',
             'domain': [('id', 'in', mos.ids)],
@@ -1451,7 +1451,7 @@ class TextileProductionPlanningLine(models.Model):
 
     planning_id = fields.Many2one(
         'textile.production.planning',
-        string='Production Planning',
+        string='Weaving Planning',
         required=True,
         ondelete='cascade',
         help='Parent production planning record for this line.',
@@ -1544,7 +1544,7 @@ class TextileProductionPlanningOperation(models.Model):
 
     planning_id = fields.Many2one(
         'textile.production.planning',
-        string='Production Planning',
+        string='Weaving Planning',
         required=True,
         ondelete='cascade',
         help='Parent production planning record for this operation.',
@@ -1650,7 +1650,7 @@ class TextileProductionPlanningWeftLine(models.Model):
 
     planning_id = fields.Many2one(
         'textile.production.planning',
-        string='Production Planning',
+        string='Weaving Planning',
         required=True,
         ondelete='cascade',
         help='Parent production planning record for this weft yarn line.',
@@ -1750,7 +1750,7 @@ class TextileProductionPlanningBeam(models.Model):
 
     planning_id = fields.Many2one(
         'textile.production.planning',
-        string='Production Planning',
+        string='Weaving Planning',
         required=True,
         ondelete='cascade',
         help='Parent production planning record for this beam/section.',
@@ -1807,7 +1807,7 @@ class TextileProductionPlanningSizingLine(models.Model):
 
     planning_id = fields.Many2one(
         'textile.production.planning',
-        string='Production Planning',
+        string='Weaving Planning',
         required=True,
         ondelete='cascade',
         help='Parent production planning record for this sizing chemical line.',

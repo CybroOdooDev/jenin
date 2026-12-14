@@ -6,7 +6,7 @@ class PurchaseOrder(models.Model):
 
     spinning_plan_id = fields.Many2one(
         'textile.spinning.plan',
-        string='Spinning Plan',
+        string='Spinning Planning',
         copy=False,
         help='Spinning plan from which this purchase order was generated.',
     )
@@ -34,7 +34,7 @@ class PurchaseOrder(models.Model):
             return
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Manufacturing Order',
+            'name': 'Spinning Order',
             'res_model': 'mrp.production',
             'view_mode': 'form',
             'res_id': self.spinning_production_id.id,

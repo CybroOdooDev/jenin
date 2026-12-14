@@ -16,7 +16,7 @@
     />
     <menuitem
         id="menu_spinning_plan"
-        name="Spinning Plans"
+        name="Spinning Planning"
         parent="menu_textile_spinning_root"
         action="action_textile_spinning_plan"
         sequence="10"
@@ -30,10 +30,10 @@
     />
     <menuitem
         id="menu_spinning_manufacturing_orders"
-        name="Manufacturing Orders"
+        name="Spinning Orders"
         parent="menu_textile_spinning_root"
         action="action_textile_spinning_mrp_production"
-        sequence="20"
+        sequence="15"
     />
     <menuitem
         id="menu_spinning_work_orders"

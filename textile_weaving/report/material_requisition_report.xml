@@ -23,7 +23,7 @@
                                 <strong>Requested By:</strong> <span t-field="doc.requested_by"/>
                             </div>
                             <div class="col-6">
-                                <strong>Production Plan:</strong> <span t-field="doc.production_planning_id"/><br/>
+                                <strong>Weaving Planning:</strong> <span t-field="doc.production_planning_id"/><br/>
                                 <strong>Source Location:</strong> <span t-field="doc.source_location_id"/><br/>
                                 <strong>Destination:</strong> <span t-field="doc.dest_location_id"/>
                             </div>

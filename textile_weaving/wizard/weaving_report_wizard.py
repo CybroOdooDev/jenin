@@ -19,7 +19,7 @@ class WeavingReportWizard(models.TransientModel):
         [
             ('planning', 'Weaving Planning'),
             ('production', 'Weaving Shift Production'),
-            ('mrp_production', 'Manufacturing Orders'),
+            ('mrp_production', 'Weaving Orders'),
             ('workorder', 'Operations / Work Orders'),
             ('material_requisition', 'Material Requisitions'),
         ],
@@ -181,7 +181,7 @@ class WeavingReportWizard(models.TransientModel):
             columns = [
                 {'key': 'reference', 'label': 'Reference', 'type': 'text'},
                 {'key': 'date', 'label': 'Start Date', 'type': 'text'},
-                {'key': 'plan', 'label': 'Production Plan', 'type': 'text'},
+                {'key': 'plan', 'label': 'Weaving Planning', 'type': 'text'},
                 {'key': 'fabric', 'label': 'Fabric', 'type': 'text'},
                 {'key': 'planned_qty', 'label': 'Planned Qty', 'type': 'float', 'sum': True},
                 {'key': 'produced_qty', 'label': 'Produced Qty', 'type': 'float', 'sum': True},
@@ -201,7 +201,7 @@ class WeavingReportWizard(models.TransientModel):
             state_labels = dict(self.env['mrp.workorder']._fields['state']._description_selection(self.env))
             columns = [
                 {'key': 'workorder', 'label': 'Work Order', 'type': 'text'},
-                {'key': 'production', 'label': 'Manufacturing Order', 'type': 'text'},
+                {'key': 'production', 'label': 'Weaving Order', 'type': 'text'},
                 {'key': 'operation', 'label': 'Operation', 'type': 'text'},
                 {'key': 'workcenter', 'label': 'Loom / Machine', 'type': 'text'},
                 {'key': 'duration_expected', 'label': 'Expected (min)', 'type': 'float', 'sum': True},
@@ -226,7 +226,7 @@ class WeavingReportWizard(models.TransientModel):
                 {'key': 'reference', 'label': 'Requisition No.', 'type': 'text'},
                 {'key': 'request_date', 'label': 'Request Date', 'type': 'text'},
                 {'key': 'required_date', 'label': 'Required Date', 'type': 'text'},
-                {'key': 'plan', 'label': 'Production Plan', 'type': 'text'},
+                {'key': 'plan', 'label': 'Weaving Planning', 'type': 'text'},
                 {'key': 'requested_by', 'label': 'Requested By', 'type': 'text'},
                 {'key': 'state', 'label': 'State', 'type': 'text'},
             ]

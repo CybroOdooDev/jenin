@@ -3,7 +3,7 @@
 
     <!-- Production Planning Action -->
     <record id="action_textile_production_planning" model="ir.actions.act_window">
-        <field name="name">Production Planning</field>
+        <field name="name">Weaving Planning</field>
         <field name="res_model">textile.production.planning</field>
         <field name="view_mode">list,form</field>
     </record>
@@ -13,7 +13,7 @@
         <field name="name">textile.production.planning.form</field>
         <field name="model">textile.production.planning</field>
         <field name="arch" type="xml">
-            <form string="Production Planning">
+            <form string="Weaving Planning">
                 <header>
                     <button name="action_confirm"
                             type="object"
@@ -69,7 +69,7 @@
                                 invisible="production_count == 0">
 
                             <field name="production_count" widget="statinfo"
-                                   string="Manufacturing Orders"/>
+                                   string="Weaving Orders"/>
 
                         </button>
                     </div>
