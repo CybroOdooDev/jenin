@@ -7,6 +7,8 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='code']" position="after">
                 <field name="fabric_type_id"/>
+                <field name="is_batch_assignment_enabled" invisible="1"/>
+                <field name="batch_capacity" invisible="not is_batch_assignment_enabled"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Equipments" name="equipments">

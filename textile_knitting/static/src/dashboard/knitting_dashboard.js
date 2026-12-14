@@ -1,11 +1,21 @@
 /** @odoo-module **/
 
 import { Component, onWillStart, signal } from "@odoo/owl";
-import { getColor } from "@web/core/colors/colors";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
+
+// Industrial Indigo & Loom Teal palette matching textile_base theme
+const TEXTILE_CHART_PALETTE = [
+    "#1E3A5F", // Industrial Indigo
+    "#0D7A7E", // Loom Teal
+    "#2A4D7A", // Indigo Soft
+    "#3B7EA1", // Steel Blue
+    "#095F63", // Teal Dark
+    "#D97706", // Amber
+    "#8B95A5", // Slate Muted
+];
 
 export class KnittingDashboard extends Component {
     static template = "textile_knitting.KnittingDashboard";
@@ -52,8 +62,11 @@ export class KnittingDashboard extends Component {
                 datasets: [
                     {
                         data: values,
-                        backgroundColor: labels.map((_, idx) => getColor(idx, "light")),
-                        borderWidth: 1,
+                        backgroundColor: labels.map(
+                            (_, idx) => TEXTILE_CHART_PALETTE[idx % TEXTILE_CHART_PALETTE.length]
+                        ),
+                        borderColor: "#ffffff",
+                        borderWidth: 2,
                     },
                 ],
             },
@@ -84,7 +97,8 @@ export class KnittingDashboard extends Component {
                     {
                         label: _t("Knitting Orders"),
                         data: orders,
-                        backgroundColor: getColor(0, "light"),
+                        backgroundColor: "#0D7A7E",
+                        hoverBackgroundColor: "#095F63",
                         borderRadius: 4,
                     },
                 ],
@@ -106,8 +120,16 @@ export class KnittingDashboard extends Component {
                     },
                 },
                 scales: {
+                    x: {
+                        grid: {
+                            display: false,
+                        },
+                    },
                     y: {
                         beginAtZero: true,
+                        grid: {
+                            color: "#E2E6EC",
+                        },
                         ticks: {
                             precision: 0,
                         },
