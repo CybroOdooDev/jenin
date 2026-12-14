@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_form_view_inherit_textile_capa_deviation" model="ir.ui.view">
+        <field name="name">mrp.production.form.inherit.textile.capa.deviation</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_cancel']" position="before">
+                <button name="action_raise_deviation"
+                        string="Raise Deviation"
+                        type="object"
+                        invisible="state in ('draft', 'cancel')"/>
+            </xpath>
+            <xpath expr="//sheet//div[@name='button_box']" position="inside">
+                <field name="open_deviation_count" invisible="1"/>
+                <button type="object"
+                        name="action_view_deviations"
+                        class="oe_stat_button"
+                        icon="warning"
+                        invisible="deviation_count == 0">
+                    <field name="deviation_count" widget="statinfo" string="Deviations"/>
+                </button>
+                <button type="object"
+                        name="action_view_capas"
+                        class="oe_stat_button"
+                        icon="check_circle"
+                        invisible="capa_count == 0">
+                    <field name="capa_count" widget="statinfo" string="CAPAs"/>
+                </button>
+            </xpath>
+            <xpath expr="//sheet//div[@name='button_box']" position="after">
+                <div class="alert alert-danger" role="alert" invisible="open_deviation_count == 0">
+                    <strong>Quality Deviation:</strong>
+                    <span><field name="open_deviation_count" readonly="1" class="oe_inline"/> open deviation(s) must be closed (with all CAPAs closed) before completing this Manufacturing Order.</span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+
