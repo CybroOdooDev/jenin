@@ -417,7 +417,7 @@ class KnittingProgram(models.Model):
             rec.remaining_qty = rec.uom_id.round(rem) if rec.uom_id else round(rem, 4)
 
     def _get_machine_batch_capacity(self, machine):
-        """Return machine batch capacity for the current fabric/UoM, falling back to batch_capacity."""
+        """Return machine batch capacity for the current fabric/UoM, falling back to max_capacity."""
         self.ensure_one()
         if not machine:
             return 0.0
@@ -425,11 +425,11 @@ class KnittingProgram(models.Model):
             cap = machine._get_capacity(
                 self.product_id,
                 self.uom_id,
-                default_capacity=machine.batch_capacity,
+                default_capacity=machine.max_capacity,
             )[0]
             if cap > 0:
                 return self.uom_id.round(cap)
-        return machine.batch_capacity
+        return machine.max_capacity
 
     def _get_free_knitting_machines(self, knitting_type, exclude_machine=None):
         """Return unoccupied knitting machines of knitting_type."""
