@@ -64,6 +64,9 @@
                         <group string="Target Parameters">
                             <field name="target_gsm"/>
                             <field name="target_width"/>
+                            <field name="stitch_length"/>
+                            <field name="machine_gauge" readonly="1"/>
+                            <field name="machine_diameter" readonly="1"/>
                         </group>
                     </group>
                 </page>

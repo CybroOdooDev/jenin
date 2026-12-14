@@ -365,13 +365,13 @@ class TextileProductionPlanning(models.Model):
                 record.beam_length = record.planned_length
 
     def _get_workcenter_max_capacity(self):
-        """Return batch_capacity (in meters) from assigned Weaving/Warping work centers."""
+        """Return max_capacity (in meters) from assigned Weaving/Warping work centers."""
         self.ensure_one()
         ops = self.operation_line_ids.sorted(key=lambda r: (r.sequence, r.id))
         for stage in ('weaving', 'warping', 'sizing', 'other'):
             for op in ops.filtered(lambda o: o.stage == stage and o.workcenter_id):
-                if op.workcenter_id.batch_capacity > 0:
-                    return op.workcenter_id.batch_capacity
+                if op.workcenter_id.max_capacity > 0:
+                    return op.workcenter_id.max_capacity
         return 0.0
 
     def action_generate_beams(self):

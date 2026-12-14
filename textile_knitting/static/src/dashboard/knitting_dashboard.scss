@@ -1,98 +1,11 @@
 .o_knitting_dashboard {
-    background-color: $o-textile-mist;
-    color: $o-textile-indigo-dark;
-
-    .o_kd_header_title {
-        color: $o-textile-indigo-dark;
-        letter-spacing: -0.01em;
-    }
-
-    .o_kd_header_subtitle {
-        color: #5a6577;
-    }
-
-    .o_kd_card {
-        background-color: #ffffff;
-        border: 1px solid $o-textile-border;
-        border-radius: 6px;
-        box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
-
-        .card-header {
-            border-bottom: 1px solid $o-textile-border;
-            color: $o-textile-indigo-dark;
-            font-weight: 600;
-        }
-    }
-
-    .o_kd_kpi_card {
-        border-top: 3px solid $o-textile-indigo;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-
-        &.o_kd_kpi_teal {
-            border-top-color: $o-textile-teal;
-        }
-
-        &:hover {
-            border-color: rgba($o-textile-teal, 0.55);
-            border-top-color: $o-textile-teal;
-            box-shadow: 0 4px 12px rgba(22, 43, 71, 0.08) !important;
-            transform: translateY(-1px);
-        }
-    }
-
-    .o_kd_kpi_label {
-        color: #5a6577;
-        letter-spacing: 0.03em;
-    }
-
-    .o_kd_kpi_value {
-        color: $o-textile-indigo;
-    }
-
     .o_kd_clickable {
         cursor: pointer;
-    }
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
 
-    .o_kd_link {
-        color: $o-textile-teal;
-        font-weight: 500;
-
-        &:hover,
-        &:focus-visible {
-            color: $o-textile-teal-dark;
+        &:hover {
+            box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08) !important;
         }
-    }
-
-    .o_kd_progress {
-        height: 8px;
-        background-color: #ebf0f5;
-        border-radius: 999px;
-
-        .progress-bar {
-            background-color: $o-textile-teal;
-            border-radius: 999px;
-        }
-    }
-
-    .list-group-flush > .list-group-item {
-        border-color: $o-textile-border;
-        transition: background-color 0.12s ease;
-
-        &.o_kd_clickable:hover {
-            background-color: rgba($o-textile-teal, 0.05);
-        }
-    }
-
-    .o_kd_badge {
-        background-color: rgba($o-textile-indigo, 0.1);
-        color: $o-textile-indigo;
-        font-weight: 600;
-    }
-
-    .o_kd_badge_teal {
-        background-color: rgba($o-textile-teal, 0.12);
-        color: $o-textile-teal-dark;
-        font-weight: 600;
     }
 
     .o_kd_chart_box {
@@ -100,3 +13,4 @@
         height: 260px;
     }
 }
+
