@@ -39,8 +39,8 @@ class TextileProductionPlanning(models.Model):
         string='Fabric',
         required=True,
         tracking=True,
-        domain=[('is_material', '=', True)],
-        context={'default_is_material': True},
+        domain=[('is_material', '=', True), ('material_type', '=', 'greige_fabric')],
+        context={'default_is_material': True, 'default_material_type': 'greige_fabric'},
         help='Fabric material to be produced from this production plan.',
     )
 

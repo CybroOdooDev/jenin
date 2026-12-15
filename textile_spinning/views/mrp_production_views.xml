@@ -16,6 +16,17 @@
                            string="Shift Entries"/>
                 </button>
             </xpath>
+            <xpath expr="//field[@name='product_id']" position="before">
+                <field name="is_spinning_order" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='product_id']" position="attributes">
+                <attribute name="domain">is_spinning_order and [('is_material', '=', True), ('material_type', '=', 'yarn')] or (is_weaving_order and [('is_material', '=', True), ('material_type', '=', 'greige_fabric')] or [('type', '=', 'consu')])</attribute>
+                <attribute name="context">{'default_is_material': is_spinning_order or is_weaving_order, 'default_material_type': 'yarn' if is_spinning_order else ('greige_fabric' if is_weaving_order else False)}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='move_raw_ids']/list/field[@name='product_id']" position="attributes">
+                <attribute name="domain">parent.is_spinning_order and [('is_material', '=', True), ('material_type', '=', 'raw_fiber')] or (parent.is_weaving_order and [('is_material', '=', True), ('material_type', '=', 'yarn')] or [('type', '=', 'consu')])</attribute>
+                <attribute name="context">{'default_is_material': parent.is_spinning_order or parent.is_weaving_order, 'default_material_type': 'raw_fiber' if parent.is_spinning_order else ('yarn' if parent.is_weaving_order else False)}</attribute>
+            </xpath>
             <xpath expr="//field[@name='product_id']" position="after">
                 <field name="spinning_plan_id" invisible="not spinning_plan_id" readonly="1"/>
                 <field name="spinning_operator_id" invisible="not spinning_plan_id" readonly="state in ('done', 'cancel')"/>
@@ -56,7 +67,8 @@
         <field name="name">Spinning Orders</field>
         <field name="res_model">mrp.production</field>
         <field name="view_mode">list,kanban,form</field>
-        <field name="domain">[('spinning_plan_id', '!=', False)]</field>
+        <field name="domain">['|', ('is_spinning_order', '=', True), ('spinning_plan_id', '!=', False)]</field>
+        <field name="context">{'default_is_spinning_order': True}</field>
     </record>
 
     <record id="action_textile_spinning_mrp_workorder" model="ir.actions.act_window">
