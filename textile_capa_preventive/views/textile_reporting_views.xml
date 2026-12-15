@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_capa_check_report_search" model="ir.ui.view">
+        <field name="name">textile.capa.check.report.search</field>
+        <field name="model">textile.capa.check</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Preventive Check Analysis">
+                <field name="capa_id"/>
+                <field name="owner_id"/>
+                <field name="product_id"/>
+                <filter string="Pending" name="pending" domain="[('state', '=', 'pending')]"/>
+                <filter string="Overdue" name="overdue"
+                        domain="[('state', '=', 'pending'), ('due_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Completed" name="done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter string="Finding Raised" name="finding" domain="[('outcome', '=', 'finding')]"/>
+                <filter string="Current" name="current" domain="[('superseded', '=', False)]"/>
+                <separator/>
+                <filter string="Due Date" name="filter_due_date" date="due_date"/>
+                <filter string="Completed On" name="filter_completed_on" date="completed_on"/>
+                <group name="group_by">
+                    <filter string="CAPA" name="grp_capa" context="{'group_by': 'capa_id'}"/>
+                    <filter string="Owner" name="grp_owner" context="{'group_by': 'owner_id'}"/>
+                    <filter string="Status" name="grp_state" context="{'group_by': 'state'}"/>
+                    <filter string="Outcome" name="grp_outcome" context="{'group_by': 'outcome'}"/>
+                    <filter string="Trigger" name="grp_trigger" context="{'group_by': 'trigger_type'}"/>
+                    <filter string="Due Month" name="grp_due_month" context="{'group_by': 'due_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="textile_capa_check_report_graph" model="ir.ui.view">
+        <field name="name">textile.capa.check.report.graph</field>
+        <field name="model">textile.capa.check</field>
+        <field name="arch" type="xml">
+            <graph string="Preventive Checks" type="bar" stacked="1" sample="1">
+                <field name="due_date" interval="month"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="textile_capa_check_report_pivot" model="ir.ui.view">
+        <field name="name">textile.capa.check.report.pivot</field>
+        <field name="model">textile.capa.check</field>
+        <field name="arch" type="xml">
+            <pivot string="Preventive Checks" sample="1">
+                <field name="capa_id" type="row"/>
+                <field name="outcome" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="textile_capa_check_report_action" model="ir.actions.act_window">
+        <field name="name">Preventive Check Analysis</field>
+        <field name="res_model">textile.capa.check</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="search_view_id" ref="textile_capa_check_report_search"/>
+        <field name="context">{'search_default_current': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('textile_capa_check_report_graph')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('textile_capa_check_report_pivot')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No preventive checks yet</p>
+            <p>Recurring effectiveness checks per CAPA: on-time completion and findings raised.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_textile_report_capa_check"
+              name="Preventive Checks"
+              parent="textile_quality.menu_textile_quality_reporting"
+              action="textile_capa_check_report_action"
+              sequence="50"/>
+
+    <menuitem id="textile_base_menu_report_capa_check"
+              name="Preventive Checks"
+              parent="textile_capa_deviation.textile_base_menu_reporting_quality"
+              action="textile_capa_check_report_action"
+              sequence="30"/>
+</odoo>
+

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_capa_form_preventive" model="ir.ui.view">
+        <field name="name">textile.capa.form.preventive</field>
+        <field name="model">textile.capa</field>
+        <field name="inherit_id" ref="textile_capa_deviation.textile_capa_form"/>
+        <field name="arch" type="xml">
+            <button name="action_verify" position="after">
+                <button name="action_restart_cycle" type="object"
+                        string="Restart Cycle"
+                        invisible="not preventive_managed or status != 'in_progress'"
+                        groups="textile_quality.group_textile_qc_manager"
+                        help="Restart the schedule from zero. Earlier checks stay visible, marked superseded."/>
+            </button>
+            <div name="button_box" position="inside">
+                <button name="action_view_checks" type="object"
+                        class="oe_stat_button" icon="event_available"
+                        invisible="not preventive_managed or check_count == 0">
+                    <field name="check_count" widget="statinfo" string="Checks"/>
+                </button>
+            </div>
+            <div name="preventive_module_notice" position="after">
+                <field name="effectiveness_ready" invisible="1"/>
+                <field name="check_overdue_count" invisible="1"/>
+                <field name="backstop_reached" invisible="1"/>
+                <div class="alert alert-warning" role="status"
+                     invisible="not preventive_managed or effectiveness_ready or status in ('open', 'closed')">
+                    <strong>Effectiveness cannot be declared yet. </strong>
+                    <field name="effectiveness_block_reason" readonly="1" class="oe_inline" nolabel="1"/>
+                </div>
+                <div class="alert alert-danger" role="alert"
+                     invisible="not preventive_managed or not scope_site_wide">
+                    <strong>Site-wide scope. </strong>
+                    No product, location, or work center is named, so every quality check at this site falls under this action.
+                </div>
+                <div class="alert alert-info" role="status"
+                     invisible="not preventive_managed or not backstop_reached or status == 'closed'">
+                    <strong>Backstop reached. </strong>
+                    The schedule is treated as complete; assess effectiveness on the evidence gathered.
+                </div>
+            </div>
+            <xpath expr="//group[@name='preventive_schedule']" position="inside">
+                <field name="next_check_date" readonly="1" invisible="status == 'open'"/>
+                <field name="restarted_on" readonly="1" invisible="not restarted_on"/>
+            </xpath>
+            <page name="analysis" position="after">
+                <page name="checks" string="Recurring Checks" invisible="not preventive_managed">
+                    <div class="alert alert-info" role="status" invisible="trigger_type != 'batch'">
+                        A surveillance check is raised for every completed quality check in scope (pass or fail).
+                    </div>
+                    <group col="4">
+                        <field name="check_done_count" readonly="1"/>
+                        <field name="planned_check_count" readonly="1"/>
+                        <field name="check_overdue_count" readonly="1"/>
+                        <field name="check_finding_count" readonly="1"/>
+                    </group>
+                    <field name="check_ids" readonly="1">
+                        <list decoration-danger="is_overdue"
+                              decoration-muted="state == 'not_applicable' or superseded"
+                              decoration-warning="outcome == 'finding'">
+                            <field name="occurrence_no"/>
+                            <field name="production_id"/>
+                            <field name="picking_id" optional="show"/>
+                            <field name="observed_test" optional="show"/>
+                            <field name="observed_result" optional="show" widget="badge"
+                                   decoration-success="observed_result == 'pass'"
+                                   decoration-danger="observed_result == 'fail'"/>
+                            <field name="owner_id" widget="many2one_avatar_user"/>
+                            <field name="due_date"/>
+                            <field name="is_overdue" column_invisible="1"/>
+                            <field name="outcome" widget="badge"
+                                   decoration-success="outcome == 'ok'"
+                                   decoration-danger="outcome == 'finding'"/>
+                            <field name="deviation_id"/>
+                            <field name="state" widget="badge"
+                                   decoration-info="state == 'pending'"
+                                   decoration-success="state == 'done'"/>
+                            <field name="superseded" widget="boolean_toggle" readonly="1" optional="show"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="textile_capa_list_preventive" model="ir.ui.view">
+        <field name="name">textile.capa.list.preventive</field>
+        <field name="model">textile.capa</field>
+        <field name="inherit_id" ref="textile_capa_deviation.textile_capa_list"/>
+        <field name="arch" type="xml">
+            <field name="due_date" position="after">
+                <field name="next_check_date" optional="show"/>
+                <field name="check_overdue_count" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="textile_capa_search_preventive" model="ir.ui.view">
+        <field name="name">textile.capa.search.preventive</field>
+        <field name="model">textile.capa</field>
+        <field name="inherit_id" ref="textile_capa_deviation.textile_capa_search"/>
+        <field name="arch" type="xml">
+            <filter name="review_due" position="after">
+                <filter string="Has Overdue Checks" name="overdue_checks"
+                        domain="[('check_ids', 'any', [('state', '=', 'pending'), ('due_date', '&lt;', context_today().strftime('%Y-%m-%d'))])]"/>
+            </filter>
+        </field>
+    </record>
+</odoo>
+

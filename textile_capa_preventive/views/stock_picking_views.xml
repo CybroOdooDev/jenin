@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stock_picking_form_textile_surveillance" model="ir.ui.view">
+        <field name="name">stock.picking.form.textile.surveillance</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="textile_under_surveillance" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_surveillance_checks" type="object"
+                        class="oe_stat_button" icon="event_available"
+                        invisible="textile_surveillance_count == 0"
+                        title="Preventive CAPA checks raised against this transfer.">
+                    <field name="textile_surveillance_count" widget="statinfo" string="Preventive"/>
+                </button>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <widget name="web_ribbon" title="Under Surveillance"
+                        bg_color="text-bg-warning"
+                        invisible="not textile_under_surveillance"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="after">
+                <div class="alert alert-warning" role="status"
+                     invisible="not textile_under_surveillance">
+                    <field name="textile_surveillance_reason" readonly="1" nolabel="1" class="oe_inline"/>
+                    <div class="text-muted">
+                        This is a preventive surveillance check, not a deviation.
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_picking_list_textile_surveillance" model="ir.ui.view">
+        <field name="name">stock.picking.list.textile.surveillance</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <field name="state" position="before">
+                <field name="textile_under_surveillance" optional="show" string="Surveillance"/>
+            </field>
+        </field>
+    </record>
+</odoo>
+

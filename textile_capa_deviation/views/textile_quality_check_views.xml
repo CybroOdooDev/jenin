@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_quality_check_view_form_inherit_deviation" model="ir.ui.view">
+        <field name="name">textile.quality.check.form.inherit.deviation</field>
+        <field name="model">textile.quality.check</field>
+        <field name="inherit_id" ref="textile_quality.textile_quality_check_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='do_reset_to_todo']" position="before">
+                <button name="action_raise_deviation"
+                        string="Raise Deviation"
+                        type="object"
+                        invisible="quality_state != 'fail' or deviation_count &gt; 0"/>
+            </xpath>
+            <xpath expr="//sheet/div[@name='button_box']" position="inside">
+                <button type="object"
+                        name="action_view_deviations"
+                        class="oe_stat_button"
+                        icon="warning"
+                        invisible="deviation_count == 0">
+                    <field name="deviation_count" widget="statinfo" string="Deviations"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+
