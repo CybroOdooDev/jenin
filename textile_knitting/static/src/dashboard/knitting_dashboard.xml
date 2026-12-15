@@ -11,6 +11,15 @@
                         <p>Live KPIs, machine activity, and yarn status for day-to-day knitting visibility.</p>
                     </div>
                     <div class="o_kd_header_actions">
+                        <div class="o_kd_period_group" role="group" aria-label="Date range">
+                            <t t-foreach="this.periods" t-as="p" t-key="p.key">
+                                <button type="button" class="o_kd_period_btn"
+                                        t-att-class="{ 'active': this.period() === p.key }"
+                                        t-att-disabled="this.loading()"
+                                        t-on-click="() => this.setPeriod(p.key)"
+                                        t-out="p.label"/>
+                            </t>
+                        </div>
                         <span t-if="this.lastUpdated()" class="o_kd_updated">
                             Updated <t t-out="this.lastUpdated()"/>
                         </span>

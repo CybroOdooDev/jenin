@@ -46,6 +46,11 @@
                                  help="Show machine batch capacity and batch size options, and split Manufacturing / Knitting Orders into capacity-fitting batches across Knitting, Weaving, and Spinning.">
                             <field name="enable_knitting_batch_assignment"/>
                         </setting>
+                        <setting id="auto_create_textile_planning_setting"
+                                 string="Auto-Create Textile Plannings"
+                                 help="Automatically create textile planning records when confirming a Sales Order with textile lines.">
+                            <field name="auto_create_textile_planning"/>
+                        </setting>
                     </block>
                     <block title="Quality &amp; Logistics" name="textile_quality_logistics_block">
                         <setting id="module_textile_quality_setting"

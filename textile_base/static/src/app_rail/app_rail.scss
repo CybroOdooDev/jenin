@@ -15,9 +15,6 @@ $o-textile-rail-expanded-width: 216px !default;
         min-width: 0;
         height: 100%;
         overflow: hidden;
-        // Isolate view stacking contexts so sticky headers (e.g. .o_form_statusbar at
-        // $zindex-sticky) cannot paint above the floating .o_textile_app_rail.
-        isolation: isolate;
 
         > .o_action {
             height: 100%;

@@ -14,6 +14,14 @@ export class KnittingDashboard extends Component {
     loading = signal(true);
     data = signal(null);
     lastUpdated = signal("");
+    period = signal("this_month");
+
+    periods = [
+        { key: "today", label: _t("Today") },
+        { key: "this_week", label: _t("This Week") },
+        { key: "this_month", label: _t("This Month") },
+        { key: "all", label: _t("All") },
+    ];
 
     setup() {
         this.orm = useService("orm");
@@ -30,7 +38,9 @@ export class KnittingDashboard extends Component {
     async loadData() {
         this.loading.set(true);
         try {
-            const result = await this.orm.call("knitting.dashboard", "get_dashboard_data", []);
+            const result = await this.orm.call("knitting.dashboard", "get_dashboard_data", [
+                this.period(),
+            ]);
             this.data.set(result);
             this.lastUpdated.set(
                 new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
@@ -41,6 +51,14 @@ export class KnittingDashboard extends Component {
     }
 
     async onRefresh() {
+        await this.loadData();
+    }
+
+    async setPeriod(key) {
+        if (this.period() === key) {
+            return;
+        }
+        this.period.set(key);
         await this.loadData();
     }
 
