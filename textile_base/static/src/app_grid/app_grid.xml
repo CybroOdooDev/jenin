@@ -19,7 +19,7 @@
     </t>
 
     <t t-name="textile_base.AppGrid">
-        <div t-if="this.state.isOpen" class="o_textile_app_grid d-print-none" role="dialog" aria-label="Applications">
+        <div t-if="this.state.isOpen" class="o_textile_app_grid d-print-none" role="dialog" aria-label="Applications" t-on-wheel="this.onWheel">
             <div class="o_textile_app_grid_overlay">
                 <div class="o_textile_app_grid_topbar">
                     <div class="o_textile_app_grid_search">
@@ -42,32 +42,65 @@
                     </div>
                 </div>
 
-                <div class="o_textile_app_grid_scroll">
+                <div class="o_textile_app_grid_scroll" t-ref="this.scrollRef">
                     <div t-if="!this.apps.length" class="o_textile_app_grid_empty">
                         No matching applications
                     </div>
                     <div t-else="" class="o_textile_app_grid_container">
                         <a
-                            t-foreach="this.apps"
-                            t-as="app"
-                            t-key="app.id"
+                            t-foreach="this.positionedApps"
+                            t-as="entry"
+                            t-key="entry.app.id"
                             class="o_textile_app_tile"
-                            t-att-class="{ 'is-active': this.isActive(app) }"
+                            t-att-class="{ 'is-active': this.isActive(entry.app) }"
+                            t-attf-style="--o-textile-grid-col: {{ entry.gridCol }}; --o-textile-grid-row: {{ entry.gridRow }};"
                             role="menuitem"
-                            t-att-href="this.getAppHref(app)"
-                            t-att-data-menu-xmlid="app.xmlid"
-                            t-att-data-section="app.id"
-                            t-on-click.prevent="() => this.onAppClick(app)">
+                            t-att-href="this.getAppHref(entry.app)"
+                            t-att-data-menu-xmlid="entry.app.xmlid"
+                            t-att-data-section="entry.app.id"
+                            t-on-click.prevent="() => this.onAppClick(entry.app)">
                             <div class="o_textile_app_tile_icon_box">
                                 <img
-                                    t-if="app.webIconData"
+                                    t-if="entry.app.webIconData"
                                     class="o_textile_app_tile_icon"
-                                    t-att-src="app.webIconData"
-                                    t-att-alt="app.name"/>
-                                <span t-else="" class="o_textile_app_tile_fallback" t-out="this.getAppInitials(app)"/>
+                                    t-att-src="entry.app.webIconData"
+                                    t-att-alt="entry.app.name"/>
+                                <span t-else="" class="o_textile_app_tile_fallback" t-out="this.getAppInitials(entry.app)"/>
                             </div>
-                            <span class="o_textile_app_tile_name" t-out="app.name"/>
+                            <span class="o_textile_app_tile_name" t-out="entry.app.name"/>
                         </a>
+                    </div>
+                </div>
+
+                <div t-if="this.totalPages &gt; 1" class="o_textile_app_grid_pager" role="navigation" aria-label="Applications pages">
+                    <div class="o_textile_app_grid_pager_pill">
+                        <button
+                            type="button"
+                            class="o_textile_app_grid_pager_btn"
+                            title="Previous page"
+                            t-att-disabled="this.currentPage === 0"
+                            t-on-click="() => this.prevPage()">
+                            <i class="fa fa-chevron-left"/>
+                        </button>
+                        <div class="o_textile_app_grid_pager_dots">
+                            <button
+                                t-foreach="this.pages"
+                                t-as="pageIdx"
+                                t-key="pageIdx"
+                                type="button"
+                                class="o_textile_app_grid_pager_dot"
+                                t-att-class="{ 'is-active': pageIdx === this.currentPage }"
+                                t-attf-title="Page {{ pageIdx + 1 }} of {{ this.totalPages }}"
+                                t-on-click="() => this.setPage(pageIdx)"/>
+                        </div>
+                        <button
+                            type="button"
+                            class="o_textile_app_grid_pager_btn"
+                            title="Next page"
+                            t-att-disabled="this.currentPage &gt;= this.totalPages - 1"
+                            t-on-click="() => this.nextPage()">
+                            <i class="fa fa-chevron-right"/>
+                        </button>
                     </div>
                 </div>
             </div>

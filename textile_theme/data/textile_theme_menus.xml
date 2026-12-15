@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <record id="textile_base.textile_menu_root" model="ir.ui.menu">
-        <field name="web_icon">textile_theme,static/description/icon.png</field>
-    </record>
-</odoo>
-

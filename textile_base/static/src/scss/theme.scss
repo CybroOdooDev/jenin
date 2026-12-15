@@ -1,6 +1,16 @@
-// Textile Theme — Industrial Indigo & Loom Teal backend styling.
+// Textile Theme — Ruby Burgundy & Industrial Steel Slate backend styling.
 // Designed for high data density (manufacturing, lab shades, QC, payroll)
-// on a neutral Cotton Mist canvas (#F6F7F9).
+// on a neutral Cool Mist canvas (#F8F9FB).
+
+:root {
+    --o-textile-primary: #{$o-textile-primary};
+    --o-textile-primary-dark: #{$o-textile-primary-dark};
+    --o-textile-primary-soft: #{$o-textile-primary-soft};
+    --o-textile-primary-rgb: #{red($o-textile-primary)}, #{green($o-textile-primary)}, #{blue($o-textile-primary)};
+    --o-textile-secondary: #{$o-textile-secondary};
+    --o-textile-secondary-dark: #{$o-textile-secondary-dark};
+    --o-textile-mist: #{$o-textile-mist};
+}
 
 .o_web_client {
     background-color: $o-textile-mist;
@@ -17,11 +27,11 @@
     --NavBar-entry-backgroundColor: transparent;
     --NavBar-entry-backgroundColor--hover: rgba(255, 255, 255, 0.12);
     --NavBar-entry-backgroundColor--focus: rgba(255, 255, 255, 0.14);
-    --NavBar-entry-backgroundColor--active: #{$o-textile-teal};
-    --NavBar-entry-borderColor-active: #{$o-textile-teal-dark};
+    --NavBar-entry-backgroundColor--active: #{$o-textile-secondary};
+    --NavBar-entry-borderColor-active: #{$o-textile-secondary-dark};
 
-    background-color: $o-textile-indigo;
-    border-bottom: 1px solid $o-textile-indigo-dark;
+    background-color: $o-textile-primary;
+    border-bottom: 1px solid $o-textile-primary-dark;
     color: #ffffff;
 
     .o_navbar_apps_menu > button,
@@ -72,8 +82,8 @@
 
         .dropdown.show > .dropdown-toggle:not(.o-dropdown-toggle-custo),
         .o_nav_entry.active {
-            background-color: $o-textile-teal;
-            border-color: $o-textile-teal-dark;
+            background-color: $o-textile-secondary;
+            border-color: $o-textile-secondary-dark;
             color: #ffffff;
         }
 
@@ -102,7 +112,7 @@
         }
 
         .badge {
-            background-color: $o-textile-teal;
+            background-color: $o-textile-secondary;
             color: #ffffff;
         }
     }
@@ -131,7 +141,7 @@ body.o_textile_home_menu_open .o_main_navbar {
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: $o-textile-indigo;
+        color: $o-textile-primary;
         padding: 0.4rem 0.65rem 0.2rem;
     }
 
@@ -143,15 +153,15 @@ body.o_textile_home_menu_open .o_main_navbar {
 
         &:hover,
         &:focus {
-            background-color: rgba($o-textile-indigo, 0.07);
-            color: $o-textile-indigo;
+            background-color: rgba($o-textile-primary, 0.07);
+            color: $o-textile-primary;
         }
 
         &.focus,
         &.active,
         &:active {
-            background-color: rgba($o-textile-teal, 0.12);
-            color: $o-textile-teal-dark;
+            background-color: rgba($o-textile-secondary, 0.12);
+            color: $o-textile-secondary-dark;
             font-weight: 600;
         }
     }
@@ -175,7 +185,7 @@ body.o_textile_home_menu_open .o_main_navbar {
             background-color: #ffffff;
             border: 1px solid $o-textile-border;
             border-radius: 6px;
-            box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+            box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
         }
     }
 
@@ -184,7 +194,7 @@ body.o_textile_home_menu_open .o_main_navbar {
         border-bottom: 1px solid $o-textile-border;
 
         > .o_statusbar_status > .o_arrow_button.o_arrow_button_current:not(.disabled) {
-            color: $o-textile-indigo;
+            color: $o-textile-primary;
             font-weight: 600;
         }
     }
@@ -193,12 +203,12 @@ body.o_textile_home_menu_open .o_main_navbar {
         border-color: $o-textile-border;
 
         .o_stat_info .o_stat_value {
-            color: $o-textile-indigo;
+            color: $o-textile-primary;
             font-weight: 600;
         }
 
         .o_button_icon {
-            color: $o-textile-teal;
+            color: $o-textile-secondary;
         }
     }
 }
@@ -218,15 +228,15 @@ body.o_textile_home_menu_open .o_main_navbar {
     @if $focus-within {
         &:focus-within {
             background-color: #ffffff;
-            border-color: $o-textile-teal;
-            box-shadow: 0 0 0 2px rgba($o-textile-teal, 0.15);
+            border-color: $o-textile-secondary;
+            box-shadow: 0 0 0 2px rgba($o-textile-secondary, 0.15);
             outline: none;
         }
     } @else {
         &:focus {
             background-color: #ffffff;
-            border-color: $o-textile-teal;
-            box-shadow: 0 0 0 2px rgba($o-textile-teal, 0.15);
+            border-color: $o-textile-secondary;
+            box-shadow: 0 0 0 2px rgba($o-textile-secondary, 0.15);
             outline: none;
         }
     }
@@ -295,8 +305,8 @@ body.o_textile_home_menu_open .o_main_navbar {
 
             &:hover,
             &:focus-visible {
-                background-color: rgba($o-textile-teal, 0.12);
-                color: $o-textile-teal-dark;
+                background-color: rgba($o-textile-secondary, 0.12);
+                color: $o-textile-secondary-dark;
             }
         }
     }
@@ -380,25 +390,25 @@ body.o_textile_home_menu_open .o_main_navbar {
 // ---------------------------------------------------------------------------
 .btn-primary,
 .btn.oe_highlight {
-    background-color: $o-textile-teal;
-    border-color: $o-textile-teal;
+    background-color: $o-textile-secondary;
+    border-color: $o-textile-secondary;
     color: #ffffff;
 
     &:hover,
     &:focus-visible {
-        background-color: $o-textile-teal-dark;
-        border-color: $o-textile-teal-dark;
+        background-color: $o-textile-secondary-dark;
+        border-color: $o-textile-secondary-dark;
         color: #ffffff;
     }
 }
 
 .btn-outline-primary {
-    color: $o-textile-teal;
-    border-color: $o-textile-teal;
+    color: $o-textile-secondary;
+    border-color: $o-textile-secondary;
 
     &:hover {
-        background-color: $o-textile-teal;
-        border-color: $o-textile-teal;
+        background-color: $o-textile-secondary;
+        border-color: $o-textile-secondary;
         color: #ffffff;
     }
 }
@@ -417,7 +427,7 @@ body.o_textile_home_menu_open .o_main_navbar {
     }
 
     tbody tr.o_data_row:hover {
-        background-color: rgba($o-textile-teal, 0.04);
+        background-color: rgba($o-textile-secondary, 0.05);
     }
 }
 
@@ -427,7 +437,7 @@ body.o_textile_home_menu_open .o_main_navbar {
     .o_kanban_record {
         border-color: $o-textile-border;
         border-radius: 6px;
-        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
     }
 }
 

@@ -2,8 +2,8 @@
     position: fixed;
     inset: var(--o-navbar-height, 46px) 0 0 0;
     z-index: 1050;
-    background-color: $o-textile-indigo-dark;
-    background-image: url("/textile_base/static/src/img/app_grid_bg.png?v=2");
+    background-color: #f8f9fb;
+    background-image: url("/textile_base/static/src/img/app_grid_bg.png?v=8");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -26,7 +26,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    background: linear-gradient(180deg, rgba(16, 32, 54, 0.18) 0%, rgba(13, 38, 54, 0.28) 100%);
+    background: transparent;
 }
 
 .o_textile_app_grid_topbar {
@@ -34,7 +34,22 @@
     align-items: center;
     justify-content: center;
     position: relative;
-    padding: 1.5rem 1.5rem 0.75rem;
+    padding: 0.9rem 1.5rem 0.35rem;
+
+    @include media-breakpoint-up(lg) {
+        width: 70%;
+        max-width: 1200px;
+        margin-left: 11%;
+        padding-inline: 0;
+        display: grid;
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+        gap: 0.45rem;
+
+        .o_textile_app_grid_search {
+            grid-column: 4 / 10;
+            justify-self: center;
+        }
+    }
 }
 
 .o_textile_app_grid_search {
@@ -47,7 +62,7 @@
         left: 0.95rem;
         top: 50%;
         transform: translateY(-50%);
-        color: rgba(#ffffff, 0.65);
+        color: rgba($o-textile-primary, 0.65);
         font-size: 0.9rem;
         pointer-events: none;
     }
@@ -55,21 +70,24 @@
     input {
         width: 100%;
         padding: 0.58rem 2.25rem 0.58rem 2.45rem;
-        border: 1px solid rgba(#ffffff, 0.18);
+        border: 1px solid rgba($o-textile-primary, 0.2);
         border-radius: 10px;
-        background-color: rgba(#ffffff, 0.1);
-        color: #ffffff;
+        background-color: rgba(#ffffff, 0.88);
+        color: $o-textile-primary;
         font-size: 0.92rem;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
+        box-shadow: 0 4px 14px rgba($o-textile-primary-dark, 0.08);
+        backdrop-filter: blur(8px);
+        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
         &::placeholder {
-            color: rgba(#ffffff, 0.6);
+            color: rgba($o-textile-primary, 0.55);
         }
 
         &:focus {
             outline: none;
-            background-color: rgba(#ffffff, 0.16);
-            border-color: $o-textile-teal;
+            background-color: #ffffff;
+            border-color: $o-textile-secondary;
+            box-shadow: 0 0 0 3px rgba($o-textile-secondary, 0.18), 0 6px 18px rgba($o-textile-primary-dark, 0.1);
         }
     }
 
@@ -80,12 +98,12 @@
         transform: translateY(-50%);
         border: 0;
         background: transparent;
-        color: rgba(#ffffff, 0.7);
+        color: rgba($o-textile-primary, 0.65);
         padding: 0.25rem;
         cursor: pointer;
 
         &:hover {
-            color: #ffffff;
+            color: $o-textile-primary;
         }
     }
 }
@@ -93,48 +111,72 @@
 .o_textile_app_grid_scroll {
     flex: 1 1 auto;
     overflow-y: auto;
-    padding: 1.75rem 1.5rem 3rem;
+    padding: clamp(2.25rem, 7vh, 4.75rem) 0 0.5rem;
+
+    @include media-breakpoint-down(lg) {
+        padding-inline: 1.5rem;
+    }
 }
 
 .o_textile_app_grid_empty {
     text-align: center;
-    color: rgba(#ffffff, 0.75);
+    color: $o-textile-primary;
     font-size: 0.95rem;
     padding-top: 3rem;
 }
 
 .o_textile_app_grid_container {
-    max-width: 960px;
-    margin: 0 auto;
+    width: 70%;
+    max-width: 1200px;
+    margin-left: 11%;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
-    gap: 1.5rem 1rem;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 0.55rem 0.45rem;
+
+    @include media-breakpoint-between(lg, xl) {
+        gap: 0.45rem 0.35rem;
+    }
+
+    @include media-breakpoint-down(lg) {
+        width: 100%;
+        max-width: 720px;
+        margin: 0 auto;
+        grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+        gap: 1.1rem 0.85rem;
+    }
 }
 
 .o_textile_app_tile {
+    grid-column: var(--o-textile-grid-col, auto);
+    grid-row: var(--o-textile-grid-row, auto);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.85rem 0.5rem;
+    gap: 0.4rem;
+    padding: 0.5rem 0.35rem;
     border-radius: 14px;
     text-decoration: none;
-    color: #ffffff;
+    color: $o-textile-primary;
     transition: transform 0.14s ease, background-color 0.14s ease;
 
+    @include media-breakpoint-down(lg) {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
     &:hover {
-        background-color: rgba(#ffffff, 0.08);
+        background-color: rgba($o-textile-primary, 0.07);
         transform: translateY(-3px);
 
         .o_textile_app_tile_icon_box {
-            background-color: rgba(26, 51, 84, 0.94);
-            border-color: rgba(#ffffff, 0.42);
-            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+            background-color: #ffffff;
+            border-color: rgba($o-textile-primary, 0.35);
+            box-shadow: 0 12px 24px rgba($o-textile-primary-dark, 0.16);
         }
     }
 
     &.is-active .o_textile_app_tile_icon_box {
-        box-shadow: 0 0 0 2px $o-textile-teal, 0 10px 22px rgba(0, 0, 0, 0.4);
+        box-shadow: 0 0 0 2px $o-textile-secondary, 0 10px 22px rgba($o-textile-primary-dark, 0.18);
     }
 }
 
@@ -143,15 +185,21 @@
     height: 72px;
     padding: 4px;
     border-radius: 16px;
-    background-color: rgba(20, 39, 66, 0.86);
-    border: 1px solid rgba(#ffffff, 0.28);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+    background-color: rgba(#ffffff, 0.92);
+    border: 1px solid rgba($o-textile-primary, 0.14);
+    box-shadow: 0 6px 18px rgba($o-textile-primary-dark, 0.12);
     backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+
+    @include media-breakpoint-between(lg, xl) {
+        width: 62px;
+        height: 62px;
+        border-radius: 14px;
+    }
 }
 
 .o_textile_app_tile_icon {
@@ -165,18 +213,107 @@
 .o_textile_app_tile_fallback {
     font-size: 1.4rem;
     font-weight: 700;
-    color: #ffffff;
+    color: $o-textile-primary;
     letter-spacing: 0.03em;
 }
 
 .o_textile_app_tile_name {
     font-size: 0.86rem;
-    font-weight: 500;
+    font-weight: 600;
     text-align: center;
-    color: rgba(#ffffff, 0.94);
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    color: $o-textile-primary;
+    text-shadow: 0 1px 2px rgba(#ffffff, 0.9);
     line-height: 1.25;
     max-width: 100%;
     word-break: break-word;
+
+    @include media-breakpoint-between(lg, xl) {
+        font-size: 0.8rem;
+    }
+}
+
+.o_textile_app_grid_pager {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem 1.5rem 0.9rem;
+
+    @include media-breakpoint-up(lg) {
+        width: 70%;
+        max-width: 1200px;
+        margin-left: 11%;
+        padding-inline: 0;
+        display: grid;
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+        gap: 0.45rem;
+
+        .o_textile_app_grid_pager_pill {
+            grid-column: 1 / 7;
+            justify-self: center;
+        }
+    }
+}
+
+.o_textile_app_grid_pager_pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    background-color: rgba(#ffffff, 0.92);
+    border: 1px solid rgba($o-textile-primary, 0.14);
+    box-shadow: 0 4px 14px rgba($o-textile-primary-dark, 0.1);
+    backdrop-filter: blur(8px);
+}
+
+.o_textile_app_grid_pager_btn {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: $o-textile-primary;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+
+    &:hover:not(:disabled) {
+        background-color: rgba($o-textile-primary, 0.1);
+    }
+
+    &:disabled {
+        opacity: 0.32;
+        cursor: default;
+    }
+}
+
+.o_textile_app_grid_pager_dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.o_textile_app_grid_pager_dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background-color: rgba($o-textile-primary, 0.24);
+    cursor: pointer;
+    transition: width 0.16s ease, background-color 0.16s ease;
+
+    &:hover {
+        background-color: rgba($o-textile-primary, 0.5);
+    }
+
+    &.is-active {
+        width: 20px;
+        background-color: $o-textile-primary;
+    }
 }
 

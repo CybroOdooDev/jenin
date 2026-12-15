@@ -1,5 +1,5 @@
-$o-textile-rail-width: 56px !default;
-$o-textile-rail-expanded-width: 216px !default;
+$o-textile-rail-width: 62px !default;
+$o-textile-rail-expanded-width: 224px !default;
 
 .o_textile_shell {
     display: flex;
@@ -61,7 +61,7 @@ $o-textile-rail-expanded-width: 216px !default;
     position: relative;
     flex: 0 0 $o-textile-rail-width;
     width: $o-textile-rail-width;
-    background-color: $o-textile-indigo-dark;
+    background-color: $o-textile-primary-soft;
     z-index: 35;
     user-select: none;
 
@@ -76,20 +76,30 @@ $o-textile-rail-expanded-width: 216px !default;
     left: 0;
     bottom: 0;
     width: $o-textile-rail-width;
-    background-color: $o-textile-indigo-dark;
-    border-right: 1px solid rgba(#ffffff, 0.08);
+    background-color: $o-textile-primary-soft;
+    border-right: 1px solid rgba($o-textile-primary-dark, 0.25);
     overflow-x: hidden;
     overflow-y: auto;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(#ffffff, 0.28) transparent;
     transition: width 0.18s ease, box-shadow 0.18s ease;
 
     &::-webkit-scrollbar {
-        display: none;
+        width: 4px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: rgba(#ffffff, 0.28);
+        border-radius: 4px;
     }
 
     &:hover {
         width: $o-textile-rail-expanded-width;
-        box-shadow: 4px 0 18px rgba(15, 23, 42, 0.22);
+        box-shadow: 4px 0 18px rgba($o-textile-primary-dark, 0.28);
 
         .o_textile_app_rail_label {
             opacity: 1;
@@ -101,10 +111,10 @@ $o-textile-rail-expanded-width: 216px !default;
 .o_textile_app_rail_list {
     list-style: none;
     margin: 0;
-    padding: 0.5rem 0.4rem;
+    padding: 0.5rem 0.45rem;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.28rem;
 }
 
 .o_textile_app_rail_item {
@@ -114,17 +124,26 @@ $o-textile-rail-expanded-width: 216px !default;
         &::before {
             content: "";
             position: absolute;
-            left: -0.4rem;
-            top: 20%;
-            bottom: 20%;
-            width: 3px;
+            left: -0.45rem;
+            top: 18%;
+            bottom: 18%;
+            width: 3.5px;
             border-radius: 0 3px 3px 0;
-            background-color: $o-textile-teal;
+            background-color: #ffffff;
         }
 
         .o_textile_app_rail_link {
-            background-color: rgba($o-textile-teal, 0.26);
+            background-color: rgba(#ffffff, 0.2);
             color: #ffffff;
+        }
+
+        .o_textile_app_rail_icon_wrap {
+            background-color: #ffffff;
+            box-shadow: 0 0 0 2px #ffffff, 0 4px 10px rgba($o-textile-primary-dark, 0.28);
+        }
+
+        .o_textile_app_rail_label {
+            font-weight: 600;
         }
     }
 }
@@ -132,43 +151,54 @@ $o-textile-rail-expanded-width: 216px !default;
 .o_textile_app_rail_link {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.42rem 0.42rem;
-    border-radius: 7px;
-    color: rgba(#ffffff, 0.85);
+    gap: 0.7rem;
+    padding: 0.35rem 0.45rem;
+    border-radius: 9px;
+    color: rgba(#ffffff, 0.94);
     text-decoration: none;
     transition: background-color 0.12s ease, color 0.12s ease;
 
     &:hover {
-        background-color: rgba(#ffffff, 0.1);
+        background-color: rgba(#ffffff, 0.14);
         color: #ffffff;
+
+        .o_textile_app_rail_icon_wrap {
+            background-color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba($o-textile-primary-dark, 0.28);
+        }
     }
 }
 
 .o_textile_app_rail_icon_wrap {
-    flex: 0 0 28px;
-    width: 28px;
-    height: 28px;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    padding: 3px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: 9px;
     overflow: hidden;
-    background-color: rgba(#ffffff, 0.08);
+    background-color: rgba(#ffffff, 0.94);
+    border: 1px solid rgba(#ffffff, 0.6);
+    box-shadow: 0 2px 6px rgba($o-textile-primary-dark, 0.22);
+    transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .o_textile_app_rail_icon {
-    width: 28px;
-    height: 28px;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
+    border-radius: 6px;
     display: block;
 }
 
 .o_textile_app_rail_fallback {
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.02em;
-    color: #ffffff;
+    color: $o-textile-primary;
 }
 
 .o_textile_app_rail_label {
