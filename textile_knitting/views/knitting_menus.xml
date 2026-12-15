@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Knitting Section under Textile ERP Root Menu -->
-    <menuitem id="menu_knitting_root" name="Knitting" sequence="25" parent="textile_base.textile_menu_root"/>
+    <menuitem id="menu_knitting_root" name="Knitting" sequence="50" parent="textile_base.textile_menu_root"/>
     <menuitem id="menu_knitting_dashboard"
               name="Dashboard"
               parent="menu_knitting_root"
               action="action_knitting_dashboard"
               sequence="5"/>
-    <menuitem id="menu_knitting_program" name="Programmes"
+    <menuitem id="menu_knitting_program" name="Knitting Planning"
               parent="menu_knitting_root" action="action_knitting_program" sequence="10"/>
     <menuitem id="menu_knitting_orders"
               name="Knitting Orders"

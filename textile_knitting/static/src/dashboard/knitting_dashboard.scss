@@ -1,16 +1,477 @@
+// Knitting Dashboard — Industrial Indigo & Loom Teal theme (matches textile_dashboard).
+
+$kd-ink: #162B47;
+$kd-ink-2: #1E3A5F;
+$kd-muted: #5A6577;
+$kd-faint: #8B95A5;
+$kd-bg: #F6F7F9;
+$kd-card: #FFFFFF;
+$kd-track: #EBF0F5;
+$kd-line: #E2E6EC;
+$kd-indigo: #1E3A5F;
+$kd-teal: #0D7A7E;
+$kd-teal-dark: #095F63;
+$kd-blue-soft: #3B7EA1;
+$kd-coral: #D9534F;
+$kd-amber: #D97706;
+$kd-green: #198754;
+$kd-radius: 22px;
+$kd-shadow: 0 10px 28px -22px rgba(22, 43, 71, 0.25);
+$kd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+@keyframes o_kd_spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .o_knitting_dashboard {
+    height: 100%;
+    overflow: auto;
+    background: radial-gradient(1100px 520px at 85% -10%, rgba(13, 122, 126, 0.08) 0%, rgba(13, 122, 126, 0) 60%), $kd-bg;
+    font-family: Manrope, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: $kd-ink;
+    -webkit-font-smoothing: antialiased;
+    padding: 20px 24px 40px;
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    .o_kd_board {
+        width: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .o_kd_row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        align-items: stretch;
+    }
+
     .o_kd_clickable {
         cursor: pointer;
-        transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    // ---------------------------------------------------------------- header
+    .o_kd_header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 6px 6px 0;
+
+        h1 {
+            margin: 0;
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            color: $kd-ink;
+        }
+
+        p {
+            margin: 4px 0 0;
+            font-size: 14px;
+            color: $kd-muted;
+            font-weight: 500;
+        }
+    }
+
+    .o_kd_header_actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .o_kd_updated {
+        font-size: 12px;
+        color: $kd-muted;
+        font-weight: 600;
+    }
+
+    .o_kd_refresh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 0;
+        cursor: pointer;
+        background: $kd-ink;
+        color: #fff;
+        font-weight: 700;
+        font-size: 13px;
+        padding: 10px 16px 10px 12px;
+        border-radius: 14px;
+        transition: background 0.15s;
 
         &:hover {
-            box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08) !important;
+            background: #2A4D7A;
         }
+
+        &:disabled {
+            cursor: progress;
+        }
+    }
+
+    .o_kd_spinner {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        border-top-color: transparent;
+
+        &.spinning {
+            animation: o_kd_spin 0.7s linear infinite;
+        }
+    }
+
+    // ---------------------------------------------------------------- cards
+    .o_kd_card {
+        border-radius: $kd-radius;
+        background: $kd-card;
+        border: 1px solid $kd-line;
+        box-shadow: $kd-shadow;
+        padding: 24px 26px;
+        min-width: 0;
+    }
+
+    .o_kd_card_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+
+    .o_kd_card_title {
+        font-size: 15px;
+        font-weight: 700;
+        color: $kd-ink;
+    }
+
+    .o_kd_card_sub {
+        font-size: 12px;
+        font-weight: 600;
+        color: $kd-muted;
+        margin-top: 2px;
+    }
+
+    // ---------------------------------------------------------------- hero KPI
+    .o_kd_hero {
+        flex: 1.3 1 300px;
+        position: relative;
+        border-radius: $kd-radius;
+        padding: 24px 26px;
+        min-height: 172px;
+        background: linear-gradient(135deg, #1E3A5F 0%, #244770 55%, #0D7A7E 100%);
+        overflow: hidden;
+        box-shadow: 0 18px 36px -22px rgba(22, 43, 71, 0.55);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 16px;
+        transition: transform 0.2s $kd-ease;
+
+        &:hover {
+            transform: translateY(-2px);
+        }
+    }
+
+    .o_kd_hero_glow {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(380px 190px at 15% 110%, rgba(255, 255, 255, 0.16), transparent 70%);
+    }
+
+    .o_kd_hero_top {
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .o_kd_hero_pill {
+        display: inline-flex;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+    }
+
+    .o_kd_hero_arrow {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .o_kd_hero_value {
+        position: relative;
+        font-size: 46px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        color: #ffffff;
+    }
+
+    .o_kd_hero_label {
+        position: relative;
+        margin-top: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.88);
+    }
+
+    // ---------------------------------------------------------------- KPIs
+    .o_kd_kpi {
+        flex: 1 1 220px;
+        padding: 24px 24px 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+        transition: transform 0.2s $kd-ease, box-shadow 0.2s;
+
+        &.o_kd_clickable:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 40px -26px rgba(22, 43, 71, 0.4);
+        }
+    }
+
+    .o_kd_kpi_top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .o_kd_kpi_title {
+        font-size: 13px;
+        font-weight: 600;
+        color: $kd-muted;
+    }
+
+    .o_kd_arrow {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #fff;
+        border: 1px solid $kd-line;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        color: $kd-muted;
+        font-weight: 700;
+        flex: 0 0 auto;
+    }
+
+    .o_kd_kpi_value {
+        font-size: 40px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        color: $kd-ink;
+    }
+
+    .o_kd_kpi_danger {
+        color: $kd-coral;
+    }
+
+    .o_kd_chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 12px;
+    }
+
+    .o_kd_chip {
+        display: inline-flex;
+        align-items: center;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 999px;
+    }
+
+    .o_kd_chip_indigo {
+        color: $kd-indigo;
+        background: #E4ECF4;
+    }
+
+    .o_kd_chip_teal {
+        color: $kd-teal-dark;
+        background: #DCF0F0;
+    }
+
+    .o_kd_chip_coral {
+        color: #B43834;
+        background: #FCE8E7;
+    }
+
+    .o_kd_chip_muted {
+        color: $kd-muted;
+        background: #E8EEF4;
+    }
+
+    // ---------------------------------------------------------------- charts
+    .o_kd_chart_card_sm {
+        flex: 1 1 360px;
+    }
+
+    .o_kd_chart_card_lg {
+        flex: 1.5 1 480px;
     }
 
     .o_kd_chart_box {
         position: relative;
         height: 260px;
     }
-}
 
+    // ---------------------------------------------------------------- operational cards
+    .o_kd_op_card {
+        flex: 1 1 320px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .o_kd_view_all {
+        border: 1px solid $kd-line;
+        background: #fff;
+        color: $kd-indigo;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s;
+
+        &:hover {
+            background: #E4ECF4;
+            border-color: $kd-indigo;
+        }
+    }
+
+    .o_kd_progress_block {
+        padding-bottom: 14px;
+        margin-bottom: 2px;
+    }
+
+    .o_kd_progress_meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+        color: $kd-muted;
+        margin-bottom: 8px;
+
+        strong {
+            color: $kd-ink;
+            font-weight: 700;
+        }
+    }
+
+    .o_kd_progress_track {
+        height: 10px;
+        border-radius: 999px;
+        background: $kd-track;
+        overflow: hidden;
+    }
+
+    .o_kd_progress_fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, $kd-indigo 0%, $kd-teal 100%);
+        transition: width 0.6s $kd-ease;
+    }
+
+    .o_kd_list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .o_kd_list_row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 6px;
+        border-top: 1px solid $kd-line;
+        border-radius: 10px;
+        transition: background 0.15s;
+
+        &.o_kd_clickable:hover {
+            background: rgba(30, 58, 95, 0.05);
+        }
+    }
+
+    .o_kd_list_label {
+        font-size: 13px;
+        font-weight: 600;
+        color: $kd-ink-2;
+    }
+
+    .o_kd_list_val {
+        font-size: 13px;
+        font-weight: 700;
+        color: $kd-ink;
+    }
+
+    .o_kd_list_muted {
+        font-size: 12px;
+        font-weight: 600;
+        color: $kd-muted;
+    }
+
+    .o_kd_badge {
+        min-width: 28px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 800;
+        padding: 4px 10px;
+        border-radius: 999px;
+    }
+
+    .o_kd_badge_indigo {
+        color: $kd-indigo;
+        background: #E4ECF4;
+    }
+
+    .o_kd_badge_teal {
+        color: #fff;
+        background: $kd-teal;
+    }
+
+    .o_kd_badge_amber {
+        color: #9a5a00;
+        background: #ffe9c7;
+    }
+
+    .o_kd_badge_muted {
+        color: $kd-muted;
+        background: #E8EEF4;
+    }
+
+    .o_kd_val_success {
+        color: $kd-green;
+    }
+
+    .o_kd_val_danger {
+        color: $kd-coral;
+    }
+}
