@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Textile Lab',
-    'version': '1.2',
-    'summary': 'Shades, lab dips, dye recipes, approvals and dye batches',
+    'version': '20.0.1.0.0',
+    'summary': 'Shades, lab dips, dye recipes, approvals and dyeing orders',
     'category': 'Manufacturing',
     'author': 'Shabeer',
     'depends': ['textile_base'],
@@ -11,6 +11,8 @@
         'security/ir.access.csv',
         'data/textile_sequences.xml',
         'data/textile_lab_config_data.xml',
+        'data/textile_workcenter_data.xml',
+        'data/textile_shade_attribute_data.xml',
         'views/textile_lab_config_views.xml',
         'views/product_template_views.xml',
         'views/mrp_workcenter_views.xml',
@@ -19,6 +21,7 @@
         'views/textile_standard_check_views.xml',
         'views/textile_lab_dip_views.xml',
         'views/textile_dye_batch_views.xml',
+        'views/textile_dyeing_order_views.xml',
         'views/stock_lot_views.xml',
         'views/textile_lab_menus.xml',
     ],

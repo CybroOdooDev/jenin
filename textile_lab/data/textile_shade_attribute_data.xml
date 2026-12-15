@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dyed fabric is stocked as a "Shade" variant of the greige fabric. -->
+    <data noupdate="1">
+        <record id="product_attribute_shade" model="product.attribute">
+            <field name="name">Shade</field>
+            <field name="create_variant">always</field>
+        </record>
+        <record id="product_attribute_value_greige" model="product.attribute.value">
+            <field name="name">Greige (Undyed)</field>
+            <field name="attribute_id" ref="product_attribute_shade"/>
+            <field name="sequence">0</field>
+        </record>
+    </data>
+</odoo>

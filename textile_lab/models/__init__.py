@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from . import textile_log
 from . import textile_lab_config
 from . import textile_shade
 from . import textile_lab_recipe
@@ -11,3 +12,5 @@ from . import product_template
 from . import mrp_workcenter
 from . import textile_fastness
 from . import textile_dye_batch_correction
+from . import mrp_production
+from . import stock_move

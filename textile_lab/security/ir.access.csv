@@ -39,3 +39,8 @@ access_textile_lab_process_stage_all,textile.lab.process.stage.all,textile.lab.p
 access_textile_lab_process_stage_manager,textile.lab.process.stage.lab.manager,textile.lab.process.stage,textile_lab.group_textile_lab_manager,crud,
 access_textile_lab_dye_class_all,textile.lab.dye.class.all,textile.lab.dye.class,base.group_user,r,
 access_textile_lab_dye_class_manager,textile.lab.dye.class.lab.manager,textile.lab.dye.class,textile_lab.group_textile_lab_manager,crud,
+access_textile_lab_process_cfg_all,textile.lab.process.all,textile.lab.process,base.group_user,r,
+access_textile_lab_process_cfg_manager,textile.lab.process.lab.manager,textile.lab.process,textile_lab.group_textile_lab_manager,crud,
+access_textile_dye_batch_process_all,textile.dye.batch.process.all,textile.dye.batch.process,base.group_user,r,
+access_textile_dye_batch_process_user,textile.dye.batch.process.lab.user,textile.dye.batch.process,textile_lab.group_textile_lab_user,cru,
+access_textile_dye_batch_process_manager,textile.dye.batch.process.lab.manager,textile.dye.batch.process,textile_lab.group_textile_lab_manager,crud,

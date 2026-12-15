@@ -8,8 +8,8 @@
               action="textile_lab_recipe_action"/>
     <menuitem id="textile_menu_lab_dips" name="Lab Dips" parent="textile_menu_lab" sequence="30"
               action="textile_lab_dip_action"/>
-    <menuitem id="textile_menu_dye_batches" name="Dye Batches" parent="textile_menu_lab" sequence="40"
-              action="textile_dye_batch_action"/>
+    <menuitem id="textile_menu_dyeing_orders" name="Dyeing Orders" parent="textile_menu_lab" sequence="40"
+              action="textile_dyeing_order_action" groups="mrp.group_mrp_user"/>
 
     <menuitem id="textile_menu_lab_config" name="Lab" parent="textile_base.textile_menu_configuration" sequence="40"
               groups="textile_lab.group_textile_lab_manager"/>
@@ -21,4 +21,8 @@
               action="textile_lab_shade_depth_action"/>
     <menuitem id="textile_menu_process_stages" name="Process Stages" parent="textile_menu_lab_config" sequence="30"
               action="textile_lab_process_stage_action"/>
+    <menuitem id="textile_menu_preparation_processes" name="Preparation Processes" parent="textile_menu_lab_config"
+              sequence="40" action="textile_lab_preparation_process_action"/>
+    <menuitem id="textile_menu_finishing_processes" name="Finishing Processes" parent="textile_menu_lab_config"
+              sequence="50" action="textile_lab_finishing_process_action"/>
 </odoo>

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_view_form_dyeing" model="ir.ui.view">
+        <field name="name">mrp.production.view.form.textile.dyeing</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_confirm']" position="after">
+                <field name="is_dyeing_order" invisible="1"/>
+                <field name="dye_qc_open" invisible="1"/>
+                <field name="dye_qc_reached" invisible="1"/>
+                <field name="dye_qc_done" invisible="1"/>
+                <button name="action_qc_pass" type="object" string="QC Pass" class="oe_highlight"
+                        invisible="not dye_qc_open" groups="textile_lab.group_textile_lab_user"/>
+                <button name="action_qc_fail" type="object" string="QC Fail"
+                        invisible="not dye_qc_open" groups="textile_lab.group_textile_lab_user"/>
+            </xpath>
+            <xpath expr="//label[@name='bom_label']" position="attributes">
+                <attribute name="invisible">is_dyeing_order</attribute>
+            </xpath>
+            <xpath expr="//div[@name='bom_div']" position="attributes">
+                <attribute name="invisible">is_dyeing_order</attribute>
+            </xpath>
+            <xpath expr="//field[@name='product_id' and @default_focus='1']" position="attributes">
+                <!-- Set automatically: the shade variant of the greige fabric, created on Confirm. -->
+                <attribute name="invisible">is_dyeing_order and state == 'draft'</attribute>
+                <attribute name="readonly">state != 'draft' or is_dyeing_order</attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='product_id' and @default_focus='1']" position="before">
+                <field name="dye_recipe_id" invisible="not is_dyeing_order" required="is_dyeing_order"
+                       readonly="state != 'draft'" options="{'no_create': True}"/>
+                <field name="shade_id" invisible="not is_dyeing_order or not dye_recipe_id"/>
+                <field name="greige_product_id" invisible="not is_dyeing_order" required="is_dyeing_order"
+                       readonly="state != 'draft'"/>
+                <field name="greige_tracking" invisible="1"/>
+                <field name="greige_lot_id" invisible="not is_dyeing_order or not greige_tracking"
+                       readonly="state != 'draft'"/>
+            </xpath>
+            <xpath expr="//field[@name='user_id' and @widget='many2one_avatar']" position="after">
+                <field name="dye_process_type" invisible="not is_dyeing_order" required="is_dyeing_order"
+                       readonly="state != 'draft'"/>
+                <field name="dye_machine_id" invisible="not is_dyeing_order" readonly="state != 'draft'"/>
+                <field name="dye_partner_id" invisible="not is_dyeing_order" readonly="state != 'draft'"/>
+                <field name="preparation_process_ids" widget="many2many_tags" options="{'no_create': True}"
+                       invisible="not is_dyeing_order" readonly="state != 'draft'"/>
+                <field name="finishing_process_ids" widget="many2many_tags" options="{'no_create': True}"
+                       invisible="not is_dyeing_order" readonly="state != 'draft'"/>
+                <field name="liquor_ratio" invisible="not is_dyeing_order" readonly="state != 'draft'"/>
+                <field name="liquor_volume" invisible="not is_dyeing_order"/>
+                <field name="lab_to_bulk_factor" invisible="not is_dyeing_order" readonly="state != 'draft'"/>
+            </xpath>
+            <xpath expr="//field[@name='move_raw_ids']/list/field[@name='product_id']" position="attributes">
+                <attribute name="domain">[('type', '=', 'consu'), ('is_material', '=', True)] if parent.is_dyeing_order else [('type', '=', 'consu')]</attribute>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Lab &amp; QC" name="textile_dye_qc" invisible="not is_dyeing_order or not dye_qc_reached">
+                    <group>
+                        <group>
+                            <field name="qc_hex" readonly="not dye_qc_open" placeholder="#1F3A93"/>
+                            <field name="qc_hex" widget="color" string="Pick Colour" readonly="not dye_qc_open"/>
+                            <field name="qc_remarks" readonly="not dye_qc_open"/>
+                        </group>
+                        <group>
+                            <field name="qc_delta_e" invisible="not qc_hex"/>
+                            <field name="qc_within_tolerance" invisible="not qc_hex"/>
+                        </group>
+                    </group>
+                    <button name="action_add_qc_tests" type="object" string="Add Standard Tests"
+                            class="btn-secondary mb-2" invisible="not dye_qc_open"
+                            groups="textile_lab.group_textile_lab_user"/>
+                    <field name="qc_fastness_ids" readonly="not dye_qc_open">
+                        <list editable="bottom" decoration-success="result == 'pass'" decoration-danger="result == 'fail'">
+                            <field name="test"/>
+                            <field name="required"/>
+                            <field name="required_grade"/>
+                            <field name="achieved_grade"/>
+                            <field name="result"/>
+                            <field name="remarks"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Output" name="textile_dye_output" invisible="not is_dyeing_order or not dye_qc_done">
+                    <group>
+                        <group>
+                            <field name="finished_weight" readonly="state in ('done', 'cancel')"/>
+                            <field name="process_loss_percent" invisible="not finished_weight"/>
+                        </group>
+                    </group>
+                    <field name="dye_has_additions" invisible="1"/>
+                    <button name="action_recipe_from_additions" type="object" class="btn-secondary"
+                            string="Create Recipe Version from Additions" invisible="not dye_has_additions"
+                            groups="textile_lab.group_textile_lab_user"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="textile_dyeing_order_action" model="ir.actions.act_window">
+        <field name="name">Dyeing Orders</field>
+        <field name="res_model">mrp.production</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('is_dyeing_order', '=', True)]</field>
+        <field name="context">{'default_is_dyeing_order': True}</field>
+    </record>
+</odoo>

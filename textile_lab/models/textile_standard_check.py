@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+
+from .textile_log import blocked
 
 
 class TextileStandardCheck(models.TransientModel):
@@ -60,7 +61,7 @@ class TextileStandardCheck(models.TransientModel):
     def action_matched(self):
         self.ensure_one()
         if not self.selected_line_id:
-            raise UserError(self.env._("Select a standard to compare with first, or choose Not Matched."))
+            raise blocked(self, self.env._("Select a standard to compare with first, or choose Not Matched."))
         self.dip_id.standard_recipe_id = self.selected_line_id.recipe_id
         self.dip_id.action_standard_matched()
         return {'type': 'ir.actions.act_window_close'}

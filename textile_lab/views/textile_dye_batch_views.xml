@@ -4,14 +4,16 @@
         <field name="name">textile.dye.batch.view.list</field>
         <field name="model">textile.dye.batch</field>
         <field name="arch" type="xml">
-            <list>
+            <list create="false">
                 <field name="name"/>
+                <field name="process_type" optional="show"/>
                 <field name="shade_id"/>
                 <field name="recipe_id"/>
                 <field name="weight" sum="Total"/>
                 <field name="machine_id" optional="show"/>
                 <field name="state" widget="badge" decoration-success="state == 'done'"
-                       decoration-info="state in ('draft', 'confirmed')" decoration-warning="state == 'dyeing'"/>
+                       decoration-info="state in ('draft', 'preparation', 'confirmed')"
+                       decoration-warning="state in ('dyeing', 'qc', 'finishing')"/>
             </list>
         </field>
     </record>
@@ -20,19 +22,18 @@
         <field name="name">textile.dye.batch.view.form</field>
         <field name="model">textile.dye.batch</field>
         <field name="arch" type="xml">
-            <form>
+            <form create="false" edit="false">
                 <header>
-                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary" invisible="state != 'draft'" groups="textile_lab.group_textile_lab_user"/>
-                    <button name="action_start" string="Start Dyeing" type="object" class="btn-primary" invisible="state != 'confirmed'" groups="textile_lab.group_textile_lab_user"/>
-                    <button name="action_done" string="Mark Done" type="object" class="btn-primary" invisible="state != 'dyeing'" groups="textile_lab.group_textile_lab_user"/>
-                    <button name="action_cancel" string="Cancel" type="object" invisible="state in ('done', 'cancelled')" groups="textile_lab.group_textile_lab_user"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,dyeing,done"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,preparation,confirmed,dyeing,qc,finishing,done"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_open_production" type="object" class="oe_stat_button" icon="fa-cogs"
-                                invisible="not production_id">
-                            <div class="o_stat_info"><span class="o_stat_text">Manufacturing Order</span></div>
+                        <button name="action_open_production" type="object" class="oe_stat_button" icon="fa-wrench"
+                                invisible="not production_id" groups="mrp.group_mrp_user">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Manufacturing</span>
+                            </div>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -40,28 +41,47 @@
                     </div>
                     <group>
                         <group>
-                            <field name="recipe_id" readonly="state != 'draft'"/>
+                            <field name="process_type" widget="radio" options="{'horizontal': true}"
+                                   readonly="state not in ('draft', 'preparation')"/>
+                            <field name="recipe_id" readonly="state not in ('draft', 'preparation')"/>
                             <field name="shade_id"/>
-                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="partner_id" readonly="state not in ('draft', 'preparation')"/>
                             <field name="input_product_id" readonly="state != 'draft'"/>
-                            <field name="output_product_id" readonly="state != 'draft'"/>
+                            <field name="input_tracking" invisible="1"/>
+                            <field name="greige_lot_id" readonly="state != 'draft'"
+                                   invisible="not input_tracking"/>
+                            <field name="output_product_id" readonly="state not in ('draft', 'preparation')"/>
                         </group>
                         <group>
                             <field name="weight" readonly="state != 'draft'"/>
-                            <field name="liquor_ratio" readonly="state != 'draft'"/>
+                            <field name="liquor_ratio" readonly="state not in ('draft', 'preparation')"/>
                             <field name="liquor_volume"/>
-                            <field name="batch_type" readonly="state != 'draft'"/>
+                            <field name="batch_type" readonly="state not in ('draft', 'preparation')"/>
                             <field name="machine_id"/>
                             <field name="machine_type"/>
-                            <field name="lab_to_bulk_factor" readonly="state != 'draft'"/>
+                            <field name="lab_to_bulk_factor" readonly="state not in ('draft', 'preparation')"/>
                             <field name="water_quality"/>
-                            <field name="production_id" invisible="1"/>
+                            <field name="output_lot_id" invisible="not output_lot_id"/>
+                            <field name="production_id" invisible="not production_id"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
                     <notebook>
+                        <page string="Preparation" name="preparation">
+                            <field name="preparation_ids" readonly="state not in ('draft', 'preparation')"
+                                   context="{'default_process_type': 'preparation'}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="process_type" column_invisible="1"/>
+                                    <field name="process_id" options="{'no_create': True}"/>
+                                    <field name="done"/>
+                                    <field name="done_date"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Materials" name="materials">
-                            <field name="line_ids" readonly="state != 'draft'">
+                            <field name="line_ids" readonly="state not in ('draft', 'preparation')">
                                 <list>
                                     <field name="product_id"/>
                                     <field name="material_kind" optional="show"/>
@@ -73,7 +93,7 @@
                             </field>
                         </page>
                         <page string="Corrections" name="corrections">
-                            <field name="correction_ids" readonly="state not in ('confirmed', 'dyeing')">
+                            <field name="correction_ids" readonly="state not in ('confirmed', 'dyeing', 'qc')">
                                 <list>
                                     <field name="date"/>
                                     <field name="correction_type"/>
@@ -93,9 +113,52 @@
                                     </field>
                                 </form>
                             </field>
-                            <button name="action_recipe_from_corrections" type="object" class="btn-secondary mt-2"
-                                    string="Create Recipe Version from Corrections" invisible="not correction_count" groups="textile_lab.group_textile_lab_user"/>
                             <field name="correction_count" invisible="1"/>
+                        </page>
+                        <page string="Lab &amp; QC" name="qc" invisible="state not in ('qc', 'finishing', 'done')">
+                            <group>
+                                <group>
+                                    <field name="qc_hex" readonly="state != 'qc'" placeholder="#1F3A93"/>
+                                    <field name="qc_hex" widget="color" string="Pick Colour" readonly="state != 'qc'"/>
+                                    <field name="qc_remarks" readonly="state != 'qc'"/>
+                                </group>
+                                <group>
+                                    <field name="qc_delta_e" invisible="not qc_hex"/>
+                                    <field name="qc_within_tolerance" invisible="not qc_hex"/>
+                                </group>
+                            </group>
+                            <field name="qc_fastness_ids" readonly="state != 'qc'">
+                                <list editable="bottom" decoration-success="result == 'pass'" decoration-danger="result == 'fail'">
+                                    <field name="test"/>
+                                    <field name="required"/>
+                                    <field name="required_grade"/>
+                                    <field name="achieved_grade"/>
+                                    <field name="result"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Finishing" name="finishing" invisible="state not in ('finishing', 'done')">
+                            <group>
+                                <group>
+                                    <field name="finished_weight" readonly="state != 'finishing'"/>
+                                </group>
+                                <group>
+                                    <field name="process_loss" invisible="not finished_weight"/>
+                                    <field name="process_loss_percent" invisible="not finished_weight"/>
+                                </group>
+                            </group>
+                            <field name="finishing_ids" readonly="state != 'finishing'"
+                                   context="{'default_process_type': 'finishing'}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="process_type" column_invisible="1"/>
+                                    <field name="process_id" options="{'no_create': True}"/>
+                                    <field name="done"/>
+                                    <field name="done_date"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
                         </page>
                         <page string="Notes" name="notes">
                             <field name="notes"/>
@@ -115,7 +178,8 @@
                 <field name="name"/>
                 <field name="shade_id"/>
                 <field name="machine_id"/>
-                <filter string="In Progress" name="in_progress" domain="[('state', 'in', ('confirmed', 'dyeing'))]"/>
+                <filter string="In Progress" name="in_progress"
+                        domain="[('state', 'in', ('preparation', 'confirmed', 'dyeing', 'qc', 'finishing'))]"/>
                 <separator/>
                 <filter string="Shade" name="group_shade" context="{'group_by': 'shade_id'}"/>
                 <filter string="Machine" name="group_machine" context="{'group_by': 'machine_id'}"/>
@@ -125,7 +189,7 @@
     </record>
 
     <record id="textile_dye_batch_action" model="ir.actions.act_window">
-        <field name="name">Dye Batches</field>
+        <field name="name">Old Dye Batches</field>
         <field name="res_model">textile.dye.batch</field>
         <field name="view_mode">list,form</field>
     </record>

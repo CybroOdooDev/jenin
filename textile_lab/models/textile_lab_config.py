@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from odoo import fields, models
 
+PROCESS_TYPES = [('preparation', 'Preparation'), ('finishing', 'Finishing')]
+
 
 class TextileLabConfigMixin(models.AbstractModel):
     _name = 'textile.lab.config.mixin'
@@ -42,3 +44,16 @@ class TextileDyeClass(models.Model):
     _inherit = ['textile.lab.config.mixin']
 
     _name_uniq = models.Constraint('unique(name)', 'This dye class already exists.')
+
+
+class TextileLabProcess(models.Model):
+    _name = 'textile.lab.process'
+    _description = 'Preparation / Finishing Process'
+    _inherit = ['textile.lab.config.mixin']
+
+    process_type = fields.Selection(PROCESS_TYPES, required=True)
+    workcenter_id = fields.Many2one(
+        'mrp.workcenter', string='Work Center',
+        help="Where this step is done. Leave empty to use the default preparation or finishing work center.")
+
+    _name_uniq = models.Constraint('unique(name, process_type)', 'This process already exists.')

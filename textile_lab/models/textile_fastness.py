@@ -7,14 +7,21 @@ TESTS = [
     ('meta_d65', 'Metamerism: Daylight D65'), ('meta_tl84', 'Metamerism: Store Light TL84'),
     ('meta_a', 'Metamerism: Incandescent A'),
 ]
+# (test, minimum grade) added by the "Add Standard Tests" buttons
+STANDARD_TESTS = [
+    ('wash', 4), ('rub_dry', 4), ('rub_wet', 3), ('light', 4), ('perspiration', 4),
+    ('meta_d65', 0), ('meta_tl84', 0), ('meta_a', 0),
+]
 
 
 class TextileLabFastness(models.Model):
     _name = 'textile.lab.fastness'
-    _description = 'Lab Dip Fastness / Metamerism Test'
+    _description = 'Fastness / Metamerism Test'
     _order = 'dip_id, id'
 
-    dip_id = fields.Many2one('textile.lab.dip', required=True, ondelete='cascade')
+    dip_id = fields.Many2one('textile.lab.dip', ondelete='cascade')
+    batch_id = fields.Many2one('textile.dye.batch', ondelete='cascade')
+    production_id = fields.Many2one('mrp.production', string='Dyeing Order', ondelete='cascade', index='btree_not_null')
     test = fields.Selection(TESTS, required=True)
     required = fields.Boolean(default=True, help="A required test must be passed before approval.")
     required_grade = fields.Float(string='Required Grade', digits=(3, 1), help="Minimum grade (1 to 5). Not used for metamerism.")

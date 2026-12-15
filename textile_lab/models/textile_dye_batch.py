@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
-from odoo import Command, api, fields, models
-from odoo.exceptions import UserError
+from odoo import api, fields, models
+
+from .textile_colour import delta_e_2000, hex_to_lab
+from .textile_lab_config import PROCESS_TYPES
 
 
 class TextileDyeBatch(models.Model):
+    """Past dye batches. New dyeing work is done on dyeing orders (mrp.production)."""
     _name = 'textile.dye.batch'
     _description = 'Dye Batch'
     _inherit = ['mail.thread', 'mail.activity.mixin']
@@ -38,15 +41,55 @@ class TextileDyeBatch(models.Model):
     correction_ids = fields.One2many('textile.dye.batch.correction', 'batch_id', string='Corrections')
     correction_count = fields.Integer(compute='_compute_correction_count')
     state = fields.Selection(
-        [('draft', 'Draft'), ('confirmed', 'Confirmed'), ('dyeing', 'Dyeing'),
-         ('done', 'Done'), ('cancelled', 'Cancelled')],
+        [('draft', 'Greige In'), ('preparation', 'Preparation'), ('confirmed', 'Batch Ready'),
+         ('dyeing', 'Dyeing / Printing'), ('qc', 'Lab & QC'), ('finishing', 'Finishing'),
+         ('done', 'Finished Out'), ('cancelled', 'Cancelled')],
         default='draft', required=True, copy=False, tracking=True)
+    process_type = fields.Selection(
+        [('dyeing', 'Dyeing'), ('printing', 'Printing')], string='Process', default='dyeing',
+        required=True, tracking=True)
+    greige_lot_id = fields.Many2one(
+        'stock.lot', string='Greige Lot', copy=False, tracking=True,
+        domain="[('product_id', '=', input_product_id)]")
+    input_tracking = fields.Selection(related='input_product_id.tracking', string='Greige Tracking')
+    preparation_ids = fields.One2many(
+        'textile.dye.batch.process', 'batch_id', string='Preparation',
+        domain=[('process_type', '=', 'preparation')])
+    finishing_ids = fields.One2many(
+        'textile.dye.batch.process', 'batch_id', string='Finishing',
+        domain=[('process_type', '=', 'finishing')])
+    qc_hex = fields.Char(string='Measured Colour', copy=False, tracking=True,
+                         help="Colour read from the dyed or printed bulk fabric.")
+    qc_delta_e = fields.Float(string='Delta E', digits=(16, 2), compute='_compute_qc_delta_e')
+    qc_within_tolerance = fields.Boolean(string='Within Tolerance', compute='_compute_qc_delta_e')
+    qc_fastness_ids = fields.One2many('textile.lab.fastness', 'batch_id', string='Fastness Tests')
+    qc_remarks = fields.Char(string='QC Remarks', copy=False)
+    finished_weight = fields.Float(string='Finished Weight (kg)', copy=False, tracking=True)
+    process_loss = fields.Float(string='Process Loss (kg)', compute='_compute_process_loss')
+    process_loss_percent = fields.Float(string='Process Loss %', digits=(16, 2), compute='_compute_process_loss')
     line_ids = fields.One2many('textile.dye.batch.line', 'batch_id', string='Materials')
     production_id = fields.Many2one('mrp.production', string='Manufacturing Order', copy=False, readonly=True)
+    output_lot_id = fields.Many2one('stock.lot', string='Dyed Lot', copy=False, readonly=True)
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company)
     notes = fields.Text()
 
     _weight_positive = models.Constraint('check(weight > 0)', 'The fabric weight must be greater than zero.')
+
+    @api.depends('qc_hex', 'shade_id.hex_code')
+    def _compute_qc_delta_e(self):
+        threshold = self.env['textile.lab.dip']._delta_e_threshold()
+        for batch in self:
+            measured, target = hex_to_lab(batch.qc_hex), hex_to_lab(batch.shade_id.hex_code)
+            delta = delta_e_2000(measured, target) if measured and target else None
+            batch.qc_delta_e = delta or 0.0
+            batch.qc_within_tolerance = delta is not None and delta <= threshold
+
+    @api.depends('weight', 'finished_weight')
+    def _compute_process_loss(self):
+        for batch in self:
+            loss = batch.weight - batch.finished_weight if batch.finished_weight else 0.0
+            batch.process_loss = loss
+            batch.process_loss_percent = loss / batch.weight * 100.0 if batch.weight else 0.0
 
     @api.depends('correction_ids')
     def _compute_correction_count(self):
@@ -63,118 +106,33 @@ class TextileDyeBatch(models.Model):
         for batch in self:
             batch.liquor_volume = batch.weight * batch.liquor_ratio
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            if vals.get('name', 'New') == 'New':
-                vals['name'] = self.env['ir.sequence'].next_by_code('textile.dye.batch') or 'New'
-        batches = super().create(vals_list)
-        batches.filtered(lambda b: not b.line_ids)._load_recipe_lines()
-        return batches
-
-    def write(self, vals):
-        res = super().write(vals)
-        if 'recipe_id' in vals:
-            self.filtered(lambda b: b.state == 'draft')._load_recipe_lines()
-        return res
-
-    def _load_recipe_lines(self):
-        for batch in self:
-            batch.line_ids = [Command.clear()] + [
-                Command.create({
-                    'product_id': line.product_id.id,
-                    'basis': line.basis,
-                    'amount': line.amount,
-                    'stage_id': line.stage_id.id,
-                }) for line in batch.recipe_id.line_ids]
-
-    def action_confirm(self):
-        for batch in self:
-            if batch.recipe_id.state != 'approved':
-                raise UserError(self.env._("Only an approved recipe can be used for a dye batch."))
-            if not batch.line_ids:
-                raise UserError(self.env._("The batch has no materials."))
-            if batch.partner_id and not self.env['textile.lab.dip'].search_count([
-                    ('flow_type', '=', 'buyer'), ('partner_id', '=', batch.partner_id.id),
-                    ('shade_id', '=', batch.shade_id.id), ('state', '=', 'approved')]):
-                raise UserError(self.env._(
-                    "%(buyer)s has no approved sample for shade '%(shade)s'. Get buyer approval before bulk production.",
-                    buyer=batch.partner_id.name, shade=batch.shade_id.name))
-            batch._create_production()
-            batch.state = 'confirmed'
-        return True
-
-    def _create_production(self):
-        self.ensure_one()
-        production = self.env['mrp.production'].create({
-            'product_id': self.output_product_id.id,
-            'product_qty': self.weight,
-            'uom_id': self.output_product_id.uom_id.id,
-            'origin': self.name,
-            'company_id': self.company_id.id,
-        })
-        components = [(self.input_product_id, self.weight)] + [
-            (line.product_id, line.quantity) for line in self.line_ids]
-        kg = self.env.ref('uom.product_uom_kgm')
-        commands = []
-        for product, qty_kg in components:
-            uom = product.uom_id
-            qty = kg._compute_quantity(qty_kg, uom) if kg._has_common_reference(uom) else qty_kg
-            commands.append(Command.create(production._get_move_raw_values(product, qty, uom)))
-        production.move_raw_ids = commands
-        production.action_confirm()
-        self.production_id = production
-
-    def action_start(self):
-        self.write({'state': 'dyeing'})
-
-    def action_done(self):
-        for batch in self:
-            production = batch.production_id
-            if not production or production.state != 'done':
-                raise UserError(self.env._(
-                    "Finish the manufacturing order %s first.", production.name or ''))
-            lots = production.lot_producing_ids | production.move_finished_ids.move_line_ids.lot_id
-            lots.write({'shade_id': batch.shade_id.id})
-            batch.state = 'done'
-        return True
-
-    def action_cancel(self):
-        for batch in self:
-            if batch.production_id and batch.production_id.state not in ('draft', 'cancel'):
-                batch.production_id.action_cancel()
-            batch.state = 'cancelled'
-
-    def action_recipe_from_corrections(self):
-        """Copy the recipe into a new draft version that includes the additions made in bulk."""
-        self.ensure_one()
-        additions = self.correction_ids.filtered(lambda c: c.correction_type == 'addition').line_ids
-        if not additions:
-            raise UserError(self.env._("There are no additions on this batch to feed back into the recipe."))
-        action = self.recipe_id.action_new_version()
-        new = self.env['textile.lab.recipe'].browse(action['res_id'])
-        new.formulation_method = 'correction'
-        for product in additions.product_id:
-            qty = sum(additions.filtered(lambda l: l.product_id == product).mapped('quantity'))
-            line = new.line_ids.filtered(lambda l: l.product_id == product)[:1]
-            if line and line.basis == 'gpl':
-                line.amount += qty * 1000.0 / (self.liquor_volume or 1.0)
-            elif line:
-                line.amount += qty / (self.weight or 1.0) * 100.0
-            elif product.material_kind == 'chemical':
-                new.line_ids = [Command.create({
-                    'product_id': product.id, 'basis': 'gpl', 'amount': qty * 1000.0 / (self.liquor_volume or 1.0)})]
-            else:
-                new.line_ids = [Command.create({
-                    'product_id': product.id, 'basis': 'owf', 'amount': qty / (self.weight or 1.0) * 100.0})]
-        return action
-
     def action_open_production(self):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window', 'res_model': 'mrp.production',
             'res_id': self.production_id.id, 'view_mode': 'form',
         }
+
+
+class TextileDyeBatchProcess(models.Model):
+    _name = 'textile.dye.batch.process'
+    _description = 'Dye Batch Preparation / Finishing Step'
+    _order = 'sequence, id'
+
+    batch_id = fields.Many2one('textile.dye.batch', required=True, ondelete='cascade')
+    sequence = fields.Integer(default=10)
+    process_type = fields.Selection(PROCESS_TYPES, required=True)
+    process_id = fields.Many2one(
+        'textile.lab.process', string='Process', required=True, ondelete='restrict',
+        domain="[('process_type', '=', process_type)]")
+    done = fields.Boolean()
+    done_date = fields.Datetime(string='Done On', compute='_compute_done_date', store=True, readonly=False)
+    remarks = fields.Char()
+
+    @api.depends('done')
+    def _compute_done_date(self):
+        for line in self:
+            line.done_date = (line.done_date or fields.Datetime.now()) if line.done else False
 
 
 class TextileDyeBatchLine(models.Model):

@@ -21,6 +21,19 @@ class TextileShade(models.Model):
         'textile.lab.recipe', string='Latest Approved Recipe', readonly=True, copy=False,
         domain="[('shade_id', '=', id), ('state', '=', 'approved')]")
     active = fields.Boolean(default=True)
+    attribute_value_id = fields.Many2one(
+        'product.attribute.value', string='Product Variant Value', readonly=True, copy=False)
+
+    def _get_attribute_value(self):
+        """Value of the product attribute "Shade" that stands for this shade."""
+        self.ensure_one()
+        shade = self.sudo()
+        if not shade.attribute_value_id:
+            attribute = self.env.ref('textile_lab.product_attribute_shade').sudo()
+            value = attribute.value_ids.filtered(lambda v: v.name == shade.display_name)[:1]
+            shade.attribute_value_id = value or self.env['product.attribute.value'].sudo().create({
+                'name': shade.display_name, 'attribute_id': attribute.id})
+        return shade.attribute_value_id
 
     @api.depends('name', 'hex_code')
     def _compute_display_name(self):

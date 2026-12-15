@@ -1,8 +1,13 @@
 # -*- coding: utf-8 -*-
+import logging
+
 from odoo import api, fields, models
-from odoo.exceptions import UserError
 
 from .textile_colour import delta_e_2000, hex_to_lab
+from .textile_fastness import STANDARD_TESTS
+from .textile_log import blocked
+
+_logger = logging.getLogger(__name__)
 
 
 class TextileLabDip(models.Model):
@@ -78,6 +83,12 @@ class TextileLabDip(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('textile.lab.dip') or 'New'
         return super().create(vals_list)
 
+    def write(self, vals):
+        if 'state' in vals:
+            for dip in self:
+                _logger.info("Lab dip %s: %s -> %s (uid %s)", dip.name, dip.state, vals['state'], self.env.uid)
+        return super().write(vals)
+
     def _target_colour(self):
         """Colour attempts are measured against: the buyer's sample, or the shade for own production."""
         self.ensure_one()
@@ -87,19 +98,17 @@ class TextileLabDip(models.Model):
 
     def action_add_standard_tests(self):
         """Add the usual fastness and metamerism tests that are not on the dip yet."""
-        defaults = [('wash', 4), ('rub_dry', 4), ('rub_wet', 3), ('light', 4), ('perspiration', 4),
-                    ('meta_d65', 0), ('meta_tl84', 0), ('meta_a', 0)]
         for dip in self:
             existing = dip.fastness_ids.mapped('test')
             dip.fastness_ids = [(0, 0, {'test': test, 'required_grade': grade})
-                                for test, grade in defaults if test not in existing]
+                                for test, grade in STANDARD_TESTS if test not in existing]
 
     def _check_fastness(self):
         for dip in self:
             open_tests = dip.fastness_ids.filtered(lambda t: t.required and t.result != 'pass')
             if open_tests:
                 labels = dict(open_tests._fields['test'].selection)
-                raise UserError(self.env._(
+                raise blocked(self, self.env._(
                     "'%(dip)s' still has fastness or metamerism tests that are not passed: %(tests)s.",
                     dip=dip.name, tests=', '.join(labels[t.test] for t in open_tests)))
 
@@ -170,24 +179,24 @@ class TextileLabDip(models.Model):
     def _check_buyer(self):
         for dip in self:
             if dip.flow_type == 'buyer' and not dip.partner_id:
-                raise UserError(self.env._("A buyer sample needs a buyer."))
+                raise blocked(self, self.env._("A buyer sample needs a buyer."))
 
     def _check_manager(self):
         if not self.env.user.has_group('textile_lab.group_textile_lab_manager'):
-            raise UserError(self.env._("Only a Lab Manager can do this."))
+            raise blocked(self, self.env._("Only a Lab Manager can do this."))
 
     def action_start(self):
         """Own production: start lab work. Buyer sample: start the standard check."""
         for dip in self:
             if dip.flow_type == 'own':
                 if not dip.shade_id:
-                    raise UserError(self.env._("Select the shade for '%s' first.", dip.name))
+                    raise blocked(self, self.env._("Select the shade for '%s' first.", dip.name))
                 dip.state = 'in_progress'
             else:
                 if not dip.fabric_product_id:
-                    raise UserError(self.env._("Select the base fabric of '%s' before the standard check.", dip.name))
+                    raise blocked(self, self.env._("Select the base fabric of '%s' before the standard check.", dip.name))
                 if not hex_to_lab(dip.target_hex):
-                    raise UserError(self.env._("Enter a valid sample colour code (e.g. #1F3A93) for '%s'.", dip.name))
+                    raise blocked(self, self.env._("Enter a valid sample colour code (e.g. #1F3A93) for '%s'.", dip.name))
                 dip.write({'state': 'standard_check', 'standard_recipe_id': dip._find_closest_standard().id})
                 if len(self) == 1:
                     return dip.action_open_standard_check()
@@ -202,10 +211,10 @@ class TextileLabDip(models.Model):
         for dip in self:
             recipe = dip.standard_recipe_id
             if not recipe:
-                raise UserError(self.env._(
+                raise blocked(self, self.env._(
                     "Select an inventory reference with an approved recipe, or choose Not Matched."))
             if dip._fabric_status(recipe) == 'different':
-                raise UserError(self.env._(
+                raise blocked(self, self.env._(
                     "The reference recipe was developed on a different fabric than '%s'. "
                     "Choose Not Matched, or change the base fabric.", dip.fabric_product_id.display_name))
             dip.write({
@@ -234,7 +243,7 @@ class TextileLabDip(models.Model):
         """Request a new recipe: a draft is created for the shade and then completed and approved."""
         self.ensure_one()
         if not self.shade_id or self.standard_result != 'not_matched':
-            raise UserError(self.env._("Mark the standard check as Not Matched first, so the shade exists."))
+            raise blocked(self, self.env._("Mark the standard check as Not Matched first, so the shade exists."))
         recipe = self.env['textile.lab.recipe'].create({
             'shade_id': self.shade_id.id,
             'fabric_product_id': self.fabric_product_id.id,
@@ -251,7 +260,7 @@ class TextileLabDip(models.Model):
         """The requested recipe is approved: first sample attempt, then continue the normal process."""
         for dip in self:
             if not dip.recipe_id or dip.recipe_id.state != 'approved':
-                raise UserError(self.env._("The requested recipe of '%s' is not approved yet.", dip.name))
+                raise blocked(self, self.env._("The requested recipe of '%s' is not approved yet.", dip.name))
             dip.write({
                 'state': 'in_progress',
                 'attempt_ids': [(0, 0, {'recipe_id': dip.recipe_id.id})],
@@ -260,14 +269,14 @@ class TextileLabDip(models.Model):
     def action_submit(self):
         for dip in self:
             if not dip.attempt_ids:
-                raise UserError(self.env._("Add at least one attempt to '%s' before submitting.", dip.name))
+                raise blocked(self, self.env._("Add at least one attempt to '%s' before submitting.", dip.name))
         self.write({'state': 'submitted'})
 
     def _passed_attempt(self):
         self.ensure_one()
         attempt = self.approved_attempt_id or self.attempt_ids.filtered(lambda a: a.result == 'pass')[-1:]
         if not attempt or attempt.result != 'pass':
-            raise UserError(self.env._("Mark an attempt as Passed first for '%s'.", self.name))
+            raise blocked(self, self.env._("Mark an attempt as Passed first for '%s'.", self.name))
         return attempt
 
     def _do_approve(self):

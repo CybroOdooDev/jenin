@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
+import logging
+
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import ValidationError
+
+from .textile_log import blocked
+
+_logger = logging.getLogger(__name__)
 
 
 class TextileLabRecipe(models.Model):
@@ -12,7 +18,7 @@ class TextileLabRecipe(models.Model):
     name = fields.Char(compute='_compute_name', store=True)
     shade_id = fields.Many2one('textile.shade', required=True, tracking=True, ondelete='restrict')
     fabric_product_id = fields.Many2one(
-        'product.product', string='Fabric', tracking=True,
+        'product.product', string='Fabric', tracking=True, domain=[('is_material', '=', True)],
         help="Base fabric this recipe was developed on.")
     version = fields.Integer(copy=False, readonly=True, help="Counted separately for each shade and fabric.")
     substrate_id = fields.Many2one('textile.lab.substrate', string='Substrate', tracking=True)
@@ -69,6 +75,10 @@ class TextileLabRecipe(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        if 'state' in vals:
+            for recipe in self:
+                _logger.info("Recipe %s (id %s): %s -> %s (uid %s)",
+                             recipe.display_name, recipe.id, recipe.state, vals['state'], self.env.uid)
         if ('fabric_product_id' in vals or 'shade_id' in vals) and 'version' not in vals:
             for recipe in self:
                 super(TextileLabRecipe, recipe).write(dict(vals, version=self._next_version(
@@ -80,6 +90,9 @@ class TextileLabRecipe(models.Model):
     @api.depends('shade_id.name', 'shade_id.hex_code', 'fabric_product_id', 'version')
     def _compute_display_name(self):
         for recipe in self:
+            if not recipe.shade_id:
+                recipe.display_name = self.env._("New Recipe")
+                continue
             parts = [f"{recipe.shade_id.name or ''} [{recipe.shade_id.hex_code or ''}]"]
             if recipe.fabric_product_id:
                 parts.append(recipe.fabric_product_id.name)
@@ -92,10 +105,10 @@ class TextileLabRecipe(models.Model):
 
     def action_approve(self):
         if not self.env.user.has_group('textile_lab.group_textile_lab_user'):
-            raise UserError(self.env._("Only a Lab User can approve recipes."))
+            raise blocked(self, self.env._("Only a Lab User can approve recipes."))
         for recipe in self:
             if not recipe.line_ids:
-                raise UserError(self.env._("Add at least one material to '%s' before approving.", recipe.name))
+                raise blocked(self, self.env._("Add at least one material to '%s' before approving.", recipe.name))
             old = self.search([
                 ('shade_id', '=', recipe.shade_id.id), ('fabric_product_id', '=', recipe.fabric_product_id.id),
                 ('state', '=', 'approved'), ('id', '!=', recipe.id)])
@@ -154,14 +167,14 @@ class TextileLabRecipeLine(models.Model):
 
     def _check_recipe_editable(self):
         if self.recipe_id.filtered(lambda r: r.state == 'approved'):
-            raise UserError(self.env._(
+            raise blocked(self, self.env._(
                 "An approved recipe cannot be changed. Use New Version to make changes."))
 
     @api.model_create_multi
     def create(self, vals_list):
         recipes = self.env['textile.lab.recipe'].browse([v['recipe_id'] for v in vals_list if v.get('recipe_id')])
         if recipes.filtered(lambda r: r.state == 'approved'):
-            raise UserError(self.env._("An approved recipe cannot be changed. Use New Version to make changes."))
+            raise blocked(self, self.env._("An approved recipe cannot be changed. Use New Version to make changes."))
         return super().create(vals_list)
 
     def write(self, vals):
