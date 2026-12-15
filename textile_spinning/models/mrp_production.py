@@ -11,6 +11,12 @@ class MrpProduction(models.Model):
         copy=False,
         help='Spinning plan associated with this manufacturing order.',
     )
+    is_spinning_order = fields.Boolean(
+        string='Is Spinning Order',
+        default=False,
+        copy=False,
+        help='Identifies manufacturing orders belonging to Spinning Operations.',
+    )
     spinning_operator_id = fields.Many2one(
         'hr.employee',
         string='Operator',
@@ -34,6 +40,13 @@ class MrpProduction(models.Model):
         string='Total Shift Waste',
         compute='_compute_spinning_shift_totals',
     )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('spinning_plan_id'):
+                vals['is_spinning_order'] = True
+        return super().create(vals_list)
 
     @api.depends(
         'spinning_shift_entry_ids.produced_qty',

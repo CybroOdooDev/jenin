@@ -11,6 +11,12 @@ class MrpProduction(models.Model):
         copy=False,
         help='Production planning record associated with this manufacturing order.',
     )
+    is_weaving_order = fields.Boolean(
+        string='Is Weaving Order',
+        default=False,
+        copy=False,
+        help='Identifies manufacturing orders belonging to Weaving Operations.',
+    )
     weaving_operator_id = fields.Many2one(
         'hr.employee',
         string='Operator',
@@ -34,6 +40,13 @@ class MrpProduction(models.Model):
         string='Total Shift Waste',
         compute='_compute_shift_totals',
     )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('production_planning_id'):
+                vals['is_weaving_order'] = True
+        return super().create(vals_list)
 
     @api.depends('shift_entry_ids.produced_qty', 'shift_entry_ids.waste_qty', 'shift_entry_ids.state')
     def _compute_shift_totals(self):

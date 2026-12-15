@@ -18,6 +18,20 @@
                 </button>
             </xpath>
 
+            <xpath expr="//field[@name='product_id']" position="before">
+                <field name="is_weaving_order" invisible="1"/>
+            </xpath>
+
+            <xpath expr="//field[@name='product_id']" position="attributes">
+                <attribute name="domain">is_weaving_order and [('is_material', '=', True), ('material_type', '=', 'greige_fabric')] or [('type', '=', 'consu')]</attribute>
+                <attribute name="context">{'default_is_material': is_weaving_order, 'default_material_type': 'greige_fabric' if is_weaving_order else False}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='move_raw_ids']/list/field[@name='product_id']" position="attributes">
+                <attribute name="domain">parent.is_weaving_order and [('is_material', '=', True), ('material_type', '=', 'yarn')] or [('type', '=', 'consu')]</attribute>
+                <attribute name="context">{'default_is_material': parent.is_weaving_order, 'default_material_type': 'yarn' if parent.is_weaving_order else False}</attribute>
+            </xpath>
+
             <xpath expr="//field[@name='product_id']" position="after">
                 <field name="production_planning_id" invisible="not production_planning_id" readonly="1"/>
                 <field name="weaving_operator_id" invisible="not production_planning_id" readonly="state in ('done', 'cancel')"/>
@@ -61,7 +75,8 @@
         <field name="name">Weaving Orders</field>
         <field name="res_model">mrp.production</field>
         <field name="view_mode">list,kanban,form</field>
-        <field name="domain">[('production_planning_id', '!=', False)]</field>
+        <field name="domain">['|', ('is_weaving_order', '=', True), ('production_planning_id', '!=', False)]</field>
+        <field name="context">{'default_is_weaving_order': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 No weaving manufacturing orders found.

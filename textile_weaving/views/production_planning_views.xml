@@ -84,7 +84,7 @@
                             <field name="planning_date" readonly="state != 'draft'"/>
                             <field name="use_material_requisition" invisible="1"/>
                             <field name="is_batch_assignment_enabled" invisible="1"/>
-                            <field name="fabric_id" context="{'default_is_material': True}"
+                            <field name="fabric_id" context="{'default_is_material': True, 'default_material_type': 'greige_fabric'}"
                                    readonly="state != 'draft'"/>
                             <field name="fabric_type_id"
                                    readonly="state != 'draft'"
