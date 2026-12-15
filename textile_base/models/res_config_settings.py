@@ -43,7 +43,13 @@ class ResConfigSettings(models.TransientModel):
             'When enabled, shows machine batch capacity and batch size options and splits '
             'Manufacturing / Knitting Orders into capacity-fitting batches across Knitting, '
             'Weaving, and Spinning.'
-        ),)
+        ),
+    )
+    auto_create_textile_planning = fields.Boolean(
+        string='Auto-Create Textile Plannings',
+        config_parameter='textile_base.auto_create_textile_planning',
+        help='Automatically create textile planning records when confirming a Sales Order with textile lines.',
+    )
     module_textile_quality = fields.Boolean(
         string='Quality Control',
         help='Install Textile Quality to enable control points, quality checks, and quality alerts.',

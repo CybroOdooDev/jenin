@@ -13,6 +13,7 @@
         'views/mrp_workcenter_views.xml',
         'views/mrp_production_views.xml',
         'views/purchase_order_views.xml',
+        'views/sale_order_views.xml',
         'views/spinning_plan_views.xml',
         'views/material_requisition_views.xml',
         'views/shift_production_views.xml',

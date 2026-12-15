@@ -88,6 +88,41 @@ $kd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
         display: flex;
         align-items: center;
         gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .o_kd_period_group {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 999px;
+        background: #EAEFF5;
+        gap: 2px;
+    }
+
+    .o_kd_period_btn {
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        color: $kd-muted;
+        padding: 6px 12px;
+        border-radius: 999px;
+        transition: all 0.15s;
+
+        &:hover:not(.active) {
+            color: $kd-ink;
+        }
+
+        &.active {
+            background: $kd-ink;
+            color: #FFFFFF;
+        }
+
+        &:disabled {
+            opacity: 0.7;
+            cursor: progress;
+        }
     }
 
     .o_kd_updated {

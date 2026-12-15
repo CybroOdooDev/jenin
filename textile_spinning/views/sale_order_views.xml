@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_textile_spinning" model="ir.ui.view">
+        <field name="name">sale.order.form.textile.spinning</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_spinning_plans"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-spinner"
+                        invisible="spinning_plan_count == 0">
+                    <field name="spinning_plan_count" widget="statinfo" string="Spinning"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

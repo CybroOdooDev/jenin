@@ -18,6 +18,7 @@
         'purchase',
     ],
     'data': [
+        "security/knitting_security.xml",
         "security/ir.access.csv",
         "data/sequence.xml",
         "data/knitting_break_reasons.xml",
@@ -29,6 +30,7 @@
         "views/knitting_log_views.xml",
         "views/knitting_material_requisition_views.xml",
         "views/purchase_order_views.xml",
+        "views/sale_order_views.xml",
         "views/product_template_views.xml",
         "views/knitting_dashboard_views.xml",
         "views/knitting_reporting_views.xml",

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from collections import Counter
+from datetime import timedelta
 
 from odoo import _, api, fields, models
 
@@ -9,9 +10,22 @@ class KnittingDashboard(models.AbstractModel):
     _description = 'Knitting Operations Dashboard'
 
     @api.model
-    def get_dashboard_data(self):
+    def _get_start_datetime(self, date_range):
+        today = fields.Date.context_today(self)
+        if date_range == 'today':
+            return fields.Datetime.to_string(today)
+        if date_range == 'this_week':
+            return fields.Datetime.to_string(today - timedelta(days=today.weekday()))
+        if date_range == 'this_month':
+            return fields.Datetime.to_string(today.replace(day=1))
+        return False
+
+    @api.model
+    def get_dashboard_data(self, date_range='this_month'):
         company_id = self.env.company.id
         now = fields.Datetime.now()
+        start_dt = self._get_start_datetime(date_range)
+        since_create = [('create_date', '>=', start_dt)] if start_dt else []
 
         Mo = self.env['mrp.production']
         Program = self.env['knitting.program']
@@ -22,7 +36,7 @@ class KnittingDashboard(models.AbstractModel):
         base_mo_domain = [
             ('company_id', '=', company_id),
             ('production_type', '=', 'knitting'),
-        ]
+        ] + since_create
         all_mos = Mo.search(base_mo_domain)
         tracked_mos = all_mos.filtered(lambda m: m.state != 'cancel')
         active_mos = tracked_mos.filtered(lambda m: m.state in ('confirmed', 'progress', 'to_close'))
@@ -42,7 +56,7 @@ class KnittingDashboard(models.AbstractModel):
         completed_qty = round(sum(completed_mos.mapped('qty_produced')), 2)
 
         # Programmes
-        prog_domain = [('company_id', '=', company_id)]
+        prog_domain = [('company_id', '=', company_id)] + since_create
         all_programs = Program.search(prog_domain)
         tracked_programs = all_programs.filtered(lambda p: p.state != 'cancelled')
         active_programs = tracked_programs.filtered(lambda p: p.state in ('confirmed', 'in_progress'))
@@ -59,10 +73,11 @@ class KnittingDashboard(models.AbstractModel):
         warp_count = len(tracked_programs.filtered(lambda p: p.knitting_type == 'warp'))
 
         # Yarn Requisitions
-        pending_reqs = Req.search([
+        req_domain = [
             ('company_id', '=', company_id),
             ('state', 'in', ('submitted', 'approved')),
-        ])
+        ] + since_create
+        pending_reqs = Req.search(req_domain)
         shortage_reqs = pending_reqs.filtered(lambda r: r.has_shortage)
 
         # Charts
@@ -102,12 +117,14 @@ class KnittingDashboard(models.AbstractModel):
         }
 
         # Floor & Machine Activity
-        logs = Log.search([('company_id', '=', company_id)])
+        log_domain = [('company_id', '=', company_id)] + since_create
+        logs = Log.search(log_domain)
         running_logs = logs.filtered(lambda l: l.state == 'running')
         paused_logs = logs.filtered(lambda l: l.state == 'paused')
         total_logged_hours = round(sum(logs.mapped('duration_hours')), 2)
 
-        breaks = Break.search([('company_id', '=', company_id)])
+        break_domain = [('company_id', '=', company_id)] + since_create
+        breaks = Break.search(break_domain)
         total_break_minutes = round(sum(breaks.mapped('duration_minutes')), 1)
         reason_counts = Counter(b.reason_id.name for b in breaks if b.reason_id)
         top_break_reason = reason_counts.most_common(1)[0][0] if reason_counts else _('None')
@@ -174,10 +191,10 @@ class KnittingDashboard(models.AbstractModel):
                 'in_progress_programmes': prog_domain + [('state', '=', 'in_progress')],
                 'active_orders': base_mo_domain + [('state', 'in', ('confirmed', 'progress', 'to_close'))],
                 'completed_orders': base_mo_domain + [('state', '=', 'done')],
-                'pending_requisitions': [('company_id', '=', company_id), ('state', 'in', ('submitted', 'approved'))],
-                'running_logs': [('company_id', '=', company_id), ('state', '=', 'running')],
-                'paused_logs': [('company_id', '=', company_id), ('state', '=', 'paused')],
-                'machine_breaks': [('company_id', '=', company_id)],
+                'pending_requisitions': req_domain,
+                'running_logs': log_domain + [('state', '=', 'running')],
+                'paused_logs': log_domain + [('state', '=', 'paused')],
+                'machine_breaks': break_domain,
                 'logged_orders': base_mo_domain + [('total_logged_qty', '>', 0)],
             },
         }
