@@ -13,7 +13,7 @@
                         class="oe_stat_button"
                         invisible="not production_id">
                     <field name="production_count" widget="statinfo"
-                           string="Manufacturing Order"/>
+                           string="Weaving Order"/>
                 </button>
             </xpath>
 

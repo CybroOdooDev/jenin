@@ -1,19 +1,397 @@
+// Weaving dashboard — styled with the Textile Dashboard theme.
+
+$wd-ink: #162B47;
+$wd-ink-2: #1E3A5F;
+$wd-ink-3: #3B4A62;
+$wd-muted: #5A6577;
+$wd-faint: #8B95A5;
+$wd-bg: #F6F7F9;
+$wd-card: #FFFFFF;
+$wd-track: #EBF0F5;
+$wd-line: #E2E6EC;
+$wd-indigo: #1E3A5F;
+$wd-teal: #0D7A7E;
+$wd-coral: #D9534F;
+$wd-green: #198754;
+$wd-radius: 22px;
+$wd-shadow: 0 10px 28px -22px rgba(22, 43, 71, 0.25);
+$wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
 .o_weaving_dashboard {
     height: 100%;
-    overflow-y: auto;
-    background-color: #f8f9fa;
-
-    .o_weaving_kpi_card {
-        cursor: pointer;
-        transition: transform 0.12s ease, box-shadow 0.12s ease;
-
-        &:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
-        }
-    }
+    overflow: auto;
+    background: radial-gradient(1100px 520px at 85% -10%, rgba(13, 122, 126, 0.08) 0%, rgba(13, 122, 126, 0) 60%), $wd-bg;
+    font-family: Manrope, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: $wd-ink;
+    -webkit-font-smoothing: antialiased;
+    padding: 20px 24px 40px;
 
     .cursor-pointer {
         cursor: pointer;
+    }
+
+    .o_wd_board {
+        width: 100%;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    // ---------------------------------------------------------------- header
+    .o_wd_header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 6px 6px 0;
+
+        h1 {
+            margin: 0;
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -0.035em;
+            color: $wd-ink;
+        }
+
+        p {
+            margin: 4px 0 0;
+            font-size: 14px;
+            color: $wd-muted;
+            font-weight: 500;
+        }
+    }
+
+    .o_wd_header_actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .o_wd_tabs {
+        display: flex;
+        gap: 2px;
+        background: #E8EEF4;
+        padding: 3px;
+        border-radius: 12px;
+    }
+
+    .o_wd_tab {
+        border: 0;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 6px 11px;
+        border-radius: 9px;
+        background: transparent;
+        color: $wd-muted;
+
+        &.active {
+            background: #fff;
+            color: $wd-ink;
+            box-shadow: 0 0 0 1.5px $wd-teal;
+        }
+    }
+
+    .o_wd_btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 0;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 9px 14px;
+        border-radius: 12px;
+        color: #fff;
+        transition: background 0.15s, transform 0.15s;
+
+        &:hover {
+            transform: translateY(-1px);
+        }
+    }
+
+    .o_wd_btn_dark {
+        background: $wd-ink;
+
+        &:hover {
+            background: #2A4D7A;
+        }
+    }
+
+    .o_wd_btn_primary {
+        background: $wd-indigo;
+
+        &:hover {
+            background: #2A4D7A;
+        }
+    }
+
+    .o_wd_btn_teal {
+        background: $wd-teal;
+
+        &:hover {
+            background: #095F63;
+        }
+    }
+
+    // ---------------------------------------------------------------- cards
+    .o_wd_card {
+        border-radius: $wd-radius;
+        background: $wd-card;
+        border: 1px solid $wd-line;
+        box-shadow: $wd-shadow;
+        padding: 22px 24px;
+        min-width: 0;
+    }
+
+    .o_wd_card_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .o_wd_card_title {
+        font-size: 15px;
+        font-weight: 700;
+        color: $wd-ink;
+    }
+
+    // ---------------------------------------------------------------- hero KPI
+    .o_wd_hero {
+        position: relative;
+        border-radius: $wd-radius;
+        padding: 22px 24px;
+        background: linear-gradient(135deg, #1E3A5F 0%, #244770 55%, #0D7A7E 100%);
+        overflow: hidden;
+        box-shadow: 0 18px 36px -22px rgba(22, 43, 71, 0.55);
+        transition: transform 0.2s $wd-ease;
+        cursor: pointer;
+
+        &:hover {
+            transform: translateY(-2px);
+        }
+    }
+
+    .o_wd_hero_glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(420px 220px at 15% 110%, rgba(255, 255, 255, 0.16), transparent 70%);
+    }
+
+    .o_wd_hero_inner {
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .o_wd_hero_pill {
+        display: inline-flex;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+    }
+
+    .o_wd_hero_value {
+        font-size: 40px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        color: #ffffff;
+
+        small {
+            font-size: 16px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.8);
+        }
+    }
+
+    .o_wd_hero_chip {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+    }
+
+    // ---------------------------------------------------------------- white KPIs
+    .o_wd_kpi {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 16px;
+        cursor: pointer;
+        transition: transform 0.2s $wd-ease, box-shadow 0.2s;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 22px 44px -26px rgba(40, 40, 90, 0.5);
+        }
+    }
+
+    .o_wd_kpi_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        color: $wd-ink-3;
+    }
+
+    .o_wd_kpi_arrow {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #F6F7F9;
+        display: grid;
+        place-items: center;
+        font-size: 14px;
+        color: $wd-ink;
+        box-shadow: 0 2px 6px rgba(40, 40, 90, 0.08);
+    }
+
+    .o_wd_kpi_value {
+        font-size: 38px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        color: $wd-ink;
+    }
+
+    .o_wd_kpi_unit {
+        font-size: 14px;
+        font-weight: 600;
+        color: $wd-muted;
+        letter-spacing: 0;
+    }
+
+    .o_wd_chips {
+        margin-top: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .o_wd_chip {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+    }
+
+    .o_wd_chip_indigo {
+        color: $wd-indigo;
+        background: #E4ECF4;
+    }
+
+    .o_wd_chip_teal {
+        color: #095F63;
+        background: #DCF0F0;
+    }
+
+    .o_wd_chip_warning {
+        color: #9a5a00;
+        background: #FFE9C7;
+    }
+
+    .o_wd_chip_coral {
+        color: #B43834;
+        background: #FCE8E7;
+    }
+
+    .o_wd_chip_success {
+        color: #146c43;
+        background: #DDF3E4;
+    }
+
+    .o_wd_chip_muted {
+        color: $wd-muted;
+        background: #E8EEF4;
+    }
+
+    // ---------------------------------------------------------------- requisitions bar
+    .o_wd_req_bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 24px;
+    }
+
+    .o_wd_outline_pill {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1.5px solid $wd-indigo;
+        background: transparent;
+        color: $wd-indigo;
+        transition: background 0.15s, color 0.15s;
+
+        &:hover {
+            background: $wd-indigo;
+            color: #fff;
+        }
+    }
+
+    // ---------------------------------------------------------------- progress bars
+    .o_wd_progress {
+        height: 12px;
+        border-radius: 999px;
+        background: $wd-track;
+        overflow: hidden;
+    }
+
+    .o_wd_progress_bar {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.6s $wd-ease;
+    }
+
+    .o_wd_progress_navy {
+        background: $wd-indigo;
+    }
+
+    .o_wd_progress_teal {
+        background: $wd-teal;
+    }
+
+    // ---------------------------------------------------------------- table
+    .o_wd_table {
+        font-size: 13px;
+
+        thead th {
+            background: #F6F7F9;
+            color: $wd-muted;
+            font-weight: 700;
+            font-size: 12px;
+            border-bottom: 1px solid $wd-line;
+            padding: 10px 12px;
+        }
+
+        tbody td {
+            border-bottom: 1px solid $wd-line;
+            padding: 11px 12px;
+            vertical-align: middle;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: 0;
+        }
     }
 }

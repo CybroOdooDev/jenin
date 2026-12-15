@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <record id="seq_production_planning" model="ir.sequence">
-        <field name="name">Production Planning</field>
+        <field name="name">Weaving Planning</field>
         <field name="code">textile.production.planning</field>
         <field name="prefix">PP/</field>
         <field name="padding">5</field>

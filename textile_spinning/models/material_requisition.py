@@ -53,7 +53,7 @@ class TextileSpinningMaterialRequisition(models.Model):
 
     spinning_plan_id = fields.Many2one(
         'textile.spinning.plan',
-        string='Spinning Plan',
+        string='Spinning Planning',
         ondelete='set null',
         copy=False,
         tracking=True,
@@ -61,7 +61,7 @@ class TextileSpinningMaterialRequisition(models.Model):
 
     production_id = fields.Many2one(
         'mrp.production',
-        string='Manufacturing Order',
+        string='Spinning Order',
         ondelete='set null',
         copy=False,
         tracking=True,

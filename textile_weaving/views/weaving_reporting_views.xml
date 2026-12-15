@@ -5,7 +5,7 @@
         <field name="name">weaving.mrp.production.view.pivot</field>
         <field name="model">mrp.production</field>
         <field name="arch" type="xml">
-            <pivot string="Weaving Manufacturing Orders Analysis">
+            <pivot string="Weaving Orders Analysis">
                 <field name="product_id" type="row"/>
                 <field name="date_start" interval="day" type="col"/>
                 <field name="product_qty" type="measure"/>
@@ -18,7 +18,7 @@
         <field name="name">weaving.mrp.production.view.graph</field>
         <field name="model">mrp.production</field>
         <field name="arch" type="xml">
-            <graph string="Weaving Manufacturing Orders Analysis" type="bar">
+            <graph string="Weaving Orders Analysis" type="bar">
                 <field name="product_id"/>
                 <field name="qty_producing" type="measure"/>
             </graph>
@@ -26,7 +26,7 @@
     </record>
 
     <record id="action_weaving_mrp_production_analysis" model="ir.actions.act_window">
-        <field name="name">Manufacturing Orders</field>
+        <field name="name">Weaving Orders</field>
         <field name="res_model">mrp.production</field>
         <field name="view_mode">pivot,graph,list,form</field>
         <field name="view_id" ref="weaving_mrp_production_view_pivot"/>

@@ -60,16 +60,16 @@ export class SpinningDashboard extends Component {
                     {
                         label: "Produced",
                         data: trend.length ? trend.map((r) => r.produced) : [0],
-                        borderColor: "#714B67",
-                        backgroundColor: "rgba(113, 75, 103, 0.15)",
+                        borderColor: "#0D7A7E",
+                        backgroundColor: "rgba(13, 122, 126, 0.14)",
                         fill: true,
                         tension: 0.3,
                     },
                     {
                         label: "Waste",
                         data: trend.length ? trend.map((r) => r.waste) : [0],
-                        borderColor: "#dc3545",
-                        backgroundColor: "rgba(220, 53, 69, 0.1)",
+                        borderColor: "#D9534F",
+                        backgroundColor: "rgba(217, 83, 79, 0.12)",
                         fill: true,
                         tension: 0.3,
                     },
@@ -102,8 +102,8 @@ export class SpinningDashboard extends Component {
                     {
                         data: hasValues ? values : [1],
                         backgroundColor: hasValues
-                            ? ["#6c757d", "#ffc107", "#0dcaf0", "#198754"]
-                            : ["#dee2e6"],
+                            ? ["#8B95A5", "#D97706", "#0D7A7E", "#1E3A5F"]
+                            : ["#EBF0F5"],
                     },
                 ],
             },
@@ -127,12 +127,12 @@ export class SpinningDashboard extends Component {
                     {
                         label: "Produced Qty",
                         data: machines.length ? machines.map((m) => m.produced_qty) : [0],
-                        backgroundColor: "#017e84",
+                        backgroundColor: "#0D7A7E",
                     },
                     {
                         label: "Waste Qty",
                         data: machines.length ? machines.map((m) => m.waste_qty) : [0],
-                        backgroundColor: "#e46f78",
+                        backgroundColor: "#1E3A5F",
                     },
                 ],
             },

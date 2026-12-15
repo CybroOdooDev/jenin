@@ -58,7 +58,7 @@
     </record>
 
     <record id="action_textile_weaving_mrp_production" model="ir.actions.act_window">
-        <field name="name">Manufacturing Orders</field>
+        <field name="name">Weaving Orders</field>
         <field name="res_model">mrp.production</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="domain">[('production_planning_id', '!=', False)]</field>
@@ -67,7 +67,7 @@
                 No weaving manufacturing orders found.
             </p>
             <p>
-                Confirm a Production Planning record to generate a manufacturing order.
+                Confirm a Weaving Planning record to generate a manufacturing order.
             </p>
         </field>
     </record>
@@ -82,7 +82,7 @@
                 No weaving work orders found.
             </p>
             <p>
-                Work orders are created when a Production Planning manufacturing order is confirmed.
+                Work orders are created when a Weaving Planning manufacturing order is confirmed.
             </p>
         </field>
     </record>
