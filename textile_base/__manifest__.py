@@ -32,6 +32,7 @@
         ],
         'web.assets_backend': [
             'textile_base/static/src/scss/theme.scss',
+            'textile_base/static/src/theme_colors.js',
             'textile_base/static/src/app_rail/app_rail.scss',
             'textile_base/static/src/app_rail/app_rail.js',
             'textile_base/static/src/app_rail/app_rail.xml',

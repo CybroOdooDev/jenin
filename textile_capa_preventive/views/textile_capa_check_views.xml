@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_capa_check_form" model="ir.ui.view">
+        <field name="name">textile.capa.check.form</field>
+        <field name="model">textile.capa.check</field>
+        <field name="arch" type="xml">
+            <form string="Preventive Check" create="0">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
+                    <button name="action_record_ok" type="object"
+                            string="Complete — No Finding" class="btn-primary"
+                            invisible="state != 'pending'"/>
+                    <button name="action_raise_finding" type="object"
+                            string="Raise Deviation" class="btn-danger"
+                            invisible="state != 'pending'"/>
+                    <button name="action_create_surveillance_check" type="object"
+                            string="Raise Surveillance Quality Check"
+                            invisible="state != 'pending'"
+                            groups="textile_quality.group_textile_qc_manager"/>
+                    <button name="action_not_applicable" type="object"
+                            string="Not Applicable"
+                            invisible="state != 'pending'"
+                            groups="textile_quality.group_textile_qc_manager"/>
+                </header>
+                <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_view_deviation" type="object"
+                                class="oe_stat_button" icon="warning"
+                                invisible="not deviation_id">
+                            <span class="o_stat_text">Deviation</span>
+                        </button>
+                        <button name="action_view_surveillance_checks" type="object"
+                                class="oe_stat_button" icon="fact_check"
+                                invisible="surveillance_check_count == 0">
+                            <field name="surveillance_check_count" widget="statinfo" string="Quality Checks"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-secondary" role="status" invisible="not superseded">
+                        <strong>Superseded.</strong> The CAPA cycle was restarted on
+                        <field name="superseded_on" readonly="1" class="oe_inline"/>.
+                        This check stays on record but no longer counts.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="not is_overdue">
+                        <strong>Overdue.</strong> This check was due
+                        <field name="due_date" readonly="1" class="oe_inline"/>
+                        and holds effectiveness verification of the CAPA.
+                    </div>
+                    <group>
+                        <group string="Check">
+                            <field name="capa_id" readonly="1"/>
+                            <field name="trigger_type" readonly="1"/>
+                            <field name="occurrence_no" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                            <field name="is_overdue" invisible="1"/>
+                            <field name="superseded" invisible="1"/>
+                        </group>
+                        <group string="Ownership">
+                            <field name="owner_id" widget="many2one_avatar_user" readonly="state != 'pending'"/>
+                            <field name="due_date" readonly="state != 'pending'"/>
+                            <field name="product_id" readonly="1"/>
+                            <field name="lot_id" readonly="1" invisible="not lot_id" groups="stock.group_production_lot"/>
+                            <field name="production_id" readonly="1" invisible="not production_id"/>
+                            <field name="picking_id" readonly="1" invisible="not picking_id"/>
+                            <field name="observed_test" readonly="1" invisible="not observed_test"/>
+                            <field name="observed_result" readonly="1" invisible="not observed_test"/>
+                            <field name="trigger_check_id" readonly="1" invisible="not trigger_check_id"/>
+                        </group>
+                    </group>
+                    <group string="What Was Found">
+                        <field name="finding" nolabel="1" colspan="2"
+                               readonly="state != 'pending'"
+                               placeholder="Record what was checked and observed…"/>
+                    </group>
+                    <group string="Outcome" invisible="state == 'pending'">
+                        <field name="outcome" readonly="1"/>
+                        <field name="deviation_id" readonly="1" invisible="not deviation_id"/>
+                        <field name="completed_by" readonly="1"/>
+                        <field name="completed_on" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="textile_capa_check_list" model="ir.ui.view">
+        <field name="name">textile.capa.check.list</field>
+        <field name="model">textile.capa.check</field>
+        <field name="arch" type="xml">
+            <list string="Preventive Checks" create="0"
+                  decoration-danger="is_overdue"
+                  decoration-muted="state == 'not_applicable' or superseded"
+                  decoration-success="state == 'done' and outcome == 'ok'"
+                  decoration-warning="outcome == 'finding'">
+                <field name="name"/>
+                <field name="capa_id"/>
+                <field name="product_id" optional="show"/>
+                <field name="production_id" optional="show"/>
+                <field name="picking_id" optional="show"/>
+                <field name="observed_test" optional="show"/>
+                <field name="observed_result" optional="hide"/>
+                <field name="superseded" optional="hide"/>
+                <field name="owner_id" widget="many2one_avatar_user"/>
+                <field name="due_date"/>
+                <field name="is_overdue" column_invisible="1"/>
+                <field name="outcome" optional="show" widget="badge"
+                       decoration-success="outcome == 'ok'"
+                       decoration-danger="outcome == 'finding'"/>
+                <field name="deviation_id" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'pending'"
+                       decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_capa_check_search" model="ir.ui.view">
+        <field name="name">textile.capa.check.search</field>
+        <field name="model">textile.capa.check</field>
+        <field name="arch" type="xml">
+            <search string="Search Preventive Checks">
+                <field name="name"/>
+                <field name="capa_id"/>
+                <field name="owner_id"/>
+                <field name="production_id"/>
+                <field name="picking_id"/>
+                <field name="product_id"/>
+                <filter string="Pending" name="pending" domain="[('state', '=', 'pending')]"/>
+                <filter string="Overdue" name="overdue"
+                        domain="[('state', '=', 'pending'), ('due_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Completed" name="done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter string="Found Something" name="finding" domain="[('outcome', '=', 'finding')]"/>
+                <filter string="My Checks" name="mine" domain="[('owner_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Current Cycle" name="current" domain="[('superseded', '=', False)]"/>
+                <filter string="Superseded" name="superseded" domain="[('superseded', '=', True)]"/>
+                <group name="group_by">
+                    <filter string="CAPA" name="grp_capa" context="{'group_by': 'capa_id'}"/>
+                    <filter string="Owner" name="grp_owner" context="{'group_by': 'owner_id'}"/>
+                    <filter string="State" name="grp_state" context="{'group_by': 'state'}"/>
+                    <filter string="Due Date" name="grp_due" context="{'group_by': 'due_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="textile_capa_check_action" model="ir.actions.act_window">
+        <field name="name">Preventive Checks</field>
+        <field name="res_model">textile.capa.check</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="textile_capa_check_search"/>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No preventive checks scheduled
+            </p>
+            <p>
+                Time-triggered checks appear when a Preventive CAPA is started.
+                Check-triggered checks appear automatically for every quality check completed in scope.
+            </p>
+        </field>
+    </record>
+</odoo>
+

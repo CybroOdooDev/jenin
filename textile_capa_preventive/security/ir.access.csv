@@ -1,0 +1,11 @@
+id,name,model_id,group_id/id,operation,domain
+access_textile_capa_check_read,textile.capa.check.read,textile.capa.check,base.group_user,r,
+access_textile_capa_check_inspector,textile.capa.check.inspector,textile.capa.check,textile_quality.group_textile_qc_inspector,ru,
+access_textile_capa_check_stock,textile.capa.check.stock,textile.capa.check,stock.group_stock_user,ru,
+access_textile_capa_check_mrp,textile.capa.check.mrp,textile.capa.check,mrp.group_mrp_user,ru,
+access_textile_capa_check_manager,textile.capa.check.manager,textile.capa.check,textile_quality.group_textile_qc_manager,cru,
+access_textile_capa_check_admin,textile.capa.check.admin,textile.capa.check,base.group_system,crud,
+textile_capa_check_comp_rule,Textile CAPA Check multi-company,textile.capa.check,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_textile_capa_restart_wizard_manager,textile.capa.restart.wizard.manager,textile.capa.restart.wizard,textile_quality.group_textile_qc_manager,crud,
+access_textile_capa_restart_wizard_admin,textile.capa.restart.wizard.admin,textile.capa.restart.wizard,base.group_system,crud,
+

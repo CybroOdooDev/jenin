@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_deviation_form" model="ir.ui.view">
+        <field name="name">textile.deviation.form</field>
+        <field name="model">textile.deviation</field>
+        <field name="arch" type="xml">
+            <form string="Deviation">
+                <header>
+                    <button name="action_investigate" type="object"
+                            string="Start Investigation" class="btn-primary"
+                            invisible="status != 'open'"
+                            groups="textile_quality.group_textile_qc_manager"/>
+                    <button name="action_close" type="object"
+                            string="Close Deviation" class="btn-success"
+                            invisible="status != 'under_investigation' or not all_capas_closed"
+                            groups="textile_quality.group_textile_qc_manager"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="open,under_investigation,closed"/>
+                    <field name="all_capas_closed" invisible="1"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="textile_capa_deviation.textile_capa_action" type="action"
+                                class="oe_stat_button" icon="check_circle"
+                                context="{'default_deviation_id': id, 'search_default_deviation_id': id}">
+                            <field name="capa_count" widget="statinfo" string="CAPAs"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Deviation"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="status"
+                         invisible="status == 'closed' or not deadline_date">
+                        <strong>Investigation deadline: </strong>
+                        <field name="deadline_date" readonly="1"/>
+                    </div>
+                    <group>
+                        <group string="Origin">
+                            <field name="stage" readonly="status == 'closed'"/>
+                            <field name="product_id" readonly="status == 'closed'"/>
+                            <field name="lot_id" readonly="status == 'closed'" groups="stock.group_production_lot"/>
+                            <field name="production_id" readonly="status == 'closed'"/>
+                            <field name="picking_id" readonly="status == 'closed'"/>
+                            <field name="purchase_id" readonly="status == 'closed'" invisible="not purchase_id"/>
+                            <field name="partner_id" readonly="status == 'closed'"/>
+                            <field name="workcenter_id" readonly="status == 'closed'"/>
+                            <field name="quality_check_id" readonly="1" invisible="not quality_check_id"/>
+                            <field name="quality_alert_id" readonly="1" invisible="not quality_alert_id"/>
+                            <field name="source_ref" readonly="1" invisible="not source_ref"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="status != 'open'"/>
+                        </group>
+                        <group string="Classification &amp; Deadline">
+                            <field name="classification" readonly="status == 'closed'"/>
+                            <field name="reason_id" readonly="status == 'closed'"/>
+                            <field name="root_cause_category" readonly="status == 'closed'"/>
+                            <field name="disposition" invisible="status == 'open'"
+                                   readonly="status == 'closed'"
+                                   required="status == 'under_investigation' and all_capas_closed"/>
+                            <field name="raised_by" readonly="1"/>
+                            <field name="raised_on" readonly="1"/>
+                            <field name="deadline_date" readonly="1"/>
+                            <field name="closed_by" readonly="1" invisible="status != 'closed'"/>
+                            <field name="closed_on" readonly="1" invisible="status != 'closed'"/>
+                        </group>
+                    </group>
+                    <group string="Description">
+                        <field name="description" nolabel="1" colspan="2" readonly="status == 'closed'"/>
+                    </group>
+                    <group string="Immediate Action Taken">
+                        <field name="immediate_action" nolabel="1" colspan="2" readonly="status == 'closed'"/>
+                    </group>
+                    <group string="Root Cause" invisible="status == 'open'">
+                        <field name="root_cause" nolabel="1" colspan="2"
+                               readonly="status == 'closed'"
+                               placeholder="5-Why / Ishikawa root cause — CAPAs raised from this deviation inherit it unless overridden…"/>
+                    </group>
+                    <notebook>
+                        <page name="capas" string="CAPAs">
+                            <field name="capa_ids" mode="list" readonly="status == 'closed'">
+                                <list string="CAPAs" editable="bottom">
+                                    <field name="name" readonly="1"/>
+                                    <field name="capa_type"/>
+                                    <field name="assigned_to" widget="many2one_avatar_user"/>
+                                    <field name="due_date"/>
+                                    <field name="status" widget="badge"
+                                           decoration-success="status == 'closed'"
+                                           decoration-info="status == 'in_progress'"
+                                           decoration-warning="status == 'verified'"
+                                           decoration-danger="status == 'open'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="textile_deviation_list" model="ir.ui.view">
+        <field name="name">textile.deviation.list</field>
+        <field name="model">textile.deviation</field>
+        <field name="arch" type="xml">
+            <list string="Deviations"
+                  decoration-danger="status == 'open'"
+                  decoration-warning="status == 'under_investigation'"
+                  decoration-muted="status == 'closed'">
+                <field name="name"/>
+                <field name="stage"/>
+                <field name="product_id" optional="show"/>
+                <field name="lot_id" optional="show" groups="stock.group_production_lot"/>
+                <field name="production_id" optional="show"/>
+                <field name="picking_id" optional="show"/>
+                <field name="classification" widget="badge"
+                       decoration-danger="classification == 'critical'"
+                       decoration-warning="classification == 'major'"
+                       decoration-info="classification == 'minor'"/>
+                <field name="deadline_date"/>
+                <field name="raised_by" widget="many2one_avatar_user" optional="show"/>
+                <field name="disposition" optional="show"/>
+                <field name="capa_count" string="CAPAs" optional="show"/>
+                <field name="status" widget="badge"
+                       decoration-danger="status == 'open'"
+                       decoration-warning="status == 'under_investigation'"
+                       decoration-success="status == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_deviation_search" model="ir.ui.view">
+        <field name="name">textile.deviation.search</field>
+        <field name="model">textile.deviation</field>
+        <field name="arch" type="xml">
+            <search string="Search Deviations">
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="production_id"/>
+                <field name="picking_id"/>
+                <field name="partner_id"/>
+                <filter string="Open" name="open" domain="[('status', '=', 'open')]"/>
+                <filter string="Under Investigation" name="investigating" domain="[('status', '=', 'under_investigation')]"/>
+                <filter string="Closed" name="closed" domain="[('status', '=', 'closed')]"/>
+                <separator/>
+                <filter string="Critical" name="critical" domain="[('classification', '=', 'critical')]"/>
+                <filter string="Major" name="major" domain="[('classification', '=', 'major')]"/>
+                <filter string="Minor" name="minor" domain="[('classification', '=', 'minor')]"/>
+                <group name="group_by">
+                    <filter string="Status" name="grp_status" context="{'group_by': 'status'}"/>
+                    <filter string="Classification" name="grp_class" context="{'group_by': 'classification'}"/>
+                    <filter string="Stage" name="grp_stage" context="{'group_by': 'stage'}"/>
+                    <filter string="Root Cause (5M)" name="grp_rc_cat" context="{'group_by': 'root_cause_category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="textile_deviation_action" model="ir.actions.act_window">
+        <field name="name">Deviations</field>
+        <field name="res_model">textile.deviation</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="textile_deviation_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No deviations recorded
+            </p>
+            <p>
+                Failed quality checks automatically raise Deviations for formal root-cause investigation and CAPA tracking.
+            </p>
+        </field>
+    </record>
+</odoo>
+
