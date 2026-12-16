@@ -17,13 +17,16 @@ access_textile_production_planning_beam_manager,Production Planning Beam Manager
 access_textile_production_planning_sizing_line_operator,Production Planning Sizing Line Operator,textile.production.planning.sizing.line,textile_weaving.group_weaving_operator,r,
 access_textile_production_planning_sizing_line_supervisor,Production Planning Sizing Line Supervisor,textile.production.planning.sizing.line,textile_weaving.group_weaving_supervisor,cru,
 access_textile_production_planning_sizing_line_manager,Production Planning Sizing Line Manager,textile.production.planning.sizing.line,textile_weaving.group_weaving_manager,crud,
-access_textile_material_requisition_operator,Material Requisition Operator,textile.material.requisition,textile_weaving.group_weaving_operator,cru,
+access_textile_material_requisition_operator,Material Requisition Operator,textile.material.requisition,textile_weaving.group_weaving_operator,cru,"[('create_uid', '=', user.id)]"
 access_textile_material_requisition_supervisor,Material Requisition Supervisor,textile.material.requisition,textile_weaving.group_weaving_supervisor,cru,
 access_textile_material_requisition_manager,Material Requisition Manager,textile.material.requisition,textile_weaving.group_weaving_manager,crud,
 access_textile_material_requisition_line_operator,Material Requisition Line Operator,textile.material.requisition.line,textile_weaving.group_weaving_operator,cru,
 access_textile_material_requisition_line_supervisor,Material Requisition Line Supervisor,textile.material.requisition.line,textile_weaving.group_weaving_supervisor,cru,
 access_textile_material_requisition_line_manager,Material Requisition Line Manager,textile.material.requisition.line,textile_weaving.group_weaving_manager,crud,
-access_textile_weaving_shift_entry_operator,Weaving Shift Entry Operator,textile.weaving.shift.entry,textile_weaving.group_weaving_operator,cru,
+access_textile_weaving_shift_entry_operator,Weaving Shift Entry Operator,textile.weaving.shift.entry,textile_weaving.group_weaving_operator,cru,"['|', ('create_uid', '=', user.id), ('operator_id.user_id', '=', user.id)]"
 access_textile_weaving_shift_entry_supervisor,Weaving Shift Entry Supervisor,textile.weaving.shift.entry,textile_weaving.group_weaving_supervisor,cru,
 access_textile_weaving_shift_entry_manager,Weaving Shift Entry Manager,textile.weaving.shift.entry,textile_weaving.group_weaving_manager,crud,
 access_weaving_report_wizard_operator,weaving.report.wizard.operator,weaving.report.wizard,textile_weaving.group_weaving_operator,crud,
+rule_weaving_planning_company,Weaving Planning: Multi-Company,textile.production.planning,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+rule_weaving_material_requisition_company,Weaving Material Requisition: Multi-Company,textile.material.requisition,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+rule_weaving_shift_entry_company,Weaving Shift Entry: Multi-Company,textile.weaving.shift.entry,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

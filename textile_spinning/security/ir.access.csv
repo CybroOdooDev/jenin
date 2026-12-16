@@ -14,12 +14,15 @@ access_textile_spinning_plan_batch_manager,Spinning Plan Batch Manager,textile.s
 access_textile_spinning_byproduct_line_operator,Spinning Byproduct Line Operator,textile.spinning.byproduct.line,textile_spinning.group_spinning_operator,r,
 access_textile_spinning_byproduct_line_supervisor,Spinning Byproduct Line Supervisor,textile.spinning.byproduct.line,textile_spinning.group_spinning_supervisor,cru,
 access_textile_spinning_byproduct_line_manager,Spinning Byproduct Line Manager,textile.spinning.byproduct.line,textile_spinning.group_spinning_manager,crud,
-access_textile_spinning_material_requisition_operator,Spinning Material Requisition Operator,textile.spinning.material.requisition,textile_spinning.group_spinning_operator,cru,
+access_textile_spinning_material_requisition_operator,Spinning Material Requisition Operator,textile.spinning.material.requisition,textile_spinning.group_spinning_operator,cru,"[('create_uid', '=', user.id)]"
 access_textile_spinning_material_requisition_supervisor,Spinning Material Requisition Supervisor,textile.spinning.material.requisition,textile_spinning.group_spinning_supervisor,cru,
 access_textile_spinning_material_requisition_manager,Spinning Material Requisition Manager,textile.spinning.material.requisition,textile_spinning.group_spinning_manager,crud,
 access_textile_spinning_material_requisition_line_operator,Spinning Material Requisition Line Operator,textile.spinning.material.requisition.line,textile_spinning.group_spinning_operator,cru,
 access_textile_spinning_material_requisition_line_supervisor,Spinning Material Requisition Line Supervisor,textile.spinning.material.requisition.line,textile_spinning.group_spinning_supervisor,cru,
 access_textile_spinning_material_requisition_line_manager,Spinning Material Requisition Line Manager,textile.spinning.material.requisition.line,textile_spinning.group_spinning_manager,crud,
-access_textile_spinning_shift_entry_operator,Spinning Shift Entry Operator,textile.spinning.shift.entry,textile_spinning.group_spinning_operator,cru,
+access_textile_spinning_shift_entry_operator,Spinning Shift Entry Operator,textile.spinning.shift.entry,textile_spinning.group_spinning_operator,cru,"['|', ('create_uid', '=', user.id), ('operator_id.user_id', '=', user.id)]"
 access_textile_spinning_shift_entry_supervisor,Spinning Shift Entry Supervisor,textile.spinning.shift.entry,textile_spinning.group_spinning_supervisor,cru,
 access_textile_spinning_shift_entry_manager,Spinning Shift Entry Manager,textile.spinning.shift.entry,textile_spinning.group_spinning_manager,crud,
+rule_spinning_plan_company,Spinning Plan: Multi-Company,textile.spinning.plan,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+rule_spinning_material_requisition_company,Spinning Material Requisition: Multi-Company,textile.spinning.material.requisition,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+rule_spinning_shift_entry_company,Spinning Shift Entry: Multi-Company,textile.spinning.shift.entry,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

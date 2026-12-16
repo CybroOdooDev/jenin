@@ -1,26 +1,29 @@
-// Weaving dashboard — styled with the Textile Dashboard theme.
+// Weaving dashboard — styled with the Textile ERP Ruby Burgundy & Industrial Steel Slate theme.
 
-$wd-ink: #162B47;
-$wd-ink-2: #1E3A5F;
-$wd-ink-3: #3B4A62;
-$wd-muted: #5A6577;
-$wd-faint: #8B95A5;
-$wd-bg: #F6F7F9;
+$wd-ink: #1F2937;
+$wd-ink-2: $o-textile-primary;
+$wd-ink-3: $o-textile-secondary-dark;
+$wd-muted: $o-textile-secondary;
+$wd-faint: #6B7280;
+$wd-bg: $o-textile-mist;
 $wd-card: #FFFFFF;
-$wd-track: #EBF0F5;
-$wd-line: #E2E6EC;
-$wd-indigo: #1E3A5F;
-$wd-teal: #0D7A7E;
+$wd-track: #EEF0F3;
+$wd-line: $o-textile-border;
+$wd-primary: $o-textile-primary;
+$wd-primary-dark: $o-textile-primary-dark;
+$wd-primary-soft: $o-textile-primary-soft;
+$wd-secondary: $o-textile-secondary;
+$wd-secondary-dark: $o-textile-secondary-dark;
 $wd-coral: #D9534F;
 $wd-green: #198754;
 $wd-radius: 22px;
-$wd-shadow: 0 10px 28px -22px rgba(22, 43, 71, 0.25);
+$wd-shadow: 0 10px 28px -22px rgba(15, 23, 42, 0.22);
 $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
 .o_weaving_dashboard {
     height: 100%;
     overflow: auto;
-    background: radial-gradient(1100px 520px at 85% -10%, rgba(13, 122, 126, 0.08) 0%, rgba(13, 122, 126, 0) 60%), $wd-bg;
+    background: radial-gradient(1100px 520px at 85% -10%, rgba($o-textile-primary, 0.06) 0%, rgba($o-textile-primary, 0) 60%), $wd-bg;
     font-family: Manrope, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     color: $wd-ink;
     -webkit-font-smoothing: antialiased;
@@ -73,7 +76,7 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     .o_wd_tabs {
         display: flex;
         gap: 2px;
-        background: #E8EEF4;
+        background: #EAECEF;
         padding: 3px;
         border-radius: 12px;
     }
@@ -90,8 +93,8 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
         &.active {
             background: #fff;
-            color: $wd-ink;
-            box-shadow: 0 0 0 1.5px $wd-teal;
+            color: $wd-primary;
+            box-shadow: 0 0 0 1.5px $wd-primary;
         }
     }
 
@@ -114,26 +117,26 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     }
 
     .o_wd_btn_dark {
-        background: $wd-ink;
+        background: $wd-secondary-dark;
 
         &:hover {
-            background: #2A4D7A;
+            background: $wd-ink;
         }
     }
 
     .o_wd_btn_primary {
-        background: $wd-indigo;
+        background: $wd-primary;
 
         &:hover {
-            background: #2A4D7A;
+            background: $wd-primary-dark;
         }
     }
 
     .o_wd_btn_teal {
-        background: $wd-teal;
+        background: $wd-secondary;
 
         &:hover {
-            background: #095F63;
+            background: $wd-secondary-dark;
         }
     }
 
@@ -166,9 +169,9 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
         position: relative;
         border-radius: $wd-radius;
         padding: 22px 24px;
-        background: linear-gradient(135deg, #1E3A5F 0%, #244770 55%, #0D7A7E 100%);
+        background: linear-gradient(135deg, $wd-primary-dark 0%, $wd-primary 55%, $wd-primary-soft 100%);
         overflow: hidden;
-        box-shadow: 0 18px 36px -22px rgba(22, 43, 71, 0.55);
+        box-shadow: 0 18px 36px -22px rgba($o-textile-primary-dark, 0.55);
         transition: transform 0.2s $wd-ease;
         cursor: pointer;
 
@@ -236,7 +239,7 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
         &:hover {
             transform: translateY(-2px);
-            box-shadow: 0 22px 44px -26px rgba(40, 40, 90, 0.5);
+            box-shadow: 0 22px 44px -26px rgba(15, 23, 42, 0.25);
         }
     }
 
@@ -255,12 +258,12 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
         width: 32px;
         height: 32px;
         border-radius: 50%;
-        background: #F6F7F9;
+        background: $wd-bg;
         display: grid;
         place-items: center;
         font-size: 14px;
-        color: $wd-ink;
-        box-shadow: 0 2px 6px rgba(40, 40, 90, 0.08);
+        color: $wd-primary;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     .o_wd_kpi_value {
@@ -294,13 +297,13 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     }
 
     .o_wd_chip_indigo {
-        color: $wd-indigo;
-        background: #E4ECF4;
+        color: $wd-primary;
+        background: rgba($o-textile-primary, 0.1);
     }
 
     .o_wd_chip_teal {
-        color: #095F63;
-        background: #DCF0F0;
+        color: $wd-secondary-dark;
+        background: rgba($o-textile-secondary, 0.12);
     }
 
     .o_wd_chip_warning {
@@ -320,7 +323,7 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
     .o_wd_chip_muted {
         color: $wd-muted;
-        background: #E8EEF4;
+        background: #EAECEF;
     }
 
     // ---------------------------------------------------------------- requisitions bar
@@ -338,13 +341,13 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
         font-weight: 700;
         padding: 6px 14px;
         border-radius: 999px;
-        border: 1.5px solid $wd-indigo;
+        border: 1.5px solid $wd-primary;
         background: transparent;
-        color: $wd-indigo;
+        color: $wd-primary;
         transition: background 0.15s, color 0.15s;
 
         &:hover {
-            background: $wd-indigo;
+            background: $wd-primary;
             color: #fff;
         }
     }
@@ -364,11 +367,11 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     }
 
     .o_wd_progress_navy {
-        background: $wd-indigo;
+        background: $wd-primary;
     }
 
     .o_wd_progress_teal {
-        background: $wd-teal;
+        background: linear-gradient(90deg, $wd-primary 0%, $wd-primary-soft 100%);
     }
 
     // ---------------------------------------------------------------- table
@@ -376,7 +379,7 @@ $wd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
         font-size: 13px;
 
         thead th {
-            background: #F6F7F9;
+            background: #F9FAFB;
             color: $wd-muted;
             font-weight: 700;
             font-size: 12px;

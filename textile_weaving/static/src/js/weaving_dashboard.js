@@ -4,6 +4,7 @@ import { Component, onWillStart, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
+import { getTextileThemeColors } from "@textile_base/theme_colors";
 
 export class WeavingDashboard extends Component {
     static template = "textile_weaving.WeavingDashboard";
@@ -44,6 +45,7 @@ export class WeavingDashboard extends Component {
 
     getTrendChartConfig() {
         const trend = this.state.data.daily_trend || [];
+        const themeColors = getTextileThemeColors();
         return {
             type: "line",
             data: {
@@ -52,8 +54,8 @@ export class WeavingDashboard extends Component {
                     {
                         label: "Produced",
                         data: trend.length ? trend.map((r) => r.produced) : [0],
-                        borderColor: "#0D7A7E",
-                        backgroundColor: "rgba(13, 122, 126, 0.14)",
+                        borderColor: themeColors.primary,
+                        backgroundColor: `rgba(${themeColors.primaryRgb}, 0.14)`,
                         fill: true,
                         tension: 0.3,
                     },
