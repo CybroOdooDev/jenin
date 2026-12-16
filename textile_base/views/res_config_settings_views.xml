@@ -63,6 +63,11 @@
                                  help="Enable numbered inward and outward gate pass slips for receipts and delivery orders.">
                             <field name="module_textile_gatepass"/>
                         </setting>
+                        <setting id="module_textile_waste_setting"
+                                 string="Waste Management"
+                                 help="Track usable/recyclable waste, saleable scrap, and disposal across production, transfers, and quality rejections.">
+                            <field name="module_textile_waste"/>
+                        </setting>
                     </block>
                     <block title="Sales &amp; Commissions" name="textile_sales_commissions_block">
                         <setting id="module_textile_commission_setting"

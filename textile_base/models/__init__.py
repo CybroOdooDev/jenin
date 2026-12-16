@@ -9,5 +9,6 @@ from . import mrp_workcenter
 from . import mrp_workcenter_equipment
 from . import res_config_settings
 from . import res_partner
+from . import res_users
 from . import product_template
 from . import sale_order

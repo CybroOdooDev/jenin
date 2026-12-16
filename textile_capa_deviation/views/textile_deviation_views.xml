@@ -14,9 +14,13 @@
                             string="Close Deviation" class="btn-success"
                             invisible="status != 'under_investigation' or not all_capas_closed"
                             groups="textile_quality.group_textile_qc_manager"/>
+                    <button name="action_record_waste" type="object"
+                            string="Record Waste"
+                            invisible="not has_waste_module or status == 'open'"/>
                     <field name="status" widget="statusbar"
                            statusbar_visible="open,under_investigation,closed"/>
                     <field name="all_capas_closed" invisible="1"/>
+                    <field name="has_waste_module" invisible="1"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">

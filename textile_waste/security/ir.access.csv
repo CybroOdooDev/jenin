@@ -1,0 +1,14 @@
+id,name,model_id,group_id/id,operation,domain
+access_textile_waste_reason_read,textile.waste.reason.read,textile.waste.reason,base.group_user,r,
+access_textile_waste_reason_supervisor,textile.waste.reason.supervisor,textile.waste.reason,textile_base.group_textile_supervisor,cru,
+access_textile_waste_reason_manager,textile.waste.reason.manager,textile.waste.reason,textile_base.group_textile_manager,crud,
+access_textile_waste_reason_admin,textile.waste.reason.admin,textile.waste.reason,base.group_system,crud,
+access_textile_waste_read,textile.waste.read,textile.waste,base.group_user,r,
+access_textile_waste_operator,textile.waste.operator,textile.waste,textile_base.group_textile_operator,cru,
+access_textile_waste_stock,textile.waste.stock,textile.waste,stock.group_stock_user,cru,
+access_textile_waste_mrp,textile.waste.mrp,textile.waste,mrp.group_mrp_user,cru,
+access_textile_waste_supervisor,textile.waste.supervisor,textile.waste,textile_base.group_textile_supervisor,crud,
+access_textile_waste_manager,textile.waste.manager,textile.waste,textile_base.group_textile_manager,crud,
+access_textile_waste_admin,textile.waste.admin,textile.waste,base.group_system,crud,
+textile_waste_comp_rule,Textile Waste multi-company,textile.waste,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+
