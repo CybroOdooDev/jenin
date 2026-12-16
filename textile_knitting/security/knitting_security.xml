@@ -14,12 +14,6 @@
         <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
     </record>
 
-    <record id="group_knitting_quality" model="res.groups">
-        <field name="name">Quality / Inspector</field>
-        <field name="privilege_id" ref="res_groups_privilege_textile_knitting"/>
-        <field name="implied_ids" eval="[Command.link(ref('group_knitting_user'))]"/>
-    </record>
-
     <record id="group_knitting_planner" model="res.groups">
         <field name="name">Planner: Planning &amp; Orders</field>
         <field name="privilege_id" ref="res_groups_privilege_textile_knitting"/>
@@ -29,7 +23,7 @@
     <record id="group_knitting_manager" model="res.groups">
         <field name="name">Manager: Full Access</field>
         <field name="privilege_id" ref="res_groups_privilege_textile_knitting"/>
-        <field name="implied_ids" eval="[Command.link(ref('group_knitting_planner')), Command.link(ref('group_knitting_quality'))]"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_knitting_planner'))]"/>
         <field name="implied_by_ids" eval="[Command.link(ref('base.group_system'))]"/>
         <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
     </record>
