@@ -4,22 +4,18 @@ import { Component, onMounted, onWillStart, onWillUnmount, signal } from "@odoo/
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { getTextileThemeColors } from "@textile_base/theme_colors";
 
 const GAUGE_CX = 160;
 const GAUGE_CY = 160;
 const DONUT_R = 78;
 const DONUT_GAP = 6;
 
-function getStockColors() {
-    const theme = getTextileThemeColors();
-    return {
-        yarn: theme.primary,
-        greige_fabric: theme.secondary,
-        finished_fabric: theme.primarySoft,
-        dye_batches: "#D97706",
-    };
-}
+const STOCK_COLORS = {
+    yarn: "#1E3A5F",
+    greige_fabric: "#0D7A7E",
+    finished_fabric: "#2A4D7A",
+    dye_batches: "#D97706",
+};
 
 export class TextileDashboard extends Component {
     static template = "textile_dashboard.TextileDashboard";
@@ -379,9 +375,7 @@ export class TextileDashboard extends Component {
     // ------------------------------------------------------------------
 
     get stock() {
-        const theme = getTextileThemeColors();
-        const stockColors = getStockColors();
-        return this.data().stock.map((s) => ({ ...s, color: stockColors[s.key] || theme.primary }));
+        return this.data().stock.map((s) => ({ ...s, color: STOCK_COLORS[s.key] || "#1E3A5F" }));
     }
 
     openStock(row) {

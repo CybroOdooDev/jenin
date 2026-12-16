@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="textile_menu_lab" name="Lab" parent="textile_base.textile_menu_root" sequence="40"/>
+    <menuitem id="textile_menu_lab" name="Lab" parent="textile_base.textile_menu_root" sequence="38"/>
 
+    <menuitem id="textile_menu_lab_dashboard" name="Dashboard" parent="textile_menu_lab" sequence="5"
+              action="action_textile_lab_dashboard"/>
     <menuitem id="textile_menu_shades" name="Shades" parent="textile_menu_lab" sequence="10"
               action="textile_shade_action"/>
     <menuitem id="textile_menu_recipes" name="Recipes" parent="textile_menu_lab" sequence="20"

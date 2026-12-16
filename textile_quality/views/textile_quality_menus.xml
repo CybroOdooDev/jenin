@@ -90,7 +90,7 @@
     <menuitem id="textile_base_menu_quality"
               name="Quality"
               parent="textile_base.textile_menu_root"
-              sequence="45"/>
+              sequence="39"/>
 
     <menuitem id="textile_base_menu_quality_overview"
               name="Overview"

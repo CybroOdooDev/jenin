@@ -5,8 +5,8 @@
     <menuitem
         id="menu_textile_weaving_root"
         name="Weaving"
-        parent="textile_base.textile_menu_root"
-        sequence="50"
+        parent="textile_base.textile_menu_production"
+        sequence="30"
         groups="textile_weaving.group_weaving_operator"
     />
     <menuitem
