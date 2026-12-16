@@ -5,6 +5,7 @@
         <field name="name">mrp.production.form.spinning</field>
         <field name="model">mrp.production</field>
         <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="priority">99</field>
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_view_spinning_shift_entries"
@@ -20,11 +21,11 @@
                 <field name="is_spinning_order" invisible="1"/>
             </xpath>
             <xpath expr="//field[@name='product_id']" position="attributes">
-                <attribute name="domain">is_spinning_order and [('is_material', '=', True), ('material_type', '=', 'yarn')] or (is_weaving_order and [('is_material', '=', True), ('material_type', '=', 'greige_fabric')] or [('type', '=', 'consu')])</attribute>
+                <attribute name="domain">is_spinning_order and [('is_material', '=', True), ('material_type', '=', 'yarn')] or (is_weaving_order and [('is_material', '=', True), ('material_type', '=', 'greige_fabric')] or (production_type == 'knitting' and [('material_type', '=', 'greige_fabric')] or [('type', '=', 'consu')]))</attribute>
                 <attribute name="context">{'default_is_material': is_spinning_order or is_weaving_order, 'default_material_type': 'yarn' if is_spinning_order else ('greige_fabric' if is_weaving_order else False)}</attribute>
             </xpath>
             <xpath expr="//field[@name='move_raw_ids']/list/field[@name='product_id']" position="attributes">
-                <attribute name="domain">parent.is_spinning_order and [('is_material', '=', True), ('material_type', '=', 'raw_fiber')] or (parent.is_weaving_order and [('is_material', '=', True), ('material_type', '=', 'yarn')] or [('type', '=', 'consu')])</attribute>
+                <attribute name="domain">parent.is_spinning_order and [('is_material', '=', True), ('material_type', '=', 'raw_fiber')] or (parent.is_weaving_order and [('is_material', '=', True), ('material_type', '=', 'yarn')] or (parent.production_type == 'knitting' and [('type', '=', 'consu'), ('material_type', '=', 'yarn')] or [('type', '=', 'consu')]))</attribute>
                 <attribute name="context">{'default_is_material': parent.is_spinning_order or parent.is_weaving_order, 'default_material_type': 'raw_fiber' if parent.is_spinning_order else ('yarn' if parent.is_weaving_order else False)}</attribute>
             </xpath>
             <xpath expr="//field[@name='product_id']" position="after">
