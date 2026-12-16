@@ -27,6 +27,8 @@ export class WeavingDashboard extends Component {
         });
 
         this.trendChart = useChart(() => this.getTrendChartConfig());
+        this.statusChart = useChart(() => this.getStatusChartConfig());
+        this.shiftChart = useChart(() => this.getShiftChartConfig());
 
         onWillStart(async () => {
             await this.loadData("month");
@@ -66,6 +68,84 @@ export class WeavingDashboard extends Component {
                         backgroundColor: "rgba(217, 83, 79, 0.12)",
                         fill: true,
                         tension: 0.3,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: "bottom" },
+                },
+                scales: {
+                    y: { beginAtZero: true },
+                },
+            },
+        };
+    }
+
+    getStatusChartConfig() {
+        const p = this.state.data.planning || {};
+        const themeColors = getTextileThemeColors();
+        const values = [
+            p.draft || 0,
+            p.waiting_material || 0,
+            p.confirmed || 0,
+            p.done || 0,
+        ];
+        const hasValues = values.some((v) => v > 0);
+        return {
+            type: "doughnut",
+            data: {
+                labels: hasValues
+                    ? ["Draft", "Waiting Material", "Confirmed", "Done"]
+                    : ["No Plans"],
+                datasets: [
+                    {
+                        data: hasValues ? values : [1],
+                        backgroundColor: hasValues
+                            ? [
+                                  "#8B95A5",
+                                  "#D97706",
+                                  themeColors.primary,
+                                  "#198754",
+                              ]
+                            : ["#EBF0F5"],
+                        borderWidth: 2,
+                        borderColor: "#ffffff",
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "62%",
+                plugins: {
+                    legend: { position: "bottom" },
+                },
+            },
+        };
+    }
+
+    getShiftChartConfig() {
+        const shifts = (this.state.data.shift && this.state.data.shift.by_shift) || [];
+        const themeColors = getTextileThemeColors();
+        return {
+            type: "bar",
+            data: {
+                labels: shifts.length ? shifts.map((s) => s.label) : ["No Shifts"],
+                datasets: [
+                    {
+                        label: "Produced",
+                        data: shifts.length ? shifts.map((s) => s.produced || 0) : [0],
+                        backgroundColor: themeColors.primary,
+                        borderRadius: 6,
+                    },
+                    {
+                        label: "Waste",
+                        data: shifts.length ? shifts.map((s) => s.waste || 0) : [0],
+                        backgroundColor: "#D9534F",
+                        borderRadius: 6,
                     },
                 ],
             },

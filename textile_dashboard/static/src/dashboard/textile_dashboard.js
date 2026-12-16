@@ -11,10 +11,11 @@ const DONUT_R = 78;
 const DONUT_GAP = 6;
 
 const STOCK_COLORS = {
-    yarn: "#1E3A5F",
-    greige_fabric: "#0D7A7E",
-    finished_fabric: "#2A4D7A",
-    dye_batches: "#D97706",
+    raw_fiber: "#D97706",
+    yarn: "#800D37",
+    greige_fabric: "#475569",
+    finished_fabric: "#9E1A4C",
+    dye_batches: "#334155",
 };
 
 export class TextileDashboard extends Component {
@@ -166,8 +167,10 @@ export class TextileDashboard extends Component {
         return {
             knit: Math.round(c.knitting_pct),
             weave: Math.round(c.weaving_pct),
+            spin: Math.round(c.spinning_pct || 0),
             knitPath: this.arc(c.knitting_pct / 100, 130),
             weavePath: this.arc(c.weaving_pct / 100, 100),
+            spinPath: this.arc((c.spinning_pct || 0) / 100, 72),
         };
     }
 
@@ -198,6 +201,17 @@ export class TextileDashboard extends Component {
                 open: () => this.openList("mrp.workcenter", _t("Weaving Looms"), d.weaving_machines),
             },
             {
+                key: "spin",
+                label: _t("Spinning machines"),
+                value: _t("%(running)s / %(total)s running", {
+                    running: c.spinning_running || 0,
+                    total: c.spinning_total || 0,
+                }),
+                pct: c.spinning_pct || 0,
+                mod: "spin",
+                open: () => this.openList("mrp.workcenter", _t("Spinning Machines"), d.spinning_machines),
+            },
+            {
                 key: "fulfil",
                 label: _t("Order fulfillment"),
                 value: `${c.fulfillment_rate}% · ${c.delivered_count} / ${c.sales_count}`,
@@ -226,11 +240,16 @@ export class TextileDashboard extends Component {
 
     get donut() {
         const { values } = this.data().charts.dept_output;
-        const [knit, weave] = values;
-        const total = knit + weave;
+        const knit = values[0] || 0;
+        const weave = values[1] || 0;
+        const spin = values[2] || 0;
+        const total = knit + weave + spin;
         const C = 2 * Math.PI * DONUT_R;
         const pk = total ? knit / total : 0;
         const pw = total ? weave / total : 0;
+        const ps = total ? spin / total : 0;
+        const nonZeroCount = [pk, pw, ps].filter((p) => p > 0).length;
+        const gap = nonZeroCount > 1 ? DONUT_GAP : 0;
         const pos = (start, frac) => {
             const a = (start + frac / 2) * 2 * Math.PI - Math.PI / 2;
             return { x: 50 + 37 * Math.cos(a), y: 50 + 37 * Math.sin(a) };
@@ -239,23 +258,31 @@ export class TextileDashboard extends Component {
         return {
             knit,
             weave,
+            spin,
             total,
-            knitDash: `${Math.max(C * pk - (pw ? DONUT_GAP : 0), 0)} ${C}`,
-            weaveDash: `${Math.max(C * pw - (pk ? DONUT_GAP : 0), 0)} ${C}`,
+            knitDash: `${Math.max(C * pk - gap, 0)} ${C}`,
+            weaveDash: `${Math.max(C * pw - gap, 0)} ${C}`,
+            spinDash: `${Math.max(C * ps - gap, 0)} ${C}`,
             weaveOff: -C * pk,
+            spinOff: -C * (pk + pw),
             knitW: hs === "k" ? 42 : 34,
             weaveW: hs === "w" ? 42 : 34,
+            spinW: hs === "s" ? 42 : 34,
             knitPct: Math.round(pk * 100),
             weavePct: Math.round(pw * 100),
+            spinPct: Math.round(ps * 100),
             knitPos: pos(0, pk),
             weavePos: pos(pk, pw),
-            center: hs === "k" ? knit : hs === "w" ? weave : total,
+            spinPos: pos(pk + pw, ps),
+            center: hs === "k" ? knit : hs === "w" ? weave : hs === "s" ? spin : total,
             centerLabel:
                 hs === "k"
                     ? _t("Knitting orders")
                     : hs === "w"
                         ? _t("Weaving orders")
-                        : _t("Completed"),
+                        : hs === "s"
+                            ? _t("Spinning orders")
+                            : _t("Completed"),
         };
     }
 
@@ -375,7 +402,7 @@ export class TextileDashboard extends Component {
     // ------------------------------------------------------------------
 
     get stock() {
-        return this.data().stock.map((s) => ({ ...s, color: STOCK_COLORS[s.key] || "#1E3A5F" }));
+        return this.data().stock.map((s) => ({ ...s, color: STOCK_COLORS[s.key] || "#800D37" }));
     }
 
     openStock(row) {

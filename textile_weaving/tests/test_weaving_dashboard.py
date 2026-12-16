@@ -76,3 +76,15 @@ class TestWeavingDashboard(TransactionCase):
         for key in ('planning', 'manufacturing', 'shift', 'looms', 'daily_trend', 'active_mos'):
             self.assertIn(key, data)
         self.assertGreaterEqual(data['shift']['total_produced'], 80.0)
+
+    def test_02_direct_weaving_order_counted(self):
+        """Weaving orders created directly with is_weaving_order=True are counted."""
+        before = self.env['textile.production.planning'].get_weaving_dashboard_data('month')
+        self.env['mrp.production'].create({
+            'product_id': self.fabric.id,
+            'product_qty': 50.0,
+            'uom_id': self.meter_uom.id,
+            'is_weaving_order': True,
+        })
+        after = self.env['textile.production.planning'].get_weaving_dashboard_data('month')
+        self.assertEqual(after['manufacturing']['total'], before['manufacturing']['total'] + 1)

@@ -29,6 +29,8 @@ class TextileSpinningPlanDashboard(models.Model):
 
         mo_domain = [
             ('company_id', 'in', company_ids),
+            '|',
+            ('is_spinning_order', '=', True),
             ('spinning_plan_id', '!=', False),
         ]
         if date_start:
@@ -37,6 +39,8 @@ class TextileSpinningPlanDashboard(models.Model):
 
         workorders = self.env['mrp.workorder'].search([
             ('company_id', 'in', company_ids),
+            '|',
+            ('production_id.is_spinning_order', '=', True),
             ('production_id.spinning_plan_id', '!=', False),
             ('state', 'in', ('ready', 'progress')),
         ])

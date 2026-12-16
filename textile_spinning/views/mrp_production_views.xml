@@ -11,7 +11,7 @@
                         type="object"
                         class="oe_stat_button"
                         icon="fa-clock-o"
-                        invisible="not spinning_plan_id">
+                        invisible="not is_spinning_order and not spinning_plan_id">
                     <field name="spinning_shift_entry_count" widget="statinfo"
                            string="Shift Entries"/>
                 </button>
@@ -29,13 +29,13 @@
             </xpath>
             <xpath expr="//field[@name='product_id']" position="after">
                 <field name="spinning_plan_id" invisible="not spinning_plan_id" readonly="1"/>
-                <field name="spinning_operator_id" invisible="not spinning_plan_id" readonly="state in ('done', 'cancel')"/>
+                <field name="spinning_operator_id" invisible="not is_spinning_order and not spinning_plan_id" readonly="state in ('done', 'cancel')"/>
             </xpath>
             <xpath expr="//notebook//field[@name='workorder_ids']" position="attributes">
                 <attribute name="readonly">spinning_plan_id or state in ('done', 'cancel')</attribute>
             </xpath>
             <xpath expr="//notebook" position="inside">
-                <page string="Shift Production" name="spinning_shift_production" invisible="not spinning_plan_id">
+                <page string="Shift Production" name="spinning_shift_production" invisible="not is_spinning_order and not spinning_plan_id">
                     <group>
                         <group>
                             <field name="total_spinning_shift_produced_qty"/>
@@ -55,7 +55,20 @@
                             <field name="produced_qty" sum="Total Produced"/>
                             <field name="waste_qty" sum="Total Waste"/>
                             <field name="downtime_minutes" sum="Total Downtime"/>
-                            <field name="state" readonly="1"/>
+                            <field name="start_time" optional="show"/>
+                            <field name="end_time" optional="show"/>
+                            <field name="duration_hours" widget="float_time" options="{'show_seconds': True}" sum="Total Hours" optional="show"/>
+                            <button name="action_start" type="object" title="Start" class="btn-success px-2"
+                                    icon="play_arrow" invisible="state in ('running', 'confirmed')"/>
+                            <button name="action_pause" type="object" title="Pause" class="btn-warning px-2"
+                                    icon="pause" invisible="state != 'running'"/>
+                            <button name="action_stop" type="object" title="Stop" class="btn-danger px-2"
+                                    icon="stop" invisible="state not in ('running', 'paused')"/>
+                            <field name="state" widget="badge" readonly="1"
+                                   decoration-info="state == 'draft'"
+                                   decoration-primary="state == 'running'"
+                                   decoration-warning="state == 'paused'"
+                                   decoration-success="state == 'confirmed'"/>
                         </list>
                     </field>
                 </page>

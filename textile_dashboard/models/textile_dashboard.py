@@ -62,11 +62,14 @@ class TextileDashboard(models.AbstractModel):
         Orderpoint = self.env['stock.warehouse.orderpoint']
 
         # ---------------------------------------------------------------------
-        # 1. Production (Knitting & Weaving)
+        # 1. Production (Knitting, Weaving & Spinning)
         # ---------------------------------------------------------------------
         base_mo_domain = [('company_id', '=', company_id)]
         has_prod_type = 'production_type' in Mo._fields
         has_weaving_plan = 'production_planning_id' in Mo._fields
+        has_is_weaving = 'is_weaving_order' in Mo._fields
+        has_spinning_plan = 'spinning_plan_id' in Mo._fields
+        has_is_spinning = 'is_spinning_order' in Mo._fields
 
         if has_prod_type:
             knitting_active_domain = base_mo_domain + [
@@ -81,29 +84,62 @@ class TextileDashboard(models.AbstractModel):
             knitting_active_domain = [('id', '=', 0)]
             knitting_done_domain = [('id', '=', 0)]
 
-        if has_weaving_plan:
-            weaving_active_domain = base_mo_domain + [
-                ('production_planning_id', '!=', False),
+        if has_weaving_plan and has_is_weaving:
+            weaving_filter = ['|', ('is_weaving_order', '=', True), ('production_planning_id', '!=', False)]
+        elif has_weaving_plan:
+            weaving_filter = [('production_planning_id', '!=', False)]
+        elif has_is_weaving:
+            weaving_filter = [('is_weaving_order', '=', True)]
+        else:
+            weaving_filter = False
+
+        if weaving_filter:
+            weaving_active_domain = base_mo_domain + weaving_filter + [
                 ('state', 'in', ('confirmed', 'progress', 'to_close')),
             ]
-            weaving_done_domain = base_mo_domain + [
-                ('production_planning_id', '!=', False),
+            weaving_done_domain = base_mo_domain + weaving_filter + [
                 ('state', '=', 'done'),
             ] + _since('date_finished', orders_start)
         else:
             weaving_active_domain = [('id', '=', 0)]
             weaving_done_domain = [('id', '=', 0)]
 
+        if has_spinning_plan and has_is_spinning:
+            spinning_filter = ['|', ('is_spinning_order', '=', True), ('spinning_plan_id', '!=', False)]
+        elif has_spinning_plan:
+            spinning_filter = [('spinning_plan_id', '!=', False)]
+        elif has_is_spinning:
+            spinning_filter = [('is_spinning_order', '=', True)]
+        else:
+            spinning_filter = False
+
+        if spinning_filter:
+            spinning_active_domain = base_mo_domain + spinning_filter + [
+                ('state', 'in', ('confirmed', 'progress', 'to_close')),
+            ]
+            spinning_done_domain = base_mo_domain + spinning_filter + [
+                ('state', '=', 'done'),
+            ] + _since('date_finished', orders_start)
+        else:
+            spinning_active_domain = [('id', '=', 0)]
+            spinning_done_domain = [('id', '=', 0)]
+
         active_knitting_count = Mo.search_count(knitting_active_domain)
         active_weaving_count = Mo.search_count(weaving_active_domain)
-        active_production_total = active_knitting_count + active_weaving_count
+        active_spinning_count = Mo.search_count(spinning_active_domain)
+        active_production_total = (
+            active_knitting_count + active_weaving_count + active_spinning_count
+        )
 
         knitting_done_mos = Mo.search(knitting_done_domain)
         weaving_done_mos = Mo.search(weaving_done_domain)
+        spinning_done_mos = Mo.search(spinning_done_domain)
         knitting_done_count = len(knitting_done_mos)
         weaving_done_count = len(weaving_done_mos)
+        spinning_done_count = len(spinning_done_mos)
         knitting_done_qty = round(sum(knitting_done_mos.mapped('qty_produced')), 2)
         weaving_done_qty = round(sum(weaving_done_mos.mapped('qty_produced')), 2)
+        spinning_done_qty = round(sum(spinning_done_mos.mapped('qty_produced')), 2)
 
         # ---------------------------------------------------------------------
         # 2. Sales & Purchases (filtered by date_range)
@@ -273,10 +309,31 @@ class TextileDashboard(models.AbstractModel):
             if total_knitting_machines else 0.0
         )
 
-        # Weaving workcenters (non-knitting workcenters)
+        # Spinning workcenters (marked with spinning_stage)
+        spinning_wcs = Workcenter.browse()
+        if 'spinning_stage' in Workcenter._fields:
+            spinning_wcs = Workcenter.search([
+                ('spinning_stage', '!=', False),
+                '|', ('company_id', '=', False), ('company_id', '=', company_id),
+            ])
+        total_spinning_machines = len(spinning_wcs)
+        running_spinning_wos = Workorder.search([
+            ('company_id', '=', company_id),
+            ('state', '=', 'progress'),
+            ('workcenter_id', 'in', spinning_wcs.ids),
+        ]) if spinning_wcs else Workorder.browse()
+        running_spinning_machines = len(running_spinning_wos.mapped('workcenter_id'))
+        spinning_util_pct = (
+            min(100.0, round((running_spinning_machines / total_spinning_machines) * 100.0, 1))
+            if total_spinning_machines else 0.0
+        )
+
+        # Weaving workcenters (non-knitting and non-spinning workcenters)
         weaving_wc_domain = ['|', ('company_id', '=', False), ('company_id', '=', company_id)]
         if 'is_knitting_machine' in Workcenter._fields:
             weaving_wc_domain = [('is_knitting_machine', '=', False)] + weaving_wc_domain
+        if 'spinning_stage' in Workcenter._fields:
+            weaving_wc_domain = [('spinning_stage', '=', False)] + weaving_wc_domain
         weaving_wcs = Workcenter.search(weaving_wc_domain)
         total_weaving_machines = len(weaving_wcs)
         running_weaving_wos = Workorder.search([
@@ -291,6 +348,7 @@ class TextileDashboard(models.AbstractModel):
         )
 
         stock = [
+            _stock_row('raw_fiber', _('Raw Fiber'), 'RF', _('Fiber stores'), 'kg'),
             _stock_row('yarn', _('Raw Yarn'), 'RY', _('Yarn stores'), 'kg'),
             _stock_row('greige_fabric', _('Greige Fabric'), 'GF', _('Awaiting processing'), 'kg'),
             _stock_row('finished_fabric', _('Finished Fabric'), 'FF', _('Ready to ship'), 'm'),
@@ -313,6 +371,9 @@ class TextileDashboard(models.AbstractModel):
             'weaving_running': running_weaving_machines,
             'weaving_total': total_weaving_machines,
             'weaving_pct': weaving_util_pct,
+            'spinning_running': running_spinning_machines,
+            'spinning_total': total_spinning_machines,
+            'spinning_pct': spinning_util_pct,
             'fulfillment_rate': fulfillment_rate,
             'delivered_count': delivered_count,
             'sales_count': len(sales_in_range),
@@ -336,6 +397,12 @@ class TextileDashboard(models.AbstractModel):
         WeaveReq = self.env.get('textile.material.requisition')
         if WeaveReq is not None and 'state' in WeaveReq._fields:
             shortage_slips += WeaveReq.search_count([
+                ('state', 'in', ('draft', 'submitted', 'approved')),
+            ])
+        SpinReq = self.env.get('textile.spinning.material.requisition')
+        if SpinReq is not None and 'state' in SpinReq._fields:
+            shortage_slips += SpinReq.search_count([
+                ('company_id', '=', company_id),
                 ('state', 'in', ('draft', 'submitted', 'approved')),
             ])
 
@@ -396,12 +463,15 @@ class TextileDashboard(models.AbstractModel):
                 'active_production': active_production_total,
                 'active_knitting': active_knitting_count,
                 'active_weaving': active_weaving_count,
+                'active_spinning': active_spinning_count,
                 'sales_range_total': sales_range_total,
                 'to_deliver_count': len(to_deliver_sales),
                 'open_po_total': open_po_total,
                 'open_po_count': len(open_pos),
                 'pending_receipts': pending_receipts_count,
                 'open_qc_alerts': open_qc_alerts + failed_qc_checks,
+                'qc_alert_count': open_qc_alerts,
+                'failed_qc_checks': failed_qc_checks,
                 'pending_qc_checks': pending_qc_checks,
             },
             'orders_label': orders_label,
@@ -419,10 +489,10 @@ class TextileDashboard(models.AbstractModel):
             },
             'charts': {
                 'dept_output': {
-                    'labels': [_('Knitting Orders'), _('Weaving Orders')],
-                    'values': [knitting_done_count, weaving_done_count],
-                    'quantities': [knitting_done_qty, weaving_done_qty],
-                    'total_orders': knitting_done_count + weaving_done_count,
+                    'labels': [_('Knitting Orders'), _('Weaving Orders'), _('Spinning Orders')],
+                    'values': [knitting_done_count, weaving_done_count, spinning_done_count],
+                    'quantities': [knitting_done_qty, weaving_done_qty, spinning_done_qty],
+                    'total_orders': knitting_done_count + weaving_done_count + spinning_done_count,
                 },
                 'sales_purchase': {
                     'labels': months_labels,
@@ -431,7 +501,10 @@ class TextileDashboard(models.AbstractModel):
                 },
             },
             'domains': {
-                'active_production': [('id', 'in', (Mo.search(knitting_active_domain) | Mo.search(weaving_active_domain)).ids)],
+                'active_production': [('id', 'in', (Mo.search(knitting_active_domain) | Mo.search(weaving_active_domain) | Mo.search(spinning_active_domain)).ids)],
+                'active_knitting': knitting_active_domain,
+                'active_weaving': weaving_active_domain,
+                'active_spinning': spinning_active_domain,
                 'sales_range': sales_range_domain,
                 'to_deliver_sales': [('id', 'in', to_deliver_sales.ids)],
                 'open_pos': open_po_domain,
@@ -443,9 +516,10 @@ class TextileDashboard(models.AbstractModel):
                 'pending_gatepasses': gatepass_domain,
                 'dye_batches': dye_domain,
                 'employees': employees_domain,
-                'completed_orders': [('id', 'in', (knitting_done_mos | weaving_done_mos).ids)],
+                'completed_orders': [('id', 'in', (knitting_done_mos | weaving_done_mos | spinning_done_mos).ids)],
                 'knitting_machines': [('is_knitting_machine', '=', True)] if 'is_knitting_machine' in Workcenter._fields else [],
                 'weaving_machines': [('id', 'in', weaving_wcs.ids)],
+                'spinning_machines': [('id', 'in', spinning_wcs.ids)],
             },
             'installed': {
                 'quality_alert': QualityAlert is not None,

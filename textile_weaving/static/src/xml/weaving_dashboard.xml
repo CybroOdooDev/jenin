@@ -65,7 +65,7 @@
 
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="o_wd_card o_wd_kpi o_weaving_kpi_card h-100"
-                             t-on-click="() => this.openList('mrp.production', 'Weaving Orders', [['production_planning_id', '!=', false]])">
+                             t-on-click="() => this.openList('mrp.production', 'Weaving Orders', ['|', ['is_weaving_order', '=', true], ['production_planning_id', '!=', false]])">
                             <div class="o_wd_kpi_head">
                                 <span>Weaving Orders (<t t-esc="this.state.data.manufacturing.total || 0"/>)</span>
                                 <span class="o_wd_kpi_arrow">↗</span>
@@ -106,7 +106,7 @@
 
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="o_wd_card o_wd_kpi o_weaving_kpi_card h-100"
-                             t-on-click="() => this.openList('mrp.workorder', 'Loom / Machine Plan', [['production_id.production_planning_id', '!=', false]])">
+                             t-on-click="() => this.openList('mrp.workorder', 'Loom / Machine Plan', ['|', ['production_id.is_weaving_order', '=', true], ['production_id.production_planning_id', '!=', false]])">
                             <div class="o_wd_kpi_head">
                                 <span>Active Work Orders (<t t-esc="this.state.data.looms.length || 0"/> Machines)</span>
                                 <span class="o_wd_kpi_arrow">↗</span>
@@ -139,9 +139,9 @@
                     </button>
                 </div>
 
-                <!-- Trend & Active MO Progress -->
+                <!-- Charts Row -->
                 <div class="row g-3">
-                    <div class="col-12 col-lg-7">
+                    <div class="col-12 col-lg-6">
                         <div class="o_wd_card h-100">
                             <div class="o_wd_card_head mb-3">
                                 <span class="o_wd_card_title">Daily Production Trend</span>
@@ -151,6 +151,30 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <div class="o_wd_card h-100">
+                            <div class="o_wd_card_head mb-3">
+                                <span class="o_wd_card_title">Plan Status Breakdown</span>
+                            </div>
+                            <div style="height: 230px; position: relative;">
+                                <canvas t-ref="this.statusChart.ref"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <div class="o_wd_card h-100">
+                            <div class="o_wd_card_head mb-3">
+                                <span class="o_wd_card_title">Shift-wise Production</span>
+                            </div>
+                            <div style="height: 230px; position: relative;">
+                                <canvas t-ref="this.shiftChart.ref"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active MO Progress & Loom / Machine Status -->
+                <div class="row g-3">
                     <div class="col-12 col-lg-5">
                         <div class="o_wd_card h-100">
                             <div class="o_wd_card_head mb-3">
@@ -174,12 +198,8 @@
                             </t>
                         </div>
                     </div>
-                </div>
-
-                <!-- Loom / Machine Status -->
-                <div class="row g-3">
-                    <div class="col-12">
-                        <div class="o_wd_card o_wd_table_card">
+                    <div class="col-12 col-lg-7">
+                        <div class="o_wd_card o_wd_table_card h-100">
                             <div class="o_wd_card_head mb-3">
                                 <span class="o_wd_card_title">Loom / Machine Status &amp; Output</span>
                             </div>

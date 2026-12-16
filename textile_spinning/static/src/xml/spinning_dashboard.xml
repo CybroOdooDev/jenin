@@ -7,7 +7,6 @@
                 <div class="o_sd_header">
                     <div>
                         <h1>Spinning Dashboard</h1>
-                        <p>Spinning Planning, Machines, Manufacturing &amp; Shift Output</p>
                     </div>
                     <div class="o_sd_header_actions">
                         <div class="o_sd_tabs" role="group">
@@ -66,7 +65,7 @@
 
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="o_sd_card o_sd_kpi o_spinning_kpi_card h-100"
-                             t-on-click="() => this.openList('mrp.production', 'Spinning Orders', [['spinning_plan_id', '!=', false]])">
+                             t-on-click="() => this.openList('mrp.production', 'Spinning Orders', ['|', ['is_spinning_order', '=', true], ['spinning_plan_id', '!=', false]])">
                             <div class="o_sd_kpi_head">
                                 <span>Spinning Orders (<t t-esc="this.state.data.manufacturing.total || 0"/>)</span>
                                 <span class="o_sd_kpi_arrow">↗</span>
@@ -107,7 +106,7 @@
 
                     <div class="col-12 col-sm-6 col-xl-3">
                         <div class="o_sd_card o_sd_kpi o_spinning_kpi_card h-100"
-                             t-on-click="() => this.openList('mrp.workorder', 'Spinning Work Orders', [['production_id.spinning_plan_id', '!=', false]])">
+                             t-on-click="() => this.openList('mrp.workorder', 'Spinning Work Orders', ['|', ['production_id.is_spinning_order', '=', true], ['production_id.spinning_plan_id', '!=', false]])">
                             <div class="o_sd_kpi_head">
                                 <span>Active Work Orders (<t t-esc="this.state.data.machines.length || 0"/> Machines)</span>
                                 <span class="o_sd_kpi_arrow">↗</span>
@@ -142,7 +141,7 @@
 
                 <!-- Charts Row -->
                 <div class="row g-3">
-                    <div class="col-12 col-lg-5">
+                    <div class="col-12 col-lg-6">
                         <div class="o_sd_card h-100">
                             <div class="o_sd_card_head mb-3">
                                 <span class="o_sd_card_title">Daily Production Trend</span>
@@ -162,45 +161,21 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 col-md-6 col-lg-4">
+                    <div class="col-12 col-md-6 col-lg-3">
                         <div class="o_sd_card h-100">
                             <div class="o_sd_card_head mb-3">
-                                <span class="o_sd_card_title">Machine Output vs. Waste</span>
+                                <span class="o_sd_card_title">Shift-wise Production</span>
                             </div>
                             <div style="height: 230px; position: relative;">
-                                <canvas t-ref="this.machineChart.ref"/>
+                                <canvas t-ref="this.shiftChart.ref"/>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Shift Breakdown & Planned vs Actual -->
+                <!-- Active MO Progress & Spinning Machine Status -->
                 <div class="row g-3">
                     <div class="col-12 col-lg-5">
-                        <div class="o_sd_card h-100">
-                            <div class="o_sd_card_head mb-3">
-                                <span class="o_sd_card_title">Shift-wise Production</span>
-                            </div>
-                            <t t-foreach="this.state.data.shift.by_shift" t-as="sh" t-key="sh.key">
-                                <div class="mb-3">
-                                    <div class="d-flex justify-content-between small mb-1">
-                                        <span class="fw-semibold"><t t-esc="sh.label"/></span>
-                                        <span>
-                                            <strong><t t-esc="sh.produced"/></strong>
-                                            <span class="text-muted ms-2">(Waste: <t t-esc="sh.waste"/>, Down: <t t-esc="sh.downtime"/>m)</span>
-                                        </span>
-                                    </div>
-                                    <div class="o_sd_progress">
-                                        <div class="o_sd_progress_bar o_sd_progress_navy" role="progressbar"
-                                             t-attf-style="width: #{sh.pct}%;"
-                                             t-att-aria-valuenow="sh.pct" aria-valuemin="0" aria-valuemax="100"/>
-                                    </div>
-                                </div>
-                            </t>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-lg-7">
                         <div class="o_sd_card h-100">
                             <div class="o_sd_card_head mb-3">
                                 <span class="o_sd_card_title">Planned vs. Actual Shift Progress (Active MOs)</span>
@@ -223,12 +198,8 @@
                             </t>
                         </div>
                     </div>
-                </div>
-
-                <!-- Spinning Machine Status & Output -->
-                <div class="row g-3">
-                    <div class="col-12">
-                        <div class="o_sd_card o_sd_table_card">
+                    <div class="col-12 col-lg-7">
+                        <div class="o_sd_card o_sd_table_card h-100">
                             <div class="o_sd_card_head mb-3">
                                 <span class="o_sd_card_title">Spinning Machine Status &amp; Output</span>
                             </div>

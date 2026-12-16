@@ -4,6 +4,7 @@ import { Component, onWillStart, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
+import { getTextileThemeColors } from "@textile_base/theme_colors";
 
 export class SpinningDashboard extends Component {
     static template = "textile_spinning.SpinningDashboard";
@@ -28,7 +29,7 @@ export class SpinningDashboard extends Component {
 
         this.trendChart = useChart(() => this.getTrendChartConfig());
         this.statusChart = useChart(() => this.getStatusChartConfig());
-        this.machineChart = useChart(() => this.getMachineChartConfig());
+        this.shiftChart = useChart(() => this.getShiftChartConfig());
 
         onWillStart(async () => {
             await this.loadData("month");
@@ -52,6 +53,7 @@ export class SpinningDashboard extends Component {
 
     getTrendChartConfig() {
         const trend = this.state.data.daily_trend || [];
+        const themeColors = getTextileThemeColors();
         return {
             type: "line",
             data: {
@@ -60,8 +62,8 @@ export class SpinningDashboard extends Component {
                     {
                         label: "Produced",
                         data: trend.length ? trend.map((r) => r.produced) : [0],
-                        borderColor: "#0D7A7E",
-                        backgroundColor: "rgba(13, 122, 126, 0.14)",
+                        borderColor: themeColors.primary,
+                        backgroundColor: `rgba(${themeColors.primaryRgb}, 0.14)`,
                         fill: true,
                         tension: 0.3,
                     },
@@ -90,6 +92,7 @@ export class SpinningDashboard extends Component {
 
     getStatusChartConfig() {
         const p = this.state.data.planning || {};
+        const themeColors = getTextileThemeColors();
         const values = [p.draft || 0, p.waiting_material || 0, p.confirmed || 0, p.done || 0];
         const hasValues = values.some((v) => v > 0);
         return {
@@ -102,14 +105,17 @@ export class SpinningDashboard extends Component {
                     {
                         data: hasValues ? values : [1],
                         backgroundColor: hasValues
-                            ? ["#8B95A5", "#D97706", "#0D7A7E", "#1E3A5F"]
+                            ? ["#8B95A5", "#D97706", themeColors.primary, "#198754"]
                             : ["#EBF0F5"],
+                        borderWidth: 2,
+                        borderColor: "#ffffff",
                     },
                 ],
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                cutout: "62%",
                 plugins: {
                     legend: { position: "bottom" },
                 },
@@ -117,22 +123,25 @@ export class SpinningDashboard extends Component {
         };
     }
 
-    getMachineChartConfig() {
-        const machines = this.state.data.machines || [];
+    getShiftChartConfig() {
+        const shifts = (this.state.data.shift && this.state.data.shift.by_shift) || [];
+        const themeColors = getTextileThemeColors();
         return {
             type: "bar",
             data: {
-                labels: machines.length ? machines.map((m) => m.name) : ["No Machines"],
+                labels: shifts.length ? shifts.map((s) => s.label) : ["No Shifts"],
                 datasets: [
                     {
-                        label: "Produced Qty",
-                        data: machines.length ? machines.map((m) => m.produced_qty) : [0],
-                        backgroundColor: "#0D7A7E",
+                        label: "Produced",
+                        data: shifts.length ? shifts.map((s) => s.produced || 0) : [0],
+                        backgroundColor: themeColors.primary,
+                        borderRadius: 6,
                     },
                     {
-                        label: "Waste Qty",
-                        data: machines.length ? machines.map((m) => m.waste_qty) : [0],
-                        backgroundColor: "#1E3A5F",
+                        label: "Waste",
+                        data: shifts.length ? shifts.map((s) => s.waste || 0) : [0],
+                        backgroundColor: "#D9534F",
+                        borderRadius: 6,
                     },
                 ],
             },
