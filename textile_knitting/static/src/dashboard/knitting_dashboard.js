@@ -6,7 +6,7 @@ import { registry } from "@web/core/registry";
 import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
 
-const TEXTILE_CHART_COLORS = ["#1E3A5F", "#0D7A7E", "#3B7EA1", "#D97706", "#2A4D7A", "#198754"];
+const TEXTILE_CHART_COLORS = ["#7B113A", "#A3164B", "#D97706", "#198754", "#6B7280", "#5C0A28"];
 
 export class KnittingDashboard extends Component {
     static template = "textile_knitting.KnittingDashboard";
@@ -108,8 +108,8 @@ export class KnittingDashboard extends Component {
                     {
                         label: _t("Knitting Orders"),
                         data: orders,
-                        backgroundColor: "#1E3A5F",
-                        hoverBackgroundColor: "#0D7A7E",
+                        backgroundColor: "#7B113A",
+                        hoverBackgroundColor: "#A3164B",
                         borderRadius: 8,
                     },
                 ],

@@ -17,6 +17,7 @@
         'views/res_config_settings_views.xml',
         'views/textile_menus.xml',
         'data/textile_data.xml',
+        'data/product_category_data.xml',
         'data/equipment_cron.xml',
         'views/equipment_views.xml',
         'views/maintenance_request_views.xml',
