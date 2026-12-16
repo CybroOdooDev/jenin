@@ -27,8 +27,8 @@
     --NavBar-entry-backgroundColor: transparent;
     --NavBar-entry-backgroundColor--hover: rgba(255, 255, 255, 0.12);
     --NavBar-entry-backgroundColor--focus: rgba(255, 255, 255, 0.14);
-    --NavBar-entry-backgroundColor--active: #{$o-textile-secondary};
-    --NavBar-entry-borderColor-active: #{$o-textile-secondary-dark};
+    --NavBar-entry-backgroundColor--active: rgba(255, 255, 255, 0.2);
+    --NavBar-entry-borderColor-active: rgba(255, 255, 255, 0.25);
 
     background-color: $o-textile-primary;
     border-bottom: 1px solid $o-textile-primary-dark;
@@ -81,9 +81,10 @@
         }
 
         .dropdown.show > .dropdown-toggle:not(.o-dropdown-toggle-custo),
+        .dropdown.show.dropdown-toggle:not(.o-dropdown-toggle-custo),
         .o_nav_entry.active {
-            background-color: $o-textile-secondary;
-            border-color: $o-textile-secondary-dark;
+            background-color: rgba(#ffffff, 0.2);
+            border-color: rgba(#ffffff, 0.25);
             color: #ffffff;
         }
 
@@ -151,19 +152,34 @@ body.o_textile_home_menu_open .o_main_navbar {
         padding: 0.38rem 0.65rem;
         font-size: 0.855rem;
 
-        &:hover,
-        &:focus {
+        &:focus-visible,
+        &.focus {
             background-color: rgba($o-textile-primary, 0.07);
             color: $o-textile-primary;
         }
 
-        &.focus,
-        &.active,
         &:active {
+            background-color: rgba($o-textile-primary, 0.12);
+            color: $o-textile-primary-dark;
+        }
+
+        &.active,
+        &.selected {
             background-color: rgba($o-textile-secondary, 0.12);
             color: $o-textile-secondary-dark;
             font-weight: 600;
+
+            &.focus,
+            &:focus-visible {
+                background-color: rgba($o-textile-secondary, 0.18);
+                color: $o-textile-secondary-dark;
+            }
         }
+    }
+
+    &:not(:has(.dropdown-item.focus)) .dropdown-item:hover {
+        background-color: rgba($o-textile-primary, 0.07);
+        color: $o-textile-primary;
     }
 }
 

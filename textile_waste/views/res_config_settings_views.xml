@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_textile_waste" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.textile.waste</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="textile_base.res_config_settings_view_form_textile"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='textile_quality_logistics_block']" position="inside">
+                <setting id="textile_waste_location_setting"
+                         string="Waste Store Location"
+                         help="Default internal location where usable and saleable textile waste is moved upon confirmation.">
+                    <field name="textile_waste_location_id"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

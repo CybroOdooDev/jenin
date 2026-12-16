@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="waste_reason_startup" model="textile.waste.reason">
+            <field name="name">Start-up / Machine Setup Loss</field>
+            <field name="code">SETUP</field>
+            <field name="default_waste_type">usable</field>
+        </record>
+        <record id="waste_reason_yarn_break" model="textile.waste.reason">
+            <field name="name">Yarn Breakage / Soft Waste</field>
+            <field name="code">YRN-BRK</field>
+            <field name="default_waste_type">usable</field>
+        </record>
+        <record id="waste_reason_loom_cut" model="textile.waste.reason">
+            <field name="name">Loom Warp / Weft Cut Waste</field>
+            <field name="code">LOOM-CUT</field>
+            <field name="default_waste_type">saleable</field>
+        </record>
+        <record id="waste_reason_knitting_defect" model="textile.waste.reason">
+            <field name="name">Knitting Fabric Defect / Drop Stitch</field>
+            <field name="code">KNT-DEF</field>
+            <field name="default_waste_type">saleable</field>
+        </record>
+        <record id="waste_reason_qc_reject" model="textile.waste.reason">
+            <field name="name">QC / Shade Rejection</field>
+            <field name="code">QC-REJ</field>
+            <field name="default_waste_type">saleable</field>
+        </record>
+        <record id="waste_reason_sweeping" model="textile.waste.reason">
+            <field name="name">Floor Sweeping / Hard Waste</field>
+            <field name="code">SWEEP</field>
+            <field name="default_waste_type">disposal</field>
+        </record>
+        <record id="waste_reason_oil_stain" model="textile.waste.reason">
+            <field name="name">Oil Stain / Contamination</field>
+            <field name="code">CONTAM</field>
+            <field name="default_waste_type">disposal</field>
+        </record>
+        <record id="waste_reason_chemical" model="textile.waste.reason">
+            <field name="name">Chemical / Dye Disposal</field>
+            <field name="code">CHEM-ETP</field>
+            <field name="default_waste_type">disposal</field>
+        </record>
+    </data>
+</odoo>
+

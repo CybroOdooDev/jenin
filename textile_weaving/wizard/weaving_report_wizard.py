@@ -268,7 +268,7 @@ class WeavingReportWizard(models.TransientModel):
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         header_fmt = workbook.add_format({
-            'bold': True, 'bg_color': '#2E5984', 'font_color': '#FFFFFF', 'border': 1
+            'bold': True, 'bg_color': '#800D37', 'font_color': '#FFFFFF', 'border': 1
         })
         cell_fmt = workbook.add_format({'border': 1})
         num_fmt = workbook.add_format({'border': 1, 'num_format': '#,##0.00'})

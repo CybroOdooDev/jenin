@@ -226,6 +226,24 @@ class TextileWeavingShiftEntry(models.Model):
             if rec.produced_qty <= 0 and rec.waste_qty <= 0:
                 raise UserError(_('Please enter Produced Qty or Waste Qty before confirming.'))
             rec.state = 'confirmed'
+            if rec.waste_qty > 0 and 'textile.waste' in self.env and rec.fabric_id:
+                self.env['textile.waste']._create_from_source(
+                    'textile.weaving.shift.entry',
+                    rec.id,
+                    {
+                        'company_id': rec.company_id.id,
+                        'date': rec.date,
+                        'stage': 'weaving',
+                        'production_id': rec.production_id.id,
+                        'workcenter_id': rec.workcenter_id.id,
+                        'operator_id': rec.operator_id.id,
+                        'product_id': rec.fabric_id.id,
+                        'source_product_id': rec.fabric_id.id,
+                        'quantity': rec.waste_qty,
+                        'source_ref': rec.name,
+                        'notes': rec.notes,
+                    },
+                )
 
     def action_reset_to_draft(self):
         self.write({'state': 'draft'})
