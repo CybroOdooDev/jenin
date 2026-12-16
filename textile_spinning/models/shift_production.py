@@ -32,7 +32,7 @@ class TextileSpinningShiftEntry(models.Model):
         string='Spinning Order',
         required=True,
         ondelete='cascade',
-        domain="[('spinning_plan_id', '!=', False)]",
+        domain="['|', ('is_spinning_order', '=', True), ('spinning_plan_id', '!=', False)]",
     )
 
     spinning_plan_id = fields.Many2one(
@@ -98,8 +98,20 @@ class TextileSpinningShiftEntry(models.Model):
         default=0.0,
     )
 
+    start_time = fields.Datetime(string='Start Time')
+    end_time = fields.Datetime(string='End Time')
+    last_resume_time = fields.Datetime(string='Last Resume Time', copy=False)
+    accumulated_seconds = fields.Float(string='Accumulated Seconds', default=0.0, copy=False)
+    duration_hours = fields.Float(
+        string='Duration (Hours)',
+        compute='_compute_duration_hours',
+        store=True,
+    )
+
     state = fields.Selection([
         ('draft', 'Draft'),
+        ('running', 'In Progress'),
+        ('paused', 'Paused'),
         ('confirmed', 'Confirmed'),
     ], string='Status', default='draft')
 
@@ -157,6 +169,63 @@ class TextileSpinningShiftEntry(models.Model):
                 raise ValidationError(_(
                     'Produced Qty, Waste Qty, and Downtime cannot be negative.'
                 ))
+
+    @api.depends('start_time', 'end_time', 'accumulated_seconds', 'state')
+    def _compute_duration_hours(self):
+        for rec in self:
+            if rec.accumulated_seconds > 0:
+                rec.duration_hours = rec.accumulated_seconds / 3600.0
+            elif rec.start_time and rec.end_time and rec.end_time > rec.start_time:
+                rec.duration_hours = (rec.end_time - rec.start_time).total_seconds() / 3600.0
+            else:
+                rec.duration_hours = 0.0
+
+    def action_start(self):
+        now = fields.Datetime.now()
+        for rec in self:
+            if rec.state in ('running', 'confirmed'):
+                continue
+            vals = {
+                'state': 'running',
+                'last_resume_time': now,
+                'end_time': False,
+            }
+            if not rec.start_time:
+                vals['start_time'] = now
+            rec.write(vals)
+
+    def action_pause(self):
+        now = fields.Datetime.now()
+        for rec in self:
+            if rec.state != 'running':
+                continue
+            elapsed = 0.0
+            if rec.last_resume_time and now > rec.last_resume_time:
+                elapsed = (now - rec.last_resume_time).total_seconds()
+            rec.write({
+                'state': 'paused',
+                'accumulated_seconds': rec.accumulated_seconds + elapsed,
+                'last_resume_time': False,
+                'end_time': now,
+            })
+
+    def action_stop(self):
+        now = fields.Datetime.now()
+        for rec in self:
+            if rec.state == 'confirmed':
+                continue
+            elapsed = 0.0
+            if rec.state == 'running' and rec.last_resume_time and now > rec.last_resume_time:
+                elapsed = (now - rec.last_resume_time).total_seconds()
+            vals = {
+                'state': 'confirmed',
+                'accumulated_seconds': rec.accumulated_seconds + elapsed,
+                'last_resume_time': False,
+                'end_time': now,
+            }
+            if not rec.start_time:
+                vals['start_time'] = now
+            rec.write(vals)
 
     def action_confirm(self):
         for rec in self:

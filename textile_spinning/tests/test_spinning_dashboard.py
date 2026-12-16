@@ -73,3 +73,15 @@ class TestSpinningDashboard(TransactionCase):
         for key in ('planning', 'manufacturing', 'shift', 'machines', 'daily_trend', 'active_mos'):
             self.assertIn(key, data)
         self.assertGreaterEqual(data['shift']['total_produced'], 65.0)
+
+    def test_02_direct_spinning_order_counted(self):
+        """Spinning orders created directly with is_spinning_order=True are counted."""
+        before = self.env['textile.spinning.plan'].get_spinning_dashboard_data('month')
+        self.env['mrp.production'].create({
+            'product_id': self.yarn.id,
+            'product_qty': 40.0,
+            'uom_id': self.kg_uom.id,
+            'is_spinning_order': True,
+        })
+        after = self.env['textile.spinning.plan'].get_spinning_dashboard_data('month')
+        self.assertEqual(after['manufacturing']['total'], before['manufacturing']['total'] + 1)

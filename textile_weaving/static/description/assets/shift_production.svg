@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520">
   <rect width="960" height="520" fill="#F6F7F9"/>
-  <rect x="0" y="0" width="960" height="44" fill="#1E3A5F"/>
+  <rect x="0" y="0" width="960" height="44" fill="#800D37"/>
   <text x="24" y="27" font-family="sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Weaving  ·  Shift Production</text>
   <rect x="28" y="64" width="904" height="428" rx="16" fill="#FFFFFF" stroke="#E2E6EC"/>
   <rect x="52" y="96" width="260" height="90" rx="12" fill="#E1F2F2"/>

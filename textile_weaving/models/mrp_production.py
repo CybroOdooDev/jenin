@@ -70,7 +70,7 @@ class MrpProduction(models.Model):
     def _create_default_shift_entry(self, workorder=False):
         ShiftEntry = self.env['textile.weaving.shift.entry']
         for mo in self:
-            if not mo.production_planning_id:
+            if not (mo.is_weaving_order or mo.production_planning_id):
                 continue
             wo = workorder or ShiftEntry._get_default_workorder(mo)
             if workorder and mo.shift_entry_ids.filtered(
@@ -101,7 +101,7 @@ class MrpProduction(models.Model):
 
     def _check_weaving_operator(self):
         for mo in self:
-            if mo.production_planning_id and not mo.weaving_operator_id:
+            if (mo.is_weaving_order or mo.production_planning_id) and not mo.weaving_operator_id:
                 raise UserError(_(
                     'Please select an Operator on Weaving Order %s before starting production.',
                     mo.name,
@@ -110,12 +110,12 @@ class MrpProduction(models.Model):
     def action_start(self):
         self._check_weaving_operator()
         res = super().action_start()
-        self.filtered('production_planning_id')._create_default_shift_entry()
+        self.filtered(lambda m: m.is_weaving_order or m.production_planning_id)._create_default_shift_entry()
         return res
 
     def button_mark_done(self):
         for mo in self:
-            if mo.production_planning_id:
+            if mo.is_weaving_order or mo.production_planning_id:
                 if not any(entry.produced_qty > 0 for entry in mo.shift_entry_ids):
                     raise UserError(_(
                         'Please enter Produced Qty in Shift Production before producing Weaving Order %s.',
@@ -163,10 +163,10 @@ class MrpWorkorder(models.Model):
 
     def button_start(self, raise_on_invalid_state=False):
         for wo in self:
-            if wo.production_id and wo.production_id.production_planning_id:
+            if wo.production_id and (wo.production_id.is_weaving_order or wo.production_id.production_planning_id):
                 wo.production_id._check_weaving_operator()
         res = super().button_start(raise_on_invalid_state=raise_on_invalid_state)
         for wo in self:
-            if wo.production_id and wo.production_id.production_planning_id:
+            if wo.production_id and (wo.production_id.is_weaving_order or wo.production_id.production_planning_id):
                 wo.production_id._create_default_shift_entry(workorder=wo)
         return res

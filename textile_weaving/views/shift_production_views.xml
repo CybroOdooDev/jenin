@@ -13,12 +13,18 @@
         <field name="arch" type="xml">
             <form string="Shift Production Entry">
                 <header>
+                    <button name="action_start" string="Start" type="object" class="btn-success"
+                            invisible="state in ('running', 'confirmed')"/>
+                    <button name="action_pause" string="Pause" type="object" class="btn-warning"
+                            invisible="state != 'running'"/>
+                    <button name="action_stop" string="Stop" type="object" class="btn-danger"
+                            invisible="state not in ('running', 'paused')"/>
                     <button name="action_reset_to_draft"
                             type="object"
                             string="Reset to Draft"
                             invisible="state != 'confirmed'"/>
                     <field name="state" widget="statusbar"
-                           statusbar_visible="draft,confirmed"/>
+                           statusbar_visible="draft,running,paused,confirmed"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -28,27 +34,30 @@
                     </div>
                     <group>
                         <group>
-                            <field name="date" readonly="state != 'draft'"/>
-                            <field name="shift" readonly="state != 'draft'"/>
-                            <field name="production_id" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state == 'confirmed'"/>
+                            <field name="shift" readonly="state == 'confirmed'"/>
+                            <field name="production_id" readonly="state == 'confirmed'"/>
                             <field name="production_planning_id"/>
                             <field name="fabric_id"/>
+                            <field name="start_time" readonly="state == 'confirmed'"/>
+                            <field name="end_time" readonly="state == 'confirmed'"/>
+                            <field name="duration_hours" widget="float_time" options="{'show_seconds': True}" readonly="1"/>
                         </group>
                         <group>
-                            <field name="workorder_id" readonly="state != 'draft'"/>
-                            <field name="workcenter_id" readonly="state != 'draft'"/>
-                            <field name="operator_id" readonly="state != 'draft'"/>
+                            <field name="workorder_id" readonly="state == 'confirmed'"/>
+                            <field name="workcenter_id" readonly="state == 'confirmed'"/>
+                            <field name="operator_id" readonly="state == 'confirmed'"/>
                             <label for="produced_qty"/>
                             <div class="o_row">
-                                <field name="produced_qty" readonly="state != 'draft'"/>
+                                <field name="produced_qty" readonly="state == 'confirmed'"/>
                                 <field name="uom_id"/>
                             </div>
-                            <field name="waste_qty" readonly="state != 'draft'"/>
-                            <field name="downtime_minutes" readonly="state != 'draft'"/>
+                            <field name="waste_qty" readonly="state == 'confirmed'"/>
+                            <field name="downtime_minutes" readonly="state == 'confirmed'"/>
                         </group>
                     </group>
                     <group>
-                        <field name="notes" readonly="state != 'draft'"/>
+                        <field name="notes" readonly="state == 'confirmed'"/>
                     </group>
                 </sheet>
             </form>
@@ -71,7 +80,20 @@
                 <field name="waste_qty" sum="Total Waste"/>
                 <field name="uom_id" optional="show"/>
                 <field name="downtime_minutes" sum="Total Downtime" optional="show"/>
-                <field name="state"/>
+                <field name="start_time" optional="show"/>
+                <field name="end_time" optional="show"/>
+                <field name="duration_hours" widget="float_time" options="{'show_seconds': True}" sum="Total Hours" optional="show"/>
+                <button name="action_start" type="object" title="Start" class="btn-success px-2"
+                        icon="play_arrow" invisible="state in ('running', 'confirmed')"/>
+                <button name="action_pause" type="object" title="Pause" class="btn-warning px-2"
+                        icon="pause" invisible="state != 'running'"/>
+                <button name="action_stop" type="object" title="Stop" class="btn-danger px-2"
+                        icon="stop" invisible="state not in ('running', 'paused')"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-primary="state == 'running'"
+                       decoration-warning="state == 'paused'"
+                       decoration-success="state == 'confirmed'"/>
             </list>
         </field>
     </record>

@@ -29,6 +29,8 @@ class TextileProductionPlanningDashboard(models.Model):
 
         mo_domain = [
             ('company_id', 'in', company_ids),
+            '|',
+            ('is_weaving_order', '=', True),
             ('production_planning_id', '!=', False),
         ]
         if date_start:
@@ -37,6 +39,8 @@ class TextileProductionPlanningDashboard(models.Model):
 
         workorders = self.env['mrp.workorder'].search([
             ('company_id', 'in', company_ids),
+            '|',
+            ('production_id.is_weaving_order', '=', True),
             ('production_id.production_planning_id', '!=', False),
             ('state', 'in', ('ready', 'progress')),
         ])

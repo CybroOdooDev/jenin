@@ -74,7 +74,7 @@ class MrpProduction(models.Model):
     def _create_default_spinning_shift_entry(self, workorder=False):
         ShiftEntry = self.env['textile.spinning.shift.entry']
         for mo in self:
-            if not mo.spinning_plan_id:
+            if not (mo.is_spinning_order or mo.spinning_plan_id):
                 continue
             wo = workorder or ShiftEntry._get_default_workorder(mo)
             if workorder and mo.spinning_shift_entry_ids.filtered(
@@ -105,7 +105,7 @@ class MrpProduction(models.Model):
 
     def _check_spinning_operator(self):
         for mo in self:
-            if mo.spinning_plan_id and not mo.spinning_operator_id:
+            if (mo.is_spinning_order or mo.spinning_plan_id) and not mo.spinning_operator_id:
                 raise UserError(_(
                     'Please select an Operator on Spinning Order %s before starting production.',
                     mo.name,
@@ -114,12 +114,12 @@ class MrpProduction(models.Model):
     def action_start(self):
         self._check_spinning_operator()
         res = super().action_start()
-        self.filtered('spinning_plan_id')._create_default_spinning_shift_entry()
+        self.filtered(lambda m: m.is_spinning_order or m.spinning_plan_id)._create_default_spinning_shift_entry()
         return res
 
     def button_mark_done(self):
         for mo in self:
-            if mo.spinning_plan_id:
+            if mo.is_spinning_order or mo.spinning_plan_id:
                 if not any(entry.produced_qty > 0 for entry in mo.spinning_shift_entry_ids):
                     raise UserError(_(
                         'Please enter Produced Qty in Shift Production before producing Spinning Order %s.',
@@ -167,10 +167,10 @@ class MrpWorkorder(models.Model):
 
     def button_start(self, raise_on_invalid_state=False):
         for wo in self:
-            if wo.production_id and wo.production_id.spinning_plan_id:
+            if wo.production_id and (wo.production_id.is_spinning_order or wo.production_id.spinning_plan_id):
                 wo.production_id._check_spinning_operator()
         res = super().button_start(raise_on_invalid_state=raise_on_invalid_state)
         for wo in self:
-            if wo.production_id and wo.production_id.spinning_plan_id:
+            if wo.production_id and (wo.production_id.is_spinning_order or wo.production_id.spinning_plan_id):
                 wo.production_id._create_default_spinning_shift_entry(workorder=wo)
         return res
