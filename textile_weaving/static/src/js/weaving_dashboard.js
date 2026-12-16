@@ -13,7 +13,6 @@ export class WeavingDashboard extends Component {
         this.action = useService("action");
         this.state = proxy({
             period: "month",
-            loading: true,
             data: {
                 planning: {},
                 manufacturing: {},
@@ -27,8 +26,6 @@ export class WeavingDashboard extends Component {
         });
 
         this.trendChart = useChart(() => this.getTrendChartConfig());
-        this.statusChart = useChart(() => this.getStatusChartConfig());
-        this.loomChart = useChart(() => this.getLoomChartConfig());
 
         onWillStart(async () => {
             await this.loadData("month");
@@ -36,18 +33,13 @@ export class WeavingDashboard extends Component {
     }
 
     async loadData(period = this.state.period) {
-        this.state.loading = true;
         this.state.period = period;
-        try {
-            const result = await this.orm.call(
-                "textile.production.planning",
-                "get_weaving_dashboard_data",
-                [period]
-            );
-            this.state.data = result;
-        } finally {
-            this.state.loading = false;
-        }
+        const result = await this.orm.call(
+            "textile.production.planning",
+            "get_weaving_dashboard_data",
+            [period]
+        );
+        this.state.data = result;
     }
 
     getTrendChartConfig() {
@@ -72,67 +64,6 @@ export class WeavingDashboard extends Component {
                         backgroundColor: "rgba(217, 83, 79, 0.12)",
                         fill: true,
                         tension: 0.3,
-                    },
-                ],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: "bottom" },
-                },
-                scales: {
-                    y: { beginAtZero: true },
-                },
-            },
-        };
-    }
-
-    getStatusChartConfig() {
-        const p = this.state.data.planning || {};
-        const values = [p.draft || 0, p.waiting_material || 0, p.confirmed || 0, p.done || 0];
-        const hasValues = values.some((v) => v > 0);
-        return {
-            type: "doughnut",
-            data: {
-                labels: hasValues
-                    ? ["Draft", "Waiting Material", "Confirmed", "Done"]
-                    : ["No Plans"],
-                datasets: [
-                    {
-                        data: hasValues ? values : [1],
-                        backgroundColor: hasValues
-                            ? ["#8B95A5", "#D97706", "#0D7A7E", "#1E3A5F"]
-                            : ["#EBF0F5"],
-                    },
-                ],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: "bottom" },
-                },
-            },
-        };
-    }
-
-    getLoomChartConfig() {
-        const looms = this.state.data.looms || [];
-        return {
-            type: "bar",
-            data: {
-                labels: looms.length ? looms.map((l) => l.name) : ["No Machines"],
-                datasets: [
-                    {
-                        label: "Produced Qty",
-                        data: looms.length ? looms.map((l) => l.produced_qty) : [0],
-                        backgroundColor: "#0D7A7E",
-                    },
-                    {
-                        label: "Waste Qty",
-                        data: looms.length ? looms.map((l) => l.waste_qty) : [0],
-                        backgroundColor: "#1E3A5F",
                     },
                 ],
             },

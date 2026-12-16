@@ -6,6 +6,7 @@
         name="Spinning"
         parent="textile_base.textile_menu_root"
         sequence="45"
+        groups="textile_spinning.group_spinning_operator"
     />
     <menuitem
         id="menu_spinning_dashboard"

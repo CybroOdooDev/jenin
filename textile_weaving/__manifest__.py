@@ -6,7 +6,8 @@
     'category': 'Manufacturing',
     'author': 'Jenin',
     'depends': ['base', 'mail', 'textile_base', 'textile_hr', 'textile_purchase', 'stock', 'mrp', 'hr', 'purchase', 'purchase_stock'],
-    'data': ['security/ir.access.csv',
+    'data': ['security/weaving_security.xml',
+             'security/ir.access.csv',
 
             'data/weaving_sequence.xml',
             'data/weaving_operations_data.xml',

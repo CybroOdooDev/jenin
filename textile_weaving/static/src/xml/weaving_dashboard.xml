@@ -7,7 +7,6 @@
                 <div class="o_wd_header">
                     <div>
                         <h1>Weaving Dashboard</h1>
-                        <p>Weaving Planning, Looms, Manufacturing &amp; Shift Output</p>
                     </div>
                     <div class="o_wd_header_actions">
                         <div class="o_wd_tabs" role="group">
@@ -140,9 +139,9 @@
                     </button>
                 </div>
 
-                <!-- Charts Row -->
+                <!-- Trend & Active MO Progress -->
                 <div class="row g-3">
-                    <div class="col-12 col-lg-5">
+                    <div class="col-12 col-lg-7">
                         <div class="o_wd_card h-100">
                             <div class="o_wd_card_head mb-3">
                                 <span class="o_wd_card_title">Daily Production Trend</span>
@@ -152,55 +151,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-12 col-md-6 col-lg-3">
-                        <div class="o_wd_card h-100">
-                            <div class="o_wd_card_head mb-3">
-                                <span class="o_wd_card_title">Plan Status Breakdown</span>
-                            </div>
-                            <div style="height: 230px; position: relative;">
-                                <canvas t-ref="this.statusChart.ref"/>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-6 col-lg-4">
-                        <div class="o_wd_card h-100">
-                            <div class="o_wd_card_head mb-3">
-                                <span class="o_wd_card_title">Loom Output vs. Waste</span>
-                            </div>
-                            <div style="height: 230px; position: relative;">
-                                <canvas t-ref="this.loomChart.ref"/>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Shift Breakdown & Loom Status -->
-                <div class="row g-3">
                     <div class="col-12 col-lg-5">
-                        <div class="o_wd_card h-100">
-                            <div class="o_wd_card_head mb-3">
-                                <span class="o_wd_card_title">Shift-wise Production</span>
-                            </div>
-                            <t t-foreach="this.state.data.shift.by_shift" t-as="sh" t-key="sh.key">
-                                <div class="mb-3">
-                                    <div class="d-flex justify-content-between small mb-1">
-                                        <span class="fw-semibold"><t t-esc="sh.label"/></span>
-                                        <span>
-                                            <strong><t t-esc="sh.produced"/></strong>
-                                            <span class="text-muted ms-2">(Waste: <t t-esc="sh.waste"/>, Down: <t t-esc="sh.downtime"/>m)</span>
-                                        </span>
-                                    </div>
-                                    <div class="o_wd_progress">
-                                        <div class="o_wd_progress_bar o_wd_progress_navy" role="progressbar"
-                                             t-attf-style="width: #{sh.pct}%;"
-                                             t-att-aria-valuenow="sh.pct" aria-valuemin="0" aria-valuemax="100"/>
-                                    </div>
-                                </div>
-                            </t>
-                        </div>
-                    </div>
-
-                    <div class="col-12 col-lg-7">
                         <div class="o_wd_card h-100">
                             <div class="o_wd_card_head mb-3">
                                 <span class="o_wd_card_title">Planned vs. Actual Shift Progress (Active MOs)</span>
