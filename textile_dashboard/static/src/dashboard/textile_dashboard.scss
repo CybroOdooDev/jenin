@@ -1,7 +1,7 @@
-// Textile dashboard — implements "Textile Dashboard.dc.html" (Claude Design).
+// Textile dashboard — uses Textile Base theme CSS variables.
 
-$td-ink: #162B47;
-$td-ink-2: #1E3A5F;
+$td-ink: #1E293B;
+$td-ink-2: var(--o-textile-primary, #800D37);
 $td-ink-3: #3B4A62;
 $td-muted: #5A6577;
 $td-faint: #8B95A5;
@@ -9,14 +9,14 @@ $td-bg: #F6F7F9;
 $td-card: #FFFFFF;
 $td-track: #EBF0F5;
 $td-line: #E2E6EC;
-$td-indigo: #1E3A5F;
-$td-indigo-dark: #162B47;
-$td-lilac: #3B7EA1;
-$td-navy: #1E3A5F;
-$td-teal: #0D7A7E;
+$td-indigo: var(--o-textile-primary, #800D37);
+$td-indigo-dark: var(--o-textile-primary-dark, #5B0626);
+$td-lilac: var(--o-textile-primary-soft, #9E1A4C);
+$td-navy: var(--o-textile-primary, #800D37);
+$td-teal: var(--o-textile-secondary, #475569);
 $td-coral: #D9534F;
 $td-orange: #D97706;
-$td-orchid: #2A4D7A;
+$td-orchid: var(--o-textile-primary-soft, #9E1A4C);
 $td-green: #198754;
 $td-red: #C93B37;
 $td-radius: 22px;
@@ -121,7 +121,7 @@ $td-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
         transition: background 0.15s;
 
         &:hover {
-            background: #2A4D7A;
+            background: $td-ink-2;
         }
 
         &:disabled {
@@ -222,7 +222,7 @@ $td-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
         border-radius: $td-radius;
         padding: 26px 28px;
         min-height: 200px;
-        background: linear-gradient(135deg, #1E3A5F 0%, #244770 55%, #0D7A7E 100%);
+        background: linear-gradient(135deg, var(--o-textile-primary-dark, #5B0626) 0%, var(--o-textile-primary, #800D37) 55%, var(--o-textile-secondary, #475569) 100%);
         overflow: hidden;
         box-shadow: 0 18px 36px -22px rgba(22, 43, 71, 0.55);
         transition: transform 0.2s $td-ease;
