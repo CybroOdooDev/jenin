@@ -4,6 +4,7 @@ import { Component, onWillStart, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
+import { getTextileThemeColors } from "@textile_base/theme_colors";
 
 export class SpinningDashboard extends Component {
     static template = "textile_spinning.SpinningDashboard";
@@ -52,6 +53,7 @@ export class SpinningDashboard extends Component {
 
     getTrendChartConfig() {
         const trend = this.state.data.daily_trend || [];
+        const theme = getTextileThemeColors();
         return {
             type: "line",
             data: {
@@ -60,8 +62,8 @@ export class SpinningDashboard extends Component {
                     {
                         label: "Produced",
                         data: trend.length ? trend.map((r) => r.produced) : [0],
-                        borderColor: "#0D7A7E",
-                        backgroundColor: "rgba(13, 122, 126, 0.14)",
+                        borderColor: theme.primary,
+                        backgroundColor: `rgba(${theme.primaryRgb}, 0.15)`,
                         fill: true,
                         tension: 0.3,
                     },
@@ -119,6 +121,7 @@ export class SpinningDashboard extends Component {
 
     getMachineChartConfig() {
         const machines = this.state.data.machines || [];
+        const theme = getTextileThemeColors();
         return {
             type: "bar",
             data: {
@@ -127,7 +130,7 @@ export class SpinningDashboard extends Component {
                     {
                         label: "Produced Qty",
                         data: machines.length ? machines.map((m) => m.produced_qty) : [0],
-                        backgroundColor: "#0D7A7E",
+                        backgroundColor: theme.secondary,
                     },
                     {
                         label: "Waste Qty",

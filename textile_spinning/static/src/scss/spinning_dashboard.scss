@@ -20,7 +20,7 @@ $sd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 .o_spinning_dashboard {
     height: 100%;
     overflow: auto;
-    background: radial-gradient(1100px 520px at 85% -10%, rgba(13, 122, 126, 0.08) 0%, rgba(13, 122, 126, 0) 60%), $sd-bg;
+    background: radial-gradient(1100px 520px at 85% -10%, rgba(var(--o-textile-primary-rgb, 128, 13, 55), 0.06) 0%, rgba(var(--o-textile-primary-rgb, 128, 13, 55), 0) 60%), var(--o-textile-mist, #F8F9FB);
     font-family: Manrope, "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     color: $sd-ink;
     -webkit-font-smoothing: antialiased;
