@@ -7,7 +7,7 @@
         name="Weaving"
         parent="textile_base.textile_menu_root"
         sequence="50"
-        groups="textile_base.group_textile_operator"
+        groups="textile_weaving.group_weaving_operator"
     />
     <menuitem
         id="menu_weaving_dashboard"
@@ -58,6 +58,7 @@
         name="Weaving"
         parent="textile_base.textile_menu_reporting"
         sequence="20"
+        groups="textile_weaving.group_weaving_operator"
     />
     <menuitem
         id="menu_weaving_reporting_planning"

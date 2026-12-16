@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_groups_privilege_textile_spinning" model="res.groups.privilege">
+        <field name="name">Textile Spinning</field>
+        <field name="description">Spinning planning, material requisitions, orders, and shift production.</field>
+        <field name="placeholder">No access</field>
+        <field name="category_id" ref="base.module_category_manufacturing"/>
+        <field name="sequence">36</field>
+    </record>
+
+    <record id="group_spinning_operator" model="res.groups">
+        <field name="name">Operator: Floor Operations</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_textile_spinning"/>
+        <field name="implied_ids" eval="[
+            Command.link(ref('base.group_user')),
+            Command.link(ref('mrp.group_mrp_user')),
+            Command.link(ref('stock.group_stock_user')),
+        ]"/>
+    </record>
+
+    <record id="group_spinning_supervisor" model="res.groups">
+        <field name="name">Supervisor: Planning &amp; Approvals</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_textile_spinning"/>
+        <field name="implied_ids" eval="[
+            Command.link(ref('group_spinning_operator')),
+            Command.link(ref('mrp.group_mrp_manager')),
+        ]"/>
+    </record>
+
+    <record id="group_spinning_manager" model="res.groups">
+        <field name="name">Manager: Full Access</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="res_groups_privilege_textile_spinning"/>
+        <field name="implied_ids" eval="[
+            Command.link(ref('group_spinning_supervisor')),
+            Command.link(ref('stock.group_stock_manager')),
+        ]"/>
+        <field name="implied_by_ids" eval="[Command.link(ref('base.group_system'))]"/>
+        <field name="user_ids" eval="[
+            Command.link(ref('base.user_root')),
+            Command.link(ref('base.user_admin')),
+        ]"/>
+    </record>
+
+    <!-- Link Textile Spinning groups to the 4-tier Textile ERP roles -->
+    <record id="textile_base.group_textile_operator" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_spinning_operator'))]"/>
+    </record>
+
+    <record id="textile_base.group_textile_supervisor" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_spinning_supervisor'))]"/>
+    </record>
+
+    <record id="textile_base.group_textile_manager" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_spinning_manager'))]"/>
+    </record>
+
+    <data noupdate="1">
+        <!-- Multi-Company Record Rules -->
+        <record id="rule_spinning_plan_company" model="ir.rule">
+            <field name="name">Spinning Plan: Multi-Company</field>
+            <field name="model_id" ref="model_textile_spinning_plan"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_spinning_material_requisition_company" model="ir.rule">
+            <field name="name">Spinning Material Requisition: Multi-Company</field>
+            <field name="model_id" ref="model_textile_spinning_material_requisition"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_spinning_shift_entry_company" model="ir.rule">
+            <field name="name">Spinning Shift Entry: Multi-Company</field>
+            <field name="model_id" ref="model_textile_spinning_shift_entry"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <!-- Operator Own-Record vs Supervisor/Manager All-Record Rules -->
+        <record id="rule_spinning_shift_entry_operator" model="ir.rule">
+            <field name="name">Spinning Shift Entry: Operator Own Records</field>
+            <field name="model_id" ref="model_textile_spinning_shift_entry"/>
+            <field name="groups" eval="[Command.link(ref('group_spinning_operator'))]"/>
+            <field name="domain_force">['|', ('create_uid', '=', user.id), ('operator_id.user_id', '=', user.id)]</field>
+        </record>
+
+        <record id="rule_spinning_shift_entry_supervisor" model="ir.rule">
+            <field name="name">Spinning Shift Entry: Supervisor/Manager All</field>
+            <field name="model_id" ref="model_textile_spinning_shift_entry"/>
+            <field name="groups" eval="[Command.link(ref('group_spinning_supervisor'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <record id="rule_spinning_material_requisition_operator" model="ir.rule">
+            <field name="name">Spinning Material Requisition: Operator Own Records</field>
+            <field name="model_id" ref="model_textile_spinning_material_requisition"/>
+            <field name="groups" eval="[Command.link(ref('group_spinning_operator'))]"/>
+            <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        </record>
+
+        <record id="rule_spinning_material_requisition_supervisor" model="ir.rule">
+            <field name="name">Spinning Material Requisition: Supervisor/Manager All</field>
+            <field name="model_id" ref="model_textile_spinning_material_requisition"/>
+            <field name="groups" eval="[Command.link(ref('group_spinning_supervisor'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+    </data>
+</odoo>

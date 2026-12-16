@@ -22,7 +22,7 @@
                             type="object"
                             string="Approve"
                             class="btn-primary"
-                            groups="textile_base.group_textile_supervisor"
+                            groups="textile_weaving.group_weaving_supervisor"
                             invisible="state != 'submitted'"/>
                     <button name="action_issue_materials"
                             type="object"

@@ -7,6 +7,7 @@
     'author': 'Textile ERP',
     'depends': ['base', 'mail', 'textile_base', 'textile_purchase', 'textile_weaving', 'stock', 'mrp', 'hr', 'purchase', 'purchase_stock'],
     'data': [
+        'security/spinning_security.xml',
         'security/ir.access.csv',
         'data/spinning_sequence.xml',
         'data/spinning_operations_data.xml',
