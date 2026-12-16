@@ -42,6 +42,20 @@ class TextileSpinningPlan(models.Model):
         default=lambda self: self.env.company,
     )
 
+    sale_order_id = fields.Many2one(
+        'sale.order',
+        string='Sales Order',
+        readonly=True,
+        copy=False,
+    )
+
+    sale_line_id = fields.Many2one(
+        'sale.order.line',
+        string='Sales Order Line',
+        readonly=True,
+        copy=False,
+    )
+
     yarn_id = fields.Many2one(
         'product.product',
         string='Target Yarn',
