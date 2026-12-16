@@ -133,6 +133,24 @@ class KnittingProductionLog(models.Model):
             if not rec.start_time:
                 vals['start_time'] = now
             rec.write(vals)
+            if rec.waste_qty > 0 and 'textile.waste' in self.env and rec.product_id:
+                self.env['textile.waste']._create_from_source(
+                    'knitting.production.log',
+                    rec.id,
+                    {
+                        'company_id': rec.company_id.id,
+                        'date': (rec.end_time or now).date(),
+                        'stage': 'knitting',
+                        'production_id': rec.production_id.id,
+                        'workcenter_id': rec.machine_id.id,
+                        'operator_id': rec.operator_id.id,
+                        'product_id': rec.product_id.id,
+                        'source_product_id': rec.product_id.id,
+                        'quantity': rec.waste_qty,
+                        'source_ref': rec.production_id.name,
+                        'notes': rec.notes,
+                    },
+                )
 
     @api.onchange('production_id')
     def _onchange_production_id(self):

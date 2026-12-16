@@ -62,3 +62,7 @@ class ResConfigSettings(models.TransientModel):
         string='Sales Commission',
         help='Install Textile Sales Commission to enable salesperson and sales team commission plans, targets, and reports.',
     )
+    module_textile_waste = fields.Boolean(
+        string='Waste Management',
+        help='Install Textile Waste Management to track usable waste, saleable scrap, and disposal across textile operations.',
+    )

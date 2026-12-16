@@ -238,6 +238,15 @@ class TextileDeviation(models.Model):
         string='All CAPAs Closed',
         compute='_compute_capa_stats',
     )
+    has_waste_module = fields.Boolean(
+        string='Waste Module Installed',
+        compute='_compute_has_waste_module',
+    )
+
+    def _compute_has_waste_module(self):
+        installed = 'textile.waste' in self.env
+        for rec in self:
+            rec.has_waste_module = installed
 
     @api.depends('capa_ids', 'capa_ids.status', 'capa_ids.capa_type')
     def _compute_capa_stats(self):
@@ -379,6 +388,37 @@ class TextileDeviation(models.Model):
                 lot=lot.name,
                 location=dest.complete_name,
             ))
+
+    def action_record_waste(self):
+        """Open a pre-filled Waste Record form from this Deviation / rejected lot."""
+        self.ensure_one()
+        if 'textile.waste' not in self.env:
+            raise UserError(self.env._('Install Textile Waste Management (textile_waste) to record waste.'))
+        company = self.company_id or self.env.company
+        rejected_loc = company.textile_rejected_location_id
+        product = self.product_id or self.production_id.product_id or self.lot_id.product_id
+        waste_type = 'disposal' if self.disposition == 'reject' else 'saleable'
+        return {
+            'name': self.env._('Record Waste'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'textile.waste',
+            'view_mode': 'form',
+            'context': {
+                'default_company_id': company.id,
+                'default_stage': self.stage if self.stage in ('incoming', 'spinning', 'weaving', 'knitting', 'dyeing', 'qc') else 'qc',
+                'default_product_id': product.id if product else False,
+                'default_source_product_id': product.id if product else False,
+                'default_lot_id': self.lot_id.id if self.lot_id else False,
+                'default_production_id': self.production_id.id if self.production_id else False,
+                'default_picking_id': self.picking_id.id if self.picking_id else False,
+                'default_workcenter_id': self.workcenter_id.id if self.workcenter_id else False,
+                'default_waste_type': waste_type,
+                'default_source_location_id': rejected_loc.id if rejected_loc and self.disposition == 'reject' else False,
+                'default_source_model': 'textile.deviation',
+                'default_source_res_id': self.id,
+                'default_source_ref': self.name,
+            },
+        }
 
     @api.model
     def _assert_no_open_deviations_capas(self, domain, target_label):
