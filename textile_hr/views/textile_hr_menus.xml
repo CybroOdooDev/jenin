@@ -7,8 +7,10 @@
         <field name="search_view_id" ref="hr_attendance.hr_attendance_view_filter"/>
     </record>
 
+    <menuitem id="textile_employee_root_menu" name="Employee"
+              parent="textile_base.textile_menu_root" sequence="50"/>
     <menuitem id="textile_workforce_menu" name="Employees and Shifts"
-              parent="textile_base.textile_menu_root" sequence="50" groups="hr.group_hr_user"/>
+              parent="textile_employee_root_menu" sequence="10" groups="hr.group_hr_user"/>
     <menuitem id="textile_employees_menu" name="Employees" parent="textile_workforce_menu"
               action="hr.open_view_employee_list_my" sequence="10"/>
     <menuitem id="textile_shifts_menu" name="Shifts" parent="textile_workforce_menu"

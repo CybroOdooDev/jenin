@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="textile_lab.LabDashboard">
+        <div class="o_lab_dashboard">
+            <div class="o_ld_board" t-if="this.state.data">
+                <t t-set="dips" t-value="this.state.data.dips"/>
+                <t t-set="recipes" t-value="this.state.data.recipes"/>
+                <t t-set="orders" t-value="this.state.data.orders"/>
+                <t t-set="dipDomains" t-value="this.state.data.dip_domains"/>
+                <t t-set="orderDomains" t-value="this.state.data.order_domains"/>
+
+                <div class="o_ld_header">
+                    <div>
+                        <h1>Lab Dashboard</h1>
+                        <p>Lab dips, recipes, dyeing orders and colour quality</p>
+                    </div>
+                    <div class="o_ld_header_actions">
+                        <div class="o_ld_tabs" role="group" aria-label="Date range">
+                            <t t-foreach="this.periods" t-as="p" t-key="p.key">
+                                <button type="button" class="o_ld_tab"
+                                        t-att-class="{ 'active': this.state.period === p.key }"
+                                        t-att-disabled="this.state.loading"
+                                        t-on-click="() => this.loadData(p.key)"
+                                        t-out="p.label"/>
+                            </t>
+                        </div>
+                        <button type="button" class="o_ld_btn o_ld_btn_secondary" t-on-click="() => this.loadData()">
+                            <i class="fa fa-refresh"/>Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI cards -->
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6 col-xl">
+                        <div class="o_ld_hero h-100"
+                             t-on-click="() => this.openList('textile.lab.dip', 'Open Lab Dips', dipDomains.open)">
+                            <div class="o_ld_kpi_head"><span>Open Lab Dips</span><span>↗</span></div>
+                            <div>
+                                <div class="o_ld_kpi_value" t-out="dips.open"/>
+                                <div class="o_ld_chips">
+                                    <span class="o_ld_chip">New: <t t-out="dips.new"/></span>
+                                    <span class="o_ld_chip">Recipe: <t t-out="dips.recipe"/></span>
+                                    <span class="o_ld_chip">Sampling: <t t-out="dips.sampling"/></span>
+                                    <span class="o_ld_chip">With buyer: <t t-out="dips.buyer"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 col-xl">
+                        <div class="o_ld_card o_ld_kpi h-100"
+                             t-on-click="() => this.openList('textile.lab.dip', 'Overdue Lab Dips', dipDomains.overdue)">
+                            <div class="o_ld_kpi_head"><span>Overdue Lab Dips</span><span>↗</span></div>
+                            <div>
+                                <div class="o_ld_kpi_value" t-att-class="{ 'text-danger': dips.overdue }" t-out="dips.overdue"/>
+                                <div class="o_ld_chips">
+                                    <span class="o_ld_chip o_ld_chip_success">Approved: <t t-out="dips.approved"/></span>
+                                    <span class="o_ld_chip o_ld_chip_danger">Rejected: <t t-out="dips.rejected"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 col-xl">
+                        <div class="o_ld_card o_ld_kpi h-100"
+                             t-on-click="() => this.openList('textile.lab.recipe', 'Approved Recipes', [['state', '=', 'approved']])">
+                            <div class="o_ld_kpi_head"><span>Approved Recipes</span><span>↗</span></div>
+                            <div>
+                                <div class="o_ld_kpi_value" t-out="recipes.approved"/>
+                                <div class="o_ld_chips">
+                                    <span class="o_ld_chip o_ld_chip_warning">Draft: <t t-out="recipes.draft"/></span>
+                                    <span class="o_ld_chip">Obsolete: <t t-out="recipes.obsolete"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div t-if="orders" class="col-12 col-sm-6 col-xl">
+                        <div class="o_ld_card o_ld_kpi h-100"
+                             t-on-click="() => this.openList('mrp.production', 'Active Dyeing Orders', orderDomains.active)">
+                            <div class="o_ld_kpi_head"><span>Active Dyeing Orders</span><span>↗</span></div>
+                            <div>
+                                <div class="o_ld_kpi_value" t-out="orders.active"/>
+                                <div class="o_ld_chips">
+                                    <span class="o_ld_chip">Confirmed: <t t-out="orders.confirmed"/></span>
+                                    <span class="o_ld_chip o_ld_chip_warning">In progress: <t t-out="orders.progress"/></span>
+                                    <span class="o_ld_chip">Waiting QC: <t t-out="orders.waiting_qc"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div t-if="orders" class="col-12 col-sm-6 col-xl">
+                        <div class="o_ld_card o_ld_kpi h-100"
+                             t-on-click="() => this.openList('mrp.production', 'Dyed Orders', orderDomains.done)">
+                            <div class="o_ld_kpi_head"><span>Fabric Dyed</span><span>↗</span></div>
+                            <div>
+                                <div class="o_ld_kpi_value"><t t-out="orders.dyed_kg"/> <small>kg</small></div>
+                                <div class="o_ld_chips">
+                                    <span class="o_ld_chip o_ld_chip_success">Orders done: <t t-out="orders.done"/></span>
+                                    <span class="o_ld_chip">Process loss: <t t-out="orders.loss_percent"/>%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="row g-3">
+                    <div t-att-class="orders ? 'col-12 col-lg-5' : 'd-none'">
+                        <div class="o_ld_card h-100">
+                            <div class="o_ld_card_title">Daily Dyed Fabric</div>
+                            <div class="o_ld_chart"><canvas t-ref="this.trendChart.ref"/></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <div class="o_ld_card h-100">
+                            <div class="o_ld_card_title">Open Lab Dips by Stage</div>
+                            <div class="o_ld_chart"><canvas t-ref="this.dipChart.ref"/></div>
+                        </div>
+                    </div>
+                    <div t-att-class="orders ? 'col-12 col-md-6 col-lg-4' : 'd-none'">
+                        <div class="o_ld_card h-100">
+                            <div class="o_ld_card_title">Top Shades Dyed</div>
+                            <div class="o_ld_chart"><canvas t-ref="this.shadeChart.ref"/></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Work to follow up -->
+                <div class="row g-3">
+                    <div class="col-12" t-att-class="{ 'col-lg-6': orders }">
+                        <div class="o_ld_card h-100">
+                            <div class="o_ld_card_title mb-3">Lab Dips to Follow Up</div>
+                            <div t-if="!this.state.data.dip_list.length" class="text-center text-muted py-3">No open lab dips.</div>
+                            <div t-else="" class="table-responsive">
+                                <table class="table table-hover mb-0 o_ld_table">
+                                    <thead>
+                                        <tr><th>Lab Dip</th><th>Shade</th><th>Buyer</th><th>Stage</th><th>Due</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="this.state.data.dip_list" t-as="dip" t-key="dip.id">
+                                            <tr class="o_ld_clickable" t-on-click="() => this.openRecord('textile.lab.dip', dip.id, dip.name)">
+                                                <td class="fw-semibold" t-out="dip.name"/>
+                                                <td>
+                                                    <span class="o_ld_swatch" t-attf-style="background-color: #{dip.colour};"/>
+                                                    <t t-out="dip.shade"/>
+                                                </td>
+                                                <td t-out="dip.partner"/>
+                                                <td><span class="o_ld_chip" t-out="dip.state"/></td>
+                                                <td t-att-class="{ 'text-danger fw-semibold': dip.overdue }" t-out="dip.due"/>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div t-if="orders" class="col-12 col-lg-6">
+                        <div class="o_ld_card h-100">
+                            <div class="o_ld_card_title mb-3">Active Dyeing Orders</div>
+                            <div t-if="!this.state.data.active_orders.length" class="text-center text-muted py-3">No active dyeing orders.</div>
+                            <t t-foreach="this.state.data.active_orders" t-as="mo" t-key="mo.id">
+                                <div class="mb-3 o_ld_clickable" t-on-click="() => this.openRecord('mrp.production', mo.id, mo.name)">
+                                    <div class="d-flex justify-content-between gap-2 small mb-1">
+                                        <span>
+                                            <span class="o_ld_swatch" t-attf-style="background-color: #{mo.colour};"/>
+                                            <strong t-out="mo.name"/> · <t t-out="mo.shade"/> · <t t-out="mo.fabric"/> (<t t-out="mo.weight"/> kg)
+                                        </span>
+                                        <span class="text-nowrap">
+                                            <t t-out="mo.step"/> <strong><t t-out="mo.steps_done"/>/<t t-out="mo.steps"/></strong>
+                                        </span>
+                                    </div>
+                                    <div class="o_ld_progress">
+                                        <div class="o_ld_progress_bar" role="progressbar" t-attf-style="width: #{mo.pct}%;"
+                                             t-att-aria-valuenow="mo.pct" aria-valuemin="0" aria-valuemax="100"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Colour quality -->
+                <div t-if="orders" class="o_ld_card">
+                    <div class="o_ld_card_title mb-3">Latest Colour QC Results</div>
+                    <div t-if="!this.state.data.qc_results.length" class="text-center text-muted py-3">No colour measured yet.</div>
+                    <div t-else="" class="table-responsive">
+                        <table class="table table-hover mb-0 o_ld_table">
+                            <thead>
+                                <tr><th>Order</th><th>Shade</th><th>Target</th><th>Measured</th><th class="text-end">Delta E</th><th>Result</th></tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="this.state.data.qc_results" t-as="qc" t-key="qc.id">
+                                    <tr class="o_ld_clickable" t-on-click="() => this.openRecord('mrp.production', qc.id, qc.name)">
+                                        <td class="fw-semibold" t-out="qc.name"/>
+                                        <td t-out="qc.shade"/>
+                                        <td><span class="o_ld_swatch" t-attf-style="background-color: #{qc.target};"/><t t-out="qc.target"/></td>
+                                        <td><span class="o_ld_swatch" t-attf-style="background-color: #{qc.measured};"/><t t-out="qc.measured"/></td>
+                                        <td class="text-end" t-out="qc.delta_e"/>
+                                        <td>
+                                            <span class="o_ld_chip" t-att-class="qc.ok ? 'o_ld_chip_success' : 'o_ld_chip_danger'"
+                                                  t-out="qc.ok ? 'Within limit' : 'Above limit'"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

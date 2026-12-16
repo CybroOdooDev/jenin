@@ -14,3 +14,4 @@ from . import textile_fastness
 from . import textile_dye_batch_correction
 from . import mrp_production
 from . import stock_move
+from . import textile_lab_dashboard

@@ -16,7 +16,7 @@ Community implementation of Odoo 20 Enterprise Sales Commission and Margin featu
 - Real-time SQL Commission and Achievement reports + Excel tier table export
 """,
     'author': 'Textile ERP',
-    'depends': ['textile_base', 'sale_management', 'sale_margin'],
+    'depends': ['textile_base', 'textile_sale', 'sale_management', 'sale_margin'],
     'data': [
         'wizard/sale_commission_add_multiple_user.xml',
         'wizard/sale_commission_plan_duplicated_users_wizard_views.xml',

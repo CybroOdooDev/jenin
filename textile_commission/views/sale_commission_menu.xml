@@ -3,8 +3,8 @@
     <menuitem
         id="menu_sale_commission"
         name="Commissions"
-        parent="textile_base.textile_menu_root"
-        sequence="40"/>
+        parent="textile_sale.textile_menu_sale"
+        sequence="60"/>
 
     <menuitem
         action="sale_commission_action_report"

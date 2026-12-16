@@ -1,6 +1,6 @@
 <odoo>
-    <menuitem id="textile_time_off_menu" name="Time Off" parent="textile_base.textile_menu_root"
-              groups="hr_holidays.group_hr_holidays_employee" sequence="55"/>
+    <menuitem id="textile_time_off_menu" name="Time Off" parent="textile_employee_root_menu"
+              groups="hr_holidays.group_hr_holidays_employee" sequence="20"/>
     <menuitem id="textile_my_time_off_menu" name="My Time Off" parent="textile_time_off_menu"
               action="hr_holidays.hr_leave_action_new_request" sequence="10"/>
     <menuitem id="textile_time_off_requests_menu" name="Employee Requests" parent="textile_time_off_menu"

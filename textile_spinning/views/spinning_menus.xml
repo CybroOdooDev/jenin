@@ -4,8 +4,8 @@
     <menuitem
         id="menu_textile_spinning_root"
         name="Spinning"
-        parent="textile_base.textile_menu_root"
-        sequence="45"
+        parent="textile_base.textile_menu_production"
+        sequence="10"
         groups="textile_spinning.group_spinning_operator"
     />
     <menuitem

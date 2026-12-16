@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Knitting Section under Textile ERP Root Menu -->
-    <menuitem id="menu_knitting_root" name="Knitting" sequence="50" parent="textile_base.textile_menu_root" groups="textile_knitting.group_knitting_user"/>
+    <menuitem id="menu_knitting_root" name="Knitting" sequence="20" parent="textile_base.textile_menu_production" groups="textile_knitting.group_knitting_user"/>
     <menuitem id="menu_knitting_dashboard"
               name="Dashboard"
               parent="menu_knitting_root"

@@ -23,8 +23,16 @@
         'views/textile_dye_batch_views.xml',
         'views/textile_dyeing_order_views.xml',
         'views/stock_lot_views.xml',
+        'views/textile_lab_dashboard_views.xml',
         'views/textile_lab_menus.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'textile_lab/static/src/dashboard/lab_dashboard.js',
+            'textile_lab/static/src/dashboard/lab_dashboard.xml',
+            'textile_lab/static/src/dashboard/lab_dashboard.scss',
+        ],
+    },
     'license': 'LGPL-3',
     'installable': True,
     'application': False,
