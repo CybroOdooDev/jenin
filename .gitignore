@@ -1,6 +1,14 @@
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
-.venv/
+*$py.class
+
+# Virtual environments & IDEs
 venv/
-.idea/
+.venv/
 .vscode/
+.idea/
+
+# Local environment files & secrets
+.env
+*.local
