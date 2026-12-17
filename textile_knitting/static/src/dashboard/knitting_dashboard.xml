@@ -242,13 +242,6 @@
                                     <span class="o_kd_list_label">Avg. Process Loss</span>
                                     <span class="o_kd_list_val"><t t-esc="wastage.avg_process_loss"/>%</span>
                                 </div>
-                                <div class="o_kd_list_row">
-                                    <span class="o_kd_list_label">Avg. Wastage Variance</span>
-                                    <span class="o_kd_list_val"
-                                          t-att-class="wastage.avg_wastage_variance &gt; 0 ? 'o_kd_val_danger' : 'o_kd_val_success'">
-                                        <t t-if="wastage.avg_wastage_variance &gt; 0">+</t><t t-esc="wastage.avg_wastage_variance"/>%
-                                    </span>
-                                </div>
                             </div>
                         </div>
                     </div>

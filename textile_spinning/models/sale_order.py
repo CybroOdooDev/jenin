@@ -20,11 +20,23 @@ class SaleOrder(models.Model):
         string='Spinning Plans',
         compute='_compute_spinning_plan_count',
     )
+    has_spinning_lines = fields.Boolean(
+        string='Has Spinning Lines',
+        compute='_compute_has_spinning_lines',
+    )
 
     @api.depends('order_line.spinning_plan_id')
     def _compute_spinning_plan_count(self):
         for order in self:
             order.spinning_plan_count = len(order.order_line.mapped('spinning_plan_id'))
+
+    @api.depends('order_line.textile_process_type', 'order_line.display_type')
+    def _compute_has_spinning_lines(self):
+        for order in self:
+            order.has_spinning_lines = any(
+                not line.display_type and line.textile_process_type == 'spinning'
+                for line in order.order_line
+            )
 
     def action_create_textile_plannings(self):
         res = super().action_create_textile_plannings()

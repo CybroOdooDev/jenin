@@ -76,7 +76,6 @@
                         <group>
                             <field name="process_loss_pct" readonly="1"/>
                             <field name="expected_wastage_pct" readonly="knitting_program_id or state in ('done', 'cancel')"/>
-                            <field name="wastage_variance_pct" readonly="1"/>
                             <field name="avg_rpm" readonly="1"/>
                         </group>
                     </group>
@@ -116,6 +115,7 @@
                         <field name="total_break_minutes" readonly="1"/>
                     </group>
                     <field name="machine_break_ids"
+                           readonly="state in ('done', 'cancel')"
                            context="{
                                'default_production_id': id,
                                'default_machine_id': knitting_machine_id,

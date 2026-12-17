@@ -15,6 +15,7 @@
         .oe_container .flex-wrap { flex-wrap: wrap; }
         .oe_container .justify-content-between { justify-content: space-between; }
         .oe_container .justify-content-center { justify-content: center; }
+        .oe_container .justify-content-end { justify-content: flex-end; }
         .oe_container .align-items-center { align-items: center; }
         .oe_container .align-items-end { align-items: flex-end; }
         .oe_container .align-items-stretch { align-items: stretch; }
@@ -32,7 +33,7 @@
         .oe_container .img-fluid { max-width: 100%; height: auto; }
         .oe_container .table { width: 100%; border-collapse: collapse; }
         .oe_container .table td { border-bottom: 1px solid #e2e8f0; }
-        .oe_container .nav-pills { list-style: none; margin: 0; }
+        .oe_container .nav-pills { display: flex; flex-wrap: wrap; list-style: none; margin: 0; }
         .oe_container .nav-pills .nav-link { display: inline-block; text-decoration: none; color: #800D37; }
         .oe_container .nav-pills .nav-link.active { background: #800D37; color: #ffffff; }
         .oe_container .tab-content > .tab-pane { display: none; }
@@ -71,7 +72,7 @@
                     </h1>
 
                     <p style="font-size: 15px; color: #475569; margin: 0 0 24px 0; max-width: 560px;">
-                        End-to-end knitting operations management covering weft and warp programmes, batch-split Knitting
+                        End-to-end knitting operations management covering weft and warp planning, batch-split Knitting
                         Orders, production logs, machine breaks, material requisitions, and live analytics.
                     </p>
                 </div>
@@ -79,7 +80,7 @@
                 <div class="d-flex flex-wrap gap-2">
                     <span
                         style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px;">
-                        Weft &amp; Warp Programmes
+                        Weft &amp; Warp Planning
                     </span>
                     <span
                         style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px;">
@@ -267,7 +268,7 @@
                     <div class="col-lg-4 col-md-6 d-flex">
                         <div class="w-100"
                             style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Programme
+                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Knitting
                                 &amp; Yarn Planning</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
                                 Define tubular, open-width, or piece fabrics with target GSM, width, knit structure, BoM
@@ -281,7 +282,7 @@
                             <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">
                                 Batch-Split Knitting Orders</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Generate single or batch-split Knitting Orders from confirmed programmes across weft and
+                                Generate single or batch-split Knitting Orders from confirmed knitting plans across weft and
                                 warp knitting work centers.
                             </p>
                         </div>
@@ -314,7 +315,7 @@
                             <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Live
                                 Knitting Dashboard</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Real-time KPIs for programme allocation, order completion, top greige fabrics, machine
+                                Real-time KPIs for plan allocation, order completion, top greige fabrics, machine
                                 run hours, downtime, and process loss.
                             </p>
                         </div>
@@ -325,7 +326,7 @@
                             <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Pivot, PDF
                                 &amp; XLSX Reporting</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Built-in Pivot/Graph analysis across programmes, orders, logs, breaks, and requisitions
+                                Built-in Pivot/Graph analysis across knitting plans, orders, logs, breaks, and requisitions
                                 plus wizard-driven PDF and Excel exports.
                             </p>
                         </div>
@@ -338,23 +339,21 @@
                 <!-- Screenshot 1: Dashboard -->
                 <div class="mb-4"
                     style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
-                    <div class="d-flex justify-content-between align-items-center"
-                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
-                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
-                            Dashboard
-                        </div>
+                    <div class="d-flex justify-content-end align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 20px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #64748b;">Dashboard</span>
                     </div>
                     <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
-                        <img src="assets/screenshots/knitting_dashboard.jpg" alt="Dashboard" class="img-fluid w-100"
-                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                        <img src="assets/screenshots/knitting_dashboard_v3.png" alt="Live Knitting Operations &amp; KPI Overview"
+                            class="img-fluid w-100"
+                            style="border-radius: 8px; border: 1px solid #e2e8f0; display: block; image-rendering: -webkit-optimize-contrast;" />
                     </div>
                     <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
-                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
-                            Dashboard
+                        <h3 style="font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Live Knitting Operations &amp; KPI Overview
                         </h3>
                         <p style="font-size: 14px; color: #475569; margin: 0;">
-                            Monitor active knitting plans, order completion stages, top greige fabrics, yarn shortages,
-                            machine run hours, and process loss in real time.
+                            Active plans, order completion stages, top knitted greige fabrics, yarn shortages, machine run hours, and process loss update automatically in one screen.
                         </p>
                     </div>
                 </div>
@@ -362,24 +361,22 @@
                 <!-- Screenshot 2: Knitting Planning -->
                 <div class="mb-4"
                     style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
-                    <div class="d-flex justify-content-between align-items-center"
-                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
-                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
-                            Knitting Planning
-                        </div>
+                    <div class="d-flex justify-content-end align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 20px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #64748b;">Planning</span>
                     </div>
                     <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
-                        <img src="assets/screenshots/knitting_planning.png" alt="Knitting Planning"
+                        <img src="assets/screenshots/knitting_planning_yarn_v3.png"
+                            alt="Weft &amp; Warp Planning with GSM &amp; BoM Scaling"
                             class="img-fluid w-100"
-                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                            style="border-radius: 8px; border: 1px solid #e2e8f0; display: block; image-rendering: -webkit-optimize-contrast;" />
                     </div>
                     <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
-                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
-                            Knitting Planning
+                        <h3 style="font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Weft &amp; Warp Planning with GSM &amp; BoM Scaling
                         </h3>
                         <p style="font-size: 14px; color: #475569; margin: 0;">
-                            Configure weft and warp knitting programmes with target GSM, fabric width, knit structure,
-                            expected wastage, and automated BoM yarn scaling.
+                            Target GSM, fabric width, knit structure, and expected wastage drive automated fabric weight and yarn requirement calculations on every knitting plan.
                         </p>
                     </div>
                 </div>
@@ -387,24 +384,21 @@
                 <!-- Screenshot 3: Knitting Orders -->
                 <div class="mb-4"
                     style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
-                    <div class="d-flex justify-content-between align-items-center"
-                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
-                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
-                            Knitting Orders
-                        </div>
+                    <div class="d-flex justify-content-end align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 20px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #64748b;">Orders</span>
                     </div>
                     <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
-                        <img src="assets/screenshots/knitting_orders.png" alt="Knitting Orders"
+                        <img src="assets/screenshots/knitting_orders_v3.png" alt="Batch-Split Knitting Orders Across Work Centers"
                             class="img-fluid w-100"
-                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                            style="border-radius: 8px; border: 1px solid #e2e8f0; display: block; image-rendering: -webkit-optimize-contrast;" />
                     </div>
                     <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
-                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
-                            Knitting Orders
+                        <h3 style="font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Batch-Split Knitting Orders Across Work Centers
                         </h3>
                         <p style="font-size: 14px; color: #475569; margin: 0;">
-                            Split confirmed programmes into single or multi-batch Knitting Orders assigned to dedicated
-                            weft and warp knitting work centers.
+                            Confirmed knitting plans split into single or multi-batch Knitting Orders and route directly to compatible weft or warp knitting machines.
                         </p>
                     </div>
                 </div>
@@ -412,24 +406,21 @@
                 <!-- Screenshot 4: Production Logs -->
                 <div class="mb-4"
                     style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
-                    <div class="d-flex justify-content-between align-items-center"
-                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
-                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
-                            Production Logs
-                        </div>
+                    <div class="d-flex justify-content-end align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 20px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #64748b;">Logs</span>
                     </div>
                     <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
-                        <img src="assets/screenshots/production_logs.png" alt="Production Logs"
+                        <img src="assets/screenshots/production_logs_v4.png" alt="Operator Run Logs with Timers, RPM &amp; Output"
                             class="img-fluid w-100"
-                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                            style="border-radius: 8px; border: 1px solid #e2e8f0; display: block; image-rendering: -webkit-optimize-contrast;" />
                     </div>
                     <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
-                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
-                            Production Logs
+                        <h3 style="font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Operator Run Logs with Timers, RPM &amp; Output
                         </h3>
                         <p style="font-size: 14px; color: #475569; margin: 0;">
-                            Start, pause, and complete operator run logs with duration timers, machine RPM, produced
-                            greige weight, and wastage tracking.
+                            Operators start, pause, and complete knitting runs with live duration timers, machine RPM, produced greige weight, and recorded waste.
                         </p>
                     </div>
                 </div>
@@ -437,24 +428,21 @@
                 <!-- Screenshot 5: Machine Breaks -->
                 <div class="mb-4"
                     style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
-                    <div class="d-flex justify-content-between align-items-center"
-                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
-                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
-                            Machine Breaks
-                        </div>
+                    <div class="d-flex justify-content-end align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 20px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #64748b;">Breaks</span>
                     </div>
                     <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
-                        <img src="assets/screenshots/machine_breaks.png" alt="Machine Breaks"
+                        <img src="assets/screenshots/machine_breaks_v4.png" alt="Categorized Machine Stoppages &amp; Downtime Tracking"
                             class="img-fluid w-100"
-                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                            style="border-radius: 8px; border: 1px solid #e2e8f0; display: block; image-rendering: -webkit-optimize-contrast;" />
                     </div>
                     <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
-                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
-                            Machine Breaks
+                        <h3 style="font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Categorized Machine Stoppages &amp; Downtime Tracking
                         </h3>
                         <p style="font-size: 14px; color: #475569; margin: 0;">
-                            Log and categorize machine stoppages, yarn breakages, and downtime durations linked directly
-                            to knitting runs and work centers.
+                            Yarn breakages, needle faults, and maintenance stoppages are logged with reason codes and durations linked to each knitting run.
                         </p>
                     </div>
                 </div>
@@ -462,24 +450,21 @@
                 <!-- Screenshot 6: Material Requisitions -->
                 <div class="mb-4"
                     style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
-                    <div class="d-flex justify-content-between align-items-center"
-                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
-                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
-                            Material Requisitions
-                        </div>
+                    <div class="d-flex justify-content-end align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 20px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #64748b;">Requisitions</span>
                     </div>
                     <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
-                        <img src="assets/screenshots/material_requisitions.png" alt="Material Requisitions"
+                        <img src="assets/screenshots/material_requisitions_v4.png" alt="Yarn Requisition Slips with Stock &amp; PO Linkage"
                             class="img-fluid w-100"
-                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                            style="border-radius: 8px; border: 1px solid #e2e8f0; display: block; image-rendering: -webkit-optimize-contrast;" />
                     </div>
                     <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
-                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
-                            Material Requisitions
+                        <h3 style="font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Yarn Requisition Slips with Stock &amp; PO Linkage
                         </h3>
                         <p style="font-size: 14px; color: #475569; margin: 0;">
-                            Submit yarn requisition slips with approval workflows, internal warehouse transfers,
-                            shortage detection, and direct Purchase Order linkage.
+                            Approved requisition slips trigger internal warehouse transfers and flag yarn shortages to create Purchase Orders directly.
                         </p>
                     </div>
                 </div>
@@ -487,24 +472,21 @@
                 <!-- Screenshot 7: Reporting -->
                 <div class="mb-2"
                     style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
-                    <div class="d-flex justify-content-between align-items-center"
-                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
-                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
-                            Reporting
-                        </div>
+                    <div class="d-flex justify-content-end align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 10px 20px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #64748b;">Reporting</span>
                     </div>
                     <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
-                        <img src="assets/screenshots/knitting_reporting.png" alt="Reporting"
+                        <img src="assets/screenshots/knitting_reporting_v4.png" alt="Interactive Pivot, Graph &amp; PDF/XLSX Exports"
                             class="img-fluid w-100"
-                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                            style="border-radius: 8px; border: 1px solid #e2e8f0; display: block; image-rendering: -webkit-optimize-contrast;" />
                     </div>
                     <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
-                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
-                            Reporting
+                        <h3 style="font-size: 17px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Interactive Pivot, Graph &amp; PDF/XLSX Exports
                         </h3>
                         <p style="font-size: 14px; color: #475569; margin: 0;">
-                            Analyze production output, machine efficiency, downtime, and yarn consumption with
-                            interactive Pivot/Graph views and PDF/XLSX exports.
+                            Production output, machine efficiency, downtime, and yarn consumption are analyzed across Pivot/Graph views and exported to PDF or Excel.
                         </p>
                     </div>
                 </div>
@@ -562,10 +544,10 @@
 
                             <div class="mb-3 pb-3" style="border-bottom: 1px solid #e2e8f0;">
                                 <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
-                                    Can a Knitting Programme split into multiple Knitting Orders?
+                                    Can a Knitting Plan split into multiple Knitting Orders?
                                 </div>
                                 <div style="font-size: 13px; color: #475569;">
-                                    Yes&mdash;set a Batch Size on the programme to split large fabric quantities across
+                                    Yes&mdash;set a Batch Size on the knitting plan to split large fabric quantities across
                                     multiple Knitting Orders automatically.
                                 </div>
                             </div>
@@ -576,7 +558,7 @@
                                 </div>
                                 <div style="font-size: 13px; color: #475569;">
                                     Yes&mdash;work centers can be configured as Weft or Warp knitting machines,
-                                    automatically filtering programmes and Knitting Orders.
+                                    automatically filtering knitting plans and Knitting Orders.
                                 </div>
                             </div>
 
@@ -605,7 +587,7 @@
                         </span>
                     </div>
                     <ul style="font-size: 13px; color: #475569; margin: 0; padding-left: 18px;">
-                        <li class="mb-1">Knitting Programmes with tubular/open-width GSM calculations, knit structures,
+                        <li class="mb-1">Knitting Planning with tubular/open-width GSM calculations, knit structures,
                             and BoM yarn scaling.</li>
                         <li class="mb-1">Batch-split Knitting Orders, operator Production Logs with run timers, and
                             Machine Break stoppage tracking.</li>

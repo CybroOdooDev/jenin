@@ -138,11 +138,6 @@ class KnittingDashboard(models.AbstractModel):
             if logged_mos
             else 0.0
         )
-        avg_wastage_variance = (
-            round(sum(logged_mos.mapped('wastage_variance_pct')) / len(logged_mos), 2)
-            if logged_mos
-            else 0.0
-        )
 
         return {
             'kpis': {
@@ -182,7 +177,6 @@ class KnittingDashboard(models.AbstractModel):
                 'total_logged_qty': total_logged_qty,
                 'total_waste_qty': total_waste_qty,
                 'avg_process_loss': avg_process_loss,
-                'avg_wastage_variance': avg_wastage_variance,
             },
             'domains': {
                 'all_programmes': prog_domain,
