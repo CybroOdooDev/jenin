@@ -211,22 +211,6 @@ export class TextileDashboard extends Component {
                 mod: "spin",
                 open: () => this.openList("mrp.workcenter", _t("Spinning Machines"), d.spinning_machines),
             },
-            {
-                key: "fulfil",
-                label: _t("Order fulfillment"),
-                value: `${c.fulfillment_rate}% · ${c.delivered_count} / ${c.sales_count}`,
-                pct: c.fulfillment_rate,
-                mod: "fulfil",
-                open: () => this.openList("sale.order", _t("Sales Orders"), d.sales_range),
-            },
-            {
-                key: "waste",
-                label: _t("Knitting wastage"),
-                value: `${c.avg_wastage_pct}%`,
-                pct: c.avg_wastage_pct,
-                mod: "waste",
-                open: null,
-            },
         ];
         // A full bar has no room for the trailing value: fold it into the label.
         return lines.map((l) =>

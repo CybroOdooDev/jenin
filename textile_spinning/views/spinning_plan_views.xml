@@ -44,6 +44,7 @@
                         <button name="action_view_purchase_orders"
                                 type="object"
                                 class="oe_stat_button"
+                                icon="shopping_cart"
                                 invisible="purchase_count == 0">
                             <field name="purchase_count" widget="statinfo"
                                    string="Purchase Orders"/>
@@ -51,6 +52,7 @@
                         <button name="action_view_material_requisitions"
                                 type="object"
                                 class="oe_stat_button"
+                                icon="assignment"
                                 invisible="requisition_count == 0">
                             <field name="requisition_count" widget="statinfo"
                                    string="Requisitions"/>
@@ -58,6 +60,7 @@
                         <button name="action_view_production"
                                 type="object"
                                 class="oe_stat_button"
+                                icon="precision_manufacturing"
                                 invisible="production_count == 0">
                             <field name="production_count" widget="statinfo"
                                    string="Spinning Orders"/>

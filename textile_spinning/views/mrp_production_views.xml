@@ -11,7 +11,7 @@
                 <button name="action_view_spinning_shift_entries"
                         type="object"
                         class="oe_stat_button"
-                        icon="fa-clock-o"
+                        icon="schedule"
                         invisible="not is_spinning_order and not spinning_plan_id">
                     <field name="spinning_shift_entry_count" widget="statinfo"
                            string="Shift Entries"/>
@@ -89,7 +89,7 @@
         <field name="name">Work Orders</field>
         <field name="res_model">mrp.workorder</field>
         <field name="view_mode">calendar,list,pivot,form</field>
-        <field name="domain">[('production_id.spinning_plan_id', '!=', False)]</field>
+        <field name="domain">['|', ('production_id.is_spinning_order', '=', True), ('production_id.spinning_plan_id', '!=', False)]</field>
     </record>
 
 </odoo>

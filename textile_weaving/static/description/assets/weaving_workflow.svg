@@ -14,8 +14,8 @@
 
   <!-- Step 2 -->
   <rect x="229" y="8" width="204" height="140" rx="14" fill="#F8F9FB" stroke="#E5E7EB" stroke-width="1"/>
-  <rect x="229" y="8" width="5" height="140" rx="2.5" fill="#475569"/>
-  <text x="247" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="800" fill="#475569">02 · ISSUE</text>
+  <rect x="229" y="8" width="5" height="140" rx="2.5" fill="#800D37"/>
+  <text x="247" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="800" fill="#800D37">02 · ISSUE</text>
   <text x="247" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700" fill="#1F2937">Material Requisition</text>
   <text x="247" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" fill="#475569">Request yarn &amp; chemicals</text>
   <text x="247" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" fill="#475569">or trigger purchase orders.</text>
@@ -36,8 +36,8 @@
 
   <!-- Step 4 -->
   <rect x="687" y="8" width="204" height="140" rx="14" fill="#F8F9FB" stroke="#E5E7EB" stroke-width="1"/>
-  <rect x="687" y="8" width="5" height="140" rx="2.5" fill="#9E1A4C"/>
-  <text x="705" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="800" fill="#9E1A4C">04 · LOG</text>
+  <rect x="687" y="8" width="5" height="140" rx="2.5" fill="#800D37"/>
+  <text x="705" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="800" fill="#800D37">04 · LOG</text>
   <text x="705" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700" fill="#1F2937">Shift Production</text>
   <text x="705" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" fill="#475569">Record produced length,</text>
   <text x="705" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" fill="#475569">waste &amp; downtime minutes.</text>
@@ -47,8 +47,8 @@
 
   <!-- Step 5 -->
   <rect x="916" y="8" width="204" height="140" rx="14" fill="#F8F9FB" stroke="#E5E7EB" stroke-width="1"/>
-  <rect x="916" y="8" width="5" height="140" rx="2.5" fill="#1F2937"/>
-  <text x="934" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="800" fill="#1F2937">05 · ANALYZE</text>
+  <rect x="916" y="8" width="5" height="140" rx="2.5" fill="#800D37"/>
+  <text x="934" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11" font-weight="800" fill="#800D37">05 · ANALYZE</text>
   <text x="934" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700" fill="#1F2937">Dashboard &amp; Reports</text>
   <text x="934" y="82" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" fill="#475569">Live KPIs, pivot analysis &amp;</text>
   <text x="934" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" fill="#475569">printable PDF summaries.</text>

@@ -61,15 +61,6 @@
             </div>
         </div>
 
-        <!-- Quick Section Navigation -->
-        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; background: #F8F9FB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 10px 14px; margin-bottom: 36px;">
-            <a href="#section-workflow" target="_self" style="background: #800D37; color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 700; padding: 8px 18px; border-radius: 10px;">Workflow</a>
-            <a href="#section-highlights" target="_self" style="background: #FFFFFF; color: #1F2937; border: 1px solid #E5E7EB; text-decoration: none; font-size: 13px; font-weight: 700; padding: 8px 18px; border-radius: 10px;">Key Highlights</a>
-            <a href="#section-screenshots" target="_self" style="background: #FFFFFF; color: #1F2937; border: 1px solid #E5E7EB; text-decoration: none; font-size: 13px; font-weight: 700; padding: 8px 18px; border-radius: 10px;">Screenshots</a>
-            <a href="#section-specs" target="_self" style="background: #FFFFFF; color: #1F2937; border: 1px solid #E5E7EB; text-decoration: none; font-size: 13px; font-weight: 700; padding: 8px 18px; border-radius: 10px;">Specs &amp; FAQs</a>
-            <a href="#section-releases" target="_self" style="background: #FFFFFF; color: #1F2937; border: 1px solid #E5E7EB; text-decoration: none; font-size: 13px; font-weight: 700; padding: 8px 18px; border-radius: 10px;">Releases</a>
-        </div>
-
         <!-- 2. End-to-End Spinning Workflow Diagram (Image) -->
         <div id="section-workflow" style="border-top: 1px solid #E5E7EB; border-bottom: 1px solid #E5E7EB; padding: 28px 0; margin-bottom: 44px;">
             <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 20px;">
@@ -82,8 +73,25 @@
             <img src="assets/spinning_workflow.svg" alt="Spinning Workflow Diagram" style="width: 100%; height: auto; display: block;" />
         </div>
 
+        <!-- Quick Section Navigation -->
+        <ul class="nav nav-pills" role="tablist" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; list-style: none; background: #F8F9FB; border: 1px solid #E5E7EB; border-radius: 14px; padding: 10px 14px; margin: 0 0 36px; --bs-nav-link-color: #1F2937; --bs-nav-link-hover-color: #800D37; --bs-nav-pills-link-active-bg: #800D37; --bs-nav-pills-link-active-color: #FFFFFF;">
+            <li class="nav-item" role="presentation">
+                <a class="nav-link active" id="tab-highlights" data-bs-toggle="pill" href="#section-highlights" role="tab" aria-controls="section-highlights" aria-selected="true" style="border-radius: 10px; font-size: 13px; font-weight: 700; padding: 8px 18px; text-decoration: none;">Key Highlights</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="tab-screenshots" data-bs-toggle="pill" href="#section-screenshots" role="tab" aria-controls="section-screenshots" aria-selected="false" style="border-radius: 10px; font-size: 13px; font-weight: 700; padding: 8px 18px; text-decoration: none;">Screenshots</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="tab-specs" data-bs-toggle="pill" href="#section-specs" role="tab" aria-controls="section-specs" aria-selected="false" style="border-radius: 10px; font-size: 13px; font-weight: 700; padding: 8px 18px; text-decoration: none;">Specs &amp; FAQs</a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="tab-releases" data-bs-toggle="pill" href="#section-releases" role="tab" aria-controls="section-releases" aria-selected="false" style="border-radius: 10px; font-size: 13px; font-weight: 700; padding: 8px 18px; text-decoration: none;">Releases</a>
+            </li>
+        </ul>
+
+        <div class="tab-content">
         <!-- 3. Key Highlights -->
-        <div id="section-highlights" style="margin-bottom: 44px;">
+        <div class="tab-pane fade show active" id="section-highlights" role="tabpanel" aria-labelledby="tab-highlights" style="margin-bottom: 44px;">
             <div style="margin-bottom: 20px;">
                 <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #800D37;">Capabilities</span>
                 <h2 style="font-size: 24px; font-weight: 800; margin: 4px 0 0; color: #1F2937;">Key Highlights</h2>
@@ -141,7 +149,7 @@
         </div>
 
         <!-- 4. Screenshots (One per row) -->
-        <div id="section-screenshots" style="margin-bottom: 44px;">
+        <div class="tab-pane fade" id="section-screenshots" role="tabpanel" aria-labelledby="tab-screenshots" style="margin-bottom: 44px;">
             <div style="margin-bottom: 20px;">
                 <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #800D37;">Preview</span>
                 <h2 style="font-size: 24px; font-weight: 800; margin: 4px 0 0; color: #1F2937;">Screenshots</h2>
@@ -149,7 +157,7 @@
 
             <div style="display: flex; flex-direction: column; gap: 24px;">
                 <div style="border: 1px solid #E5E7EB; border-radius: 18px; overflow: hidden; background: #FFFFFF; box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.22);">
-                    <img src="assets/spinning_dashboard.svg" alt="Spinning Dashboard" style="width: 100%; height: auto; display: block;" />
+                    <img src="assets/spinning_dashboard.png" alt="Spinning Dashboard" style="width: 100%; height: auto; display: block;" />
                     <div style="padding: 16px 22px; background: #F8F9FB; border-top: 1px solid #E5E7EB;">
                         <div style="font-size: 15px; font-weight: 800; color: #1F2937; margin-bottom: 2px;">Spinning Dashboard</div>
                         <div style="font-size: 13px; color: #475569;">Live KPIs, daily production trend, plan status &amp; shift charts, active MO progress, and machine status.</div>
@@ -157,7 +165,7 @@
                 </div>
 
                 <div style="border: 1px solid #E5E7EB; border-radius: 18px; overflow: hidden; background: #FFFFFF; box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.22);">
-                    <img src="assets/spinning_planning.svg" alt="Spinning Planning" style="width: 100%; height: auto; display: block;" />
+                    <img src="assets/spinning_planning.png" alt="Spinning Planning" style="width: 100%; height: auto; display: block;" />
                     <div style="padding: 16px 22px; background: #F8F9FB; border-top: 1px solid #E5E7EB;">
                         <div style="font-size: 15px; font-weight: 800; color: #1F2937; margin-bottom: 2px;">Spinning Planning</div>
                         <div style="font-size: 13px; color: #475569;">Fiber mixing ratios, yarn specifications, and stage-wise machine routing.</div>
@@ -165,7 +173,7 @@
                 </div>
 
                 <div style="border: 1px solid #E5E7EB; border-radius: 18px; overflow: hidden; background: #FFFFFF; box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.22);">
-                    <img src="assets/spinning_orders.svg" alt="Spinning Orders" style="width: 100%; height: auto; display: block;" />
+                    <img src="assets/spinning_orders.png" alt="Spinning Orders" style="width: 100%; height: auto; display: block;" />
                     <div style="padding: 16px 22px; background: #F8F9FB; border-top: 1px solid #E5E7EB;">
                         <div style="font-size: 15px; font-weight: 800; color: #1F2937; margin-bottom: 2px;">Spinning Orders &amp; Work Orders</div>
                         <div style="font-size: 13px; color: #475569;">Stage-wise execution with operator assignment and raw fiber consumption.</div>
@@ -173,7 +181,7 @@
                 </div>
 
                 <div style="border: 1px solid #E5E7EB; border-radius: 18px; overflow: hidden; background: #FFFFFF; box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.22);">
-                    <img src="assets/shift_production.svg" alt="Shift Production" style="width: 100%; height: auto; display: block;" />
+                    <img src="assets/shift_production.png" alt="Shift Production" style="width: 100%; height: auto; display: block;" />
                     <div style="padding: 16px 22px; background: #F8F9FB; border-top: 1px solid #E5E7EB;">
                         <div style="font-size: 15px; font-weight: 800; color: #1F2937; margin-bottom: 2px;">Shift Production</div>
                         <div style="font-size: 13px; color: #475569;">Start/pause/stop shift timers and log produced kg, fiber waste, and machine downtime minutes.</div>
@@ -181,25 +189,18 @@
                 </div>
 
                 <div style="border: 1px solid #E5E7EB; border-radius: 18px; overflow: hidden; background: #FFFFFF; box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.22);">
-                    <img src="assets/material_requisitions.svg" alt="Material Requisitions" style="width: 100%; height: auto; display: block;" />
+                    <img src="assets/material_requisitions.png" alt="Material Requisitions" style="width: 100%; height: auto; display: block;" />
                     <div style="padding: 16px 22px; background: #F8F9FB; border-top: 1px solid #E5E7EB;">
                         <div style="font-size: 15px; font-weight: 800; color: #1F2937; margin-bottom: 2px;">Material Requisitions</div>
                         <div style="font-size: 13px; color: #475569;">Raw fiber approval, stock issuance, and PO shortage flow.</div>
-                    </div>
-                </div>
-
-                <div style="border: 1px solid #E5E7EB; border-radius: 18px; overflow: hidden; background: #FFFFFF; box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.22);">
-                    <img src="assets/spinning_machines.svg" alt="Spinning Machines" style="width: 100%; height: auto; display: block;" />
-                    <div style="padding: 16px 22px; background: #F8F9FB; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 15px; font-weight: 800; color: #1F2937; margin-bottom: 2px;">Spinning Machines &amp; Stages</div>
-                        <div style="font-size: 13px; color: #475569;">Machine capacity, stage assignment, and live output tracking across the mill.</div>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- 5. Specs & FAQs -->
-        <div id="section-specs" style="display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 44px;">
+        <div class="tab-pane fade" id="section-specs" role="tabpanel" aria-labelledby="tab-specs" style="margin-bottom: 44px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 24px;">
             <div style="flex: 1 1 320px; background: #F8F9FB; border: 1px solid #E5E7EB; border-radius: 18px; padding: 26px; box-sizing: border-box;">
                 <h4 style="font-size: 17px; font-weight: 800; margin: 0 0 16px; color: #1F2937;">Technical Specifications</h4>
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
@@ -243,10 +244,11 @@
                     <div style="font-size: 13px; color: #475569; line-height: 1.55;">Confirmed shift entries aggregate produced kg, waste, and downtime directly onto the linked Spinning Order and dashboard.</div>
                 </div>
             </div>
+            </div>
         </div>
 
         <!-- 6. Releases -->
-        <div id="section-releases" style="background: #F8F9FB; border: 1px solid #E5E7EB; border-radius: 18px; padding: 26px; margin-bottom: 44px; box-sizing: border-box;">
+        <div class="tab-pane fade" id="section-releases" role="tabpanel" aria-labelledby="tab-releases" style="background: #F8F9FB; border: 1px solid #E5E7EB; border-radius: 18px; padding: 26px; margin-bottom: 44px; box-sizing: border-box;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
                 <span style="font-size: 16px; font-weight: 800; color: #1F2937;">Version 20.0.1.0.0</span>
                 <span style="background: #FDE8EF; color: #800D37; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px;">Current Release</span>
@@ -256,6 +258,7 @@
                 <li>Automated Spinning Orders, Work Orders, and Material Requisition workflow.</li>
                 <li>Shift Production tracking with Start/Pause/Stop timers, Spinning Dashboard, and Pivot/PDF reporting.</li>
             </ul>
+        </div>
         </div>
 
         <!-- 7. Footer CTA -->
@@ -285,4 +288,29 @@
         </div>
 
     </div>
+    <script>
+        (function () {
+            if (window.bootstrap) { return; }
+            var links = document.querySelectorAll('.nav-link[data-bs-toggle="pill"]');
+            var panes = document.querySelectorAll('.tab-content .tab-pane');
+            function activate(targetId) {
+                for (var link of links) {
+                    var isMatch = link.getAttribute('href') === targetId;
+                    link.classList.toggle('active', isMatch);
+                    link.style.background = isMatch ? '#800D37' : 'transparent';
+                    link.style.color = isMatch ? '#FFFFFF' : '#1F2937';
+                }
+                for (var pane of panes) {
+                    pane.style.display = ('#' + pane.id) === targetId ? 'block' : 'none';
+                }
+            }
+            for (var link of links) {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    activate(this.getAttribute('href'));
+                });
+            }
+            activate('#section-highlights');
+        })();
+    </script>
 </section>

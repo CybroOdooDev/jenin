@@ -1,6 +1,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from .production_planning import WEAVING_OPERATION_XML_IDS
+
 
 class MrpProduction(models.Model):
     _inherit = 'mrp.production'
@@ -98,6 +100,32 @@ class MrpProduction(models.Model):
                 'downtime_minutes': 0.0,
                 'state': 'draft',
             })
+
+    def _prepare_default_weaving_workorders(self):
+        self.ensure_one()
+        commands = []
+        for xml_id in WEAVING_OPERATION_XML_IDS:
+            operation = self.env.ref(xml_id, raise_if_not_found=False)
+            if not operation or not operation.workcenter_id:
+                continue
+            commands.append(fields.Command.create({
+                'name': operation.name,
+                'workcenter_id': operation.workcenter_id.id,
+                'operation_id': operation.id,
+                'sequence': operation.sequence,
+                'duration_expected': operation.time_cycle or operation.time_cycle_manual,
+            }))
+        return commands
+
+    def action_confirm(self):
+        res = super().action_confirm()
+        for mo in self:
+            if mo.is_weaving_order and not mo.production_planning_id and not mo.workorder_ids:
+                commands = mo._prepare_default_weaving_workorders()
+                if commands:
+                    mo.write({'workorder_ids': commands})
+                    mo.button_plan()
+        return res
 
     def _check_weaving_operator(self):
         for mo in self:

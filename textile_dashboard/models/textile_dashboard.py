@@ -187,11 +187,24 @@ class TextileDashboard(models.AbstractModel):
         DyeBatch = self.env.get('textile.dye.batch')
 
         open_qc_alerts = 0
+        qc_alerts_critical = 0
+        qc_alerts_high = 0
+        qc_alerts_normal = 0
         qc_alert_domain = [('company_id', '=', company_id)]
+        qc_alerts_critical_domain = list(qc_alert_domain)
+        qc_alerts_high_domain = list(qc_alert_domain)
+        qc_alerts_normal_domain = list(qc_alert_domain)
         if QualityAlert is not None:
             if 'stage_id' in QualityAlert._fields:
                 qc_alert_domain.append(('stage_id.done', '=', False))
             open_qc_alerts = QualityAlert.search_count(qc_alert_domain)
+            if 'priority' in QualityAlert._fields:
+                qc_alerts_critical_domain = qc_alert_domain + [('priority', '=', '3')]
+                qc_alerts_high_domain = qc_alert_domain + [('priority', '=', '2')]
+                qc_alerts_normal_domain = qc_alert_domain + [('priority', 'not in', ('2', '3'))]
+                qc_alerts_critical = QualityAlert.search_count(qc_alerts_critical_domain)
+                qc_alerts_high = QualityAlert.search_count(qc_alerts_high_domain)
+                qc_alerts_normal = QualityAlert.search_count(qc_alerts_normal_domain)
 
         pending_qc_checks = 0
         failed_qc_checks = 0
@@ -469,8 +482,11 @@ class TextileDashboard(models.AbstractModel):
                 'open_po_total': open_po_total,
                 'open_po_count': len(open_pos),
                 'pending_receipts': pending_receipts_count,
-                'open_qc_alerts': open_qc_alerts + failed_qc_checks,
+                'open_qc_alerts': open_qc_alerts,
                 'qc_alert_count': open_qc_alerts,
+                'qc_alerts_critical': qc_alerts_critical,
+                'qc_alerts_high': qc_alerts_high,
+                'qc_alerts_normal': qc_alerts_normal,
                 'failed_qc_checks': failed_qc_checks,
                 'pending_qc_checks': pending_qc_checks,
             },
@@ -510,6 +526,9 @@ class TextileDashboard(models.AbstractModel):
                 'open_pos': open_po_domain,
                 'pending_receipts': pending_receipts_domain,
                 'qc_alerts': qc_alert_domain,
+                'qc_alerts_critical': qc_alerts_critical_domain,
+                'qc_alerts_high': qc_alerts_high_domain,
+                'qc_alerts_normal': qc_alerts_normal_domain,
                 'qc_failed': qc_failed_domain,
                 'shortage_knit': [('id', 'in', shortage_knit_ids)],
                 'open_maintenance': maint_domain,

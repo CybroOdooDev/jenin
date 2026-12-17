@@ -11,6 +11,7 @@
                 <button name="action_view_production"
                         type="object"
                         class="oe_stat_button"
+                        icon="precision_manufacturing"
                         invisible="not production_id">
                     <field name="production_count" widget="statinfo"
                            string="Weaving Order"/>

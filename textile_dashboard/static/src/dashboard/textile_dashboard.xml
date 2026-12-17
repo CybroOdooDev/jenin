@@ -112,8 +112,8 @@
                         </div>
 
                         <div class="o_td_card o_td_kpi"
-                             t-att-class="{ 'o_td_clickable': installed.quality_alert or installed.quality_check }"
-                             t-on-click="() => installed.quality_alert ? this.openList('textile.quality.alert', 'Open Quality Alerts', domains.qc_alerts) : (installed.quality_check ? this.openList('textile.quality.check', 'Failed Quality Checks', domains.qc_failed) : null)">
+                             t-att-class="{ 'o_td_clickable': installed.quality_alert }"
+                             t-on-click="() => installed.quality_alert ? this.openList('textile.quality.alert', 'Open Quality Alerts', domains.qc_alerts) : null">
                             <div class="o_td_kpi_head">
                                 <span>Quality &amp; Lab Alerts</span>
                                 <span class="o_td_kpi_arrow">↗</span>
@@ -121,20 +121,19 @@
                             <div>
                                 <div class="o_td_kpi_value" t-att-class="{ 'o_td_danger': kpis.open_qc_alerts }"
                                      t-out="kpis.open_qc_alerts"/>
-                                <div class="o_td_chips">
-                                    <a href="#" class="o_td_chip o_td_chip_amber"
-                                       t-if="installed.quality_alert"
-                                       t-on-click.stop.prevent="() => this.openList('textile.quality.alert', 'Open Quality Alerts', domains.qc_alerts)">
-                                        <t t-out="kpis.qc_alert_count"/> alert<t t-if="kpis.qc_alert_count !== 1">s</t>
-                                    </a>
+                                <div class="o_td_chips" t-if="installed.quality_alert">
                                     <a href="#" class="o_td_chip o_td_chip_coral"
-                                       t-if="installed.quality_check"
-                                       t-on-click.stop.prevent="() => this.openList('textile.quality.check', 'Failed Quality Checks', domains.qc_failed)">
-                                        <t t-out="kpis.failed_qc_checks"/> failed
+                                       t-on-click.stop.prevent="() => this.openList('textile.quality.alert', 'Critical Quality Alerts', domains.qc_alerts_critical)">
+                                        <t t-out="kpis.qc_alerts_critical"/> critical
                                     </a>
-                                    <span class="o_td_chip o_td_chip_coral">
-                                        <t t-out="kpis.pending_qc_checks"/> check<t t-if="kpis.pending_qc_checks !== 1">s</t> pending
-                                    </span>
+                                    <a href="#" class="o_td_chip o_td_chip_amber"
+                                       t-on-click.stop.prevent="() => this.openList('textile.quality.alert', 'High Priority Quality Alerts', domains.qc_alerts_high)">
+                                        <t t-out="kpis.qc_alerts_high"/> high
+                                    </a>
+                                    <a href="#" class="o_td_chip o_td_chip_indigo"
+                                       t-on-click.stop.prevent="() => this.openList('textile.quality.alert', 'Normal &amp; Low Priority Quality Alerts', domains.qc_alerts_normal)">
+                                        <t t-out="kpis.qc_alerts_normal"/> normal
+                                    </a>
                                 </div>
                             </div>
                         </div>
