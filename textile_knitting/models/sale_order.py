@@ -20,11 +20,23 @@ class SaleOrder(models.Model):
         string='Knitting Programmes',
         compute='_compute_knitting_program_count',
     )
+    has_knitting_lines = fields.Boolean(
+        string='Has Knitting Lines',
+        compute='_compute_has_knitting_lines',
+    )
 
     @api.depends('order_line.knitting_program_id')
     def _compute_knitting_program_count(self):
         for order in self:
             order.knitting_program_count = len(order.order_line.mapped('knitting_program_id'))
+
+    @api.depends('order_line.textile_process_type', 'order_line.display_type')
+    def _compute_has_knitting_lines(self):
+        for order in self:
+            order.has_knitting_lines = any(
+                not line.display_type and line.textile_process_type == 'knitting'
+                for line in order.order_line
+            )
 
     def action_create_textile_plannings(self):
         res = super().action_create_textile_plannings()

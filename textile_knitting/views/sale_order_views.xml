@@ -9,8 +9,8 @@
                 <button name="action_view_knitting_programs"
                         type="object"
                         class="oe_stat_button"
-                        icon="fa-cogs"
-                        invisible="knitting_program_count == 0">
+                        icon="settings"
+                        invisible="(state != 'sale' or not has_knitting_lines) and knitting_program_count == 0">
                     <field name="knitting_program_count" widget="statinfo" string="Knitting"/>
                 </button>
             </xpath>

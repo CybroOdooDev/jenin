@@ -93,7 +93,7 @@ class KnittingProgram(models.Model):
     )
     expected_wastage_pct = fields.Float(
         string='Expected Wastage (%)',
-        default=2.0,
+        default=0.0,
         tracking=True,
         help='Expected knitting wastage percentage added on top of theoretical net yarn weight.',
     )

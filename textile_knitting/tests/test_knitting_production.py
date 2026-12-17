@@ -129,7 +129,6 @@ class TestKnittingProduction(KnittingTestCommon):
         self.assertAlmostEqual(mo.total_waste_qty, 2.0, places=2)
         expected_loss = 2.0 / 102.0 * 100.0
         self.assertAlmostEqual(mo.process_loss_pct, expected_loss, places=2)
-        self.assertAlmostEqual(mo.wastage_variance_pct, expected_loss - 2.0, places=2)
 
         mo.button_mark_done()
         self.assertEqual(mo.state, 'done')
@@ -191,3 +190,44 @@ class TestKnittingProduction(KnittingTestCommon):
                 'start_time': now,
                 'end_time': now - timedelta(minutes=10),
             })
+        with self.assertRaises(ValidationError):
+            self.env['knitting.machine.break'].create({
+                'production_id': mo.id,
+                'reason_id': self.break_reason.id,
+                'start_time': now + timedelta(minutes=10),
+            })
+        with self.assertRaises(ValidationError):
+            self.env['knitting.machine.break'].create({
+                'production_id': mo.id,
+                'reason_id': self.break_reason.id,
+                'start_time': now - timedelta(minutes=10),
+                'end_time': now + timedelta(minutes=10),
+            })
+
+    def test_07_machine_break_completed_order_validation(self):
+        self._add_stock(self.yarn_cotton, 200.0)
+        _prog, mo = self._create_confirmed_program_and_mo()
+        mo.action_start_knitting()
+        log = mo.production_log_ids
+        log.write({
+            'start_time': fields.Datetime.now() - timedelta(minutes=30),
+            'produced_qty': 100.0,
+        })
+        brk = self.env['knitting.machine.break'].create({
+            'production_id': mo.id,
+            'reason_id': self.break_reason.id,
+            'start_time': fields.Datetime.now() - timedelta(minutes=20),
+            'end_time': fields.Datetime.now() - timedelta(minutes=10),
+        })
+        mo.button_mark_done()
+        self.assertEqual(mo.state, 'done')
+
+        with self.assertRaises(ValidationError):
+            self.env['knitting.machine.break'].create({
+                'production_id': mo.id,
+                'reason_id': self.break_reason.id,
+                'start_time': fields.Datetime.now() - timedelta(minutes=5),
+            })
+
+        with self.assertRaises(ValidationError):
+            brk.write({'remarks': 'Updated after done'})

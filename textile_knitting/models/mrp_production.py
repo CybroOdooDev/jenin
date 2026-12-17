@@ -110,12 +110,7 @@ class MrpProduction(models.Model):
         string='Process Loss (%)',
         compute='_compute_knitting_metrics',
         store=True,
-    )
-    wastage_variance_pct = fields.Float(
-        string='Wastage Variance (%)',
-        compute='_compute_knitting_metrics',
-        store=True,
-        help='Difference between Actual Process Loss % and Expected Wastage % (positive means over allowance).',
+        help='Process Loss (%) = Total Waste Qty / (Total Logged Output + Total Waste Qty) * 100',
     )
     avg_rpm = fields.Float(
         string='Average RPM',
@@ -138,7 +133,6 @@ class MrpProduction(models.Model):
         'production_log_ids.waste_qty',
         'production_log_ids.rpm',
         'machine_break_ids.duration_minutes',
-        'expected_wastage_pct',
     )
     def _compute_knitting_metrics(self):
         for mo in self:
@@ -149,7 +143,6 @@ class MrpProduction(models.Model):
             mo.total_waste_qty = sum(logs.mapped('waste_qty'))
             total_input = mo.total_logged_qty + mo.total_waste_qty
             mo.process_loss_pct = (mo.total_waste_qty / total_input * 100.0) if total_input > 0 else 0.0
-            mo.wastage_variance_pct = (mo.process_loss_pct - mo.expected_wastage_pct) if total_input > 0 else 0.0
             rpm_logs = logs.filtered(lambda l: l.rpm > 0)
             mo.avg_rpm = (sum(rpm_logs.mapped('rpm')) / len(rpm_logs)) if rpm_logs else 0.0
             mo.break_count = len(breaks)

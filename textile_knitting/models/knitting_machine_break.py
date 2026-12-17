@@ -12,7 +12,7 @@ class KnittingMachineBreak(models.Model):
         string='Knitting Order',
         required=True,
         ondelete='cascade',
-        domain="[('production_type', '=', 'knitting')]",
+        domain="[('production_type', '=', 'knitting'), ('state', 'not in', ('done', 'cancel'))]",
     )
     program_id = fields.Many2one(
         'knitting.program',
@@ -82,8 +82,29 @@ class KnittingMachineBreak(models.Model):
                     vals['operator_id'] = mo.operator_id.id
         return super().create(vals_list)
 
+    def write(self, vals):
+        for rec in self:
+            if rec.production_id and rec.production_id.state in ('done', 'cancel'):
+                raise ValidationError(_(
+                    'Cannot modify a machine break for a completed or cancelled Knitting Order.'
+                ))
+        return super().write(vals)
+
+    @api.constrains('production_id')
+    def _check_production_state(self):
+        for rec in self:
+            if rec.production_id and rec.production_id.state in ('done', 'cancel'):
+                raise ValidationError(_(
+                    'Cannot record a machine break for a completed or cancelled Knitting Order.'
+                ))
+
     @api.constrains('start_time', 'end_time')
     def _check_times(self):
+        now = fields.Datetime.now()
         for rec in self:
+            if rec.start_time and rec.start_time > now:
+                raise ValidationError(_('Break Start Time cannot be in the future.'))
+            if rec.end_time and rec.end_time > now:
+                raise ValidationError(_('Break End Time cannot be in the future.'))
             if rec.start_time and rec.end_time and rec.end_time <= rec.start_time:
                 raise ValidationError(_('Break End Time must be later than Start Time.'))
