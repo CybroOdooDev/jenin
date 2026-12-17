@@ -5,7 +5,7 @@
     'summary': 'Shades, lab dips, dye recipes, approvals and dyeing orders',
     'category': 'Manufacturing',
     'author': 'Shabeer',
-    'depends': ['textile_base'],
+    'depends': ['textile_base', 'textile_purchase'],
     'data': [
         'security/textile_security.xml',
         'security/ir.access.csv',

@@ -32,7 +32,7 @@ class KnittingProgram(models.Model):
     bom_id = fields.Many2one(
         'mrp.bom',
         string='Bill of Materials',
-        domain="[('company_id', 'in', (False, company_id)), ('type', '=', 'normal'), ('product_tmpl_id.material_type', '=', 'greige_fabric')]",
+        domain="[('company_id', 'in', (False, company_id)), ('type', '=', 'normal'), '|', ('product_id', '=', product_id), '&', ('product_id', '=', False), ('product_tmpl_id.product_variant_ids', '=', product_id)]",
         tracking=True,
         help='Optional BoM to auto-fill and scale yarn requirements by Planned Quantity.',
     )
@@ -747,17 +747,6 @@ class KnittingProgram(models.Model):
             self.bom_id = False
             return
         self.uom_id = self.product_id.uom_id
-        bom = self.env['mrp.bom']._bom_find(
-            self.product_id,
-            company_id=self.company_id.id,
-            bom_type='normal',
-        )[self.product_id]
-        self.bom_id = bom
-        if bom:
-            if not self.planned_qty or self.planned_qty <= 0:
-                self.planned_qty = bom.product_qty
-                self.uom_id = bom.uom_id
-            self._populate_yarn_lines_from_bom()
         if self._is_batch_assignment_enabled() and self.machine_id:
             cap = self._get_machine_batch_capacity(self.machine_id)
             if cap > 0:

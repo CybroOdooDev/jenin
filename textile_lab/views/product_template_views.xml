@@ -3,11 +3,11 @@
     <record id="product_template_form_view_textile_lab" model="ir.ui.view">
         <field name="name">product.template.form.textile.lab</field>
         <field name="model">product.template</field>
-        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="inherit_id" ref="textile_base.product_template_view_form_textile"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='categ_id']" position="after">
-                <field name="material_kind" invisible="not is_material"/>
-                <field name="dye_class_id" invisible="not is_material or material_kind != 'dye'"/>
+            <xpath expr="//field[@name='fabric_type_id']" position="after">
+                <field name="material_kind" invisible="material_type != 'dyes_chemicals'"/>
+                <field name="dye_class_id" invisible="material_type != 'dyes_chemicals' or material_kind != 'dye'"/>
             </xpath>
         </field>
     </record>

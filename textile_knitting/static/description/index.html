@@ -1,37 +1,92 @@
-<section class="oe_container" style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; line-height: 1.5; max-width: 1140px; margin: 0 auto; padding: 24px 16px;">
+<section class="oe_container"
+    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; line-height: 1.5; max-width: 1140px; margin: 0 auto; padding: 24px 16px;">
+    <style>
+        .oe_container, .oe_container * { box-sizing: border-box; }
+        .oe_container .row { display: flex; flex-wrap: wrap; margin-left: -8px; margin-right: -8px; }
+        .oe_container .row > [class*="col"] { padding-left: 8px; padding-right: 8px; margin-bottom: 16px; }
+        .oe_container .col-lg-7 { flex: 0 0 58.3333%; max-width: 58.3333%; }
+        .oe_container .col-lg-5 { flex: 0 0 41.6667%; max-width: 41.6667%; }
+        .oe_container .col-lg-4 { flex: 0 0 33.3333%; max-width: 33.3333%; }
+        .oe_container .col-lg-8 { flex: 0 0 66.6667%; max-width: 66.6667%; }
+        .oe_container .row-cols-lg-5 > .col { flex: 0 0 20%; max-width: 20%; }
+        .oe_container .d-flex { display: flex; }
+        .oe_container .d-inline-block { display: inline-block; }
+        .oe_container .flex-column { flex-direction: column; }
+        .oe_container .flex-wrap { flex-wrap: wrap; }
+        .oe_container .justify-content-between { justify-content: space-between; }
+        .oe_container .justify-content-center { justify-content: center; }
+        .oe_container .align-items-center { align-items: center; }
+        .oe_container .align-items-end { align-items: flex-end; }
+        .oe_container .align-items-stretch { align-items: stretch; }
+        .oe_container .w-100 { width: 100%; }
+        .oe_container .gap-2 { gap: 8px; }
+        .oe_container .mb-1 { margin-bottom: 4px; }
+        .oe_container .mb-2 { margin-bottom: 8px; }
+        .oe_container .mb-3 { margin-bottom: 16px; }
+        .oe_container .mb-4 { margin-bottom: 24px; }
+        .oe_container .pt-2 { padding-top: 8px; }
+        .oe_container .pb-3 { padding-bottom: 16px; }
+        .oe_container .text-end { text-align: right; }
+        .oe_container .text-lg-end { text-align: right; }
+        .oe_container .fw-semibold { font-weight: 600; }
+        .oe_container .img-fluid { max-width: 100%; height: auto; }
+        .oe_container .table { width: 100%; border-collapse: collapse; }
+        .oe_container .table td { border-bottom: 1px solid #e2e8f0; }
+        .oe_container .nav-pills { list-style: none; margin: 0; }
+        .oe_container .nav-pills .nav-link { display: inline-block; text-decoration: none; color: #800D37; }
+        .oe_container .nav-pills .nav-link.active { background: #800D37; color: #ffffff; }
+        .oe_container .tab-content > .tab-pane { display: none; }
+        .oe_container .tab-content > .tab-pane.active { display: block; }
+        @media (max-width: 992px) {
+            .oe_container .col-lg-7, .oe_container .col-lg-5, .oe_container .col-lg-4, .oe_container .col-lg-8 { flex: 0 0 100%; max-width: 100%; }
+            .oe_container .row-cols-lg-5 > .col { flex: 0 0 50%; max-width: 50%; }
+            .oe_container .text-lg-end { text-align: left; }
+        }
+        @media (max-width: 600px) {
+            .oe_container .row-cols-lg-5 > .col { flex: 0 0 100%; max-width: 100%; }
+        }
+    </style>
 
     <!-- HERO SECTION -->
     <div class="row g-3 mb-4 align-items-stretch">
         <!-- Left Hero Card -->
         <div class="col-lg-7 d-flex">
-            <div class="w-100 d-flex flex-column justify-content-between" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 32px;">
+            <div class="w-100 d-flex flex-column justify-content-between"
+                style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 32px;">
                 <div>
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                        <span style="background: #0d9488; color: #ffffff; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px;">
+                        <span
+                            style="background: #800D37; color: #ffffff; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px;">
                             TEXTILE ERP &middot; ODOO 20
                         </span>
-                        <span style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px;">
-                            Community &amp; Enterprise
+                        <span
+                            style="background: #ffffff; color: #334155; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px;">
+                            Community
                         </span>
                     </div>
 
-                    <h1 style="font-size: 34px; font-weight: 800; color: #0f172a; margin: 0 0 12px 0; letter-spacing: -0.02em;">
+                    <h1
+                        style="font-size: 34px; font-weight: 800; color: #0f172a; margin: 0 0 12px 0; letter-spacing: -0.02em;">
                         Textile Knitting
                     </h1>
 
                     <p style="font-size: 15px; color: #475569; margin: 0 0 24px 0; max-width: 560px;">
-                        Plan weft and warp knitting programmes, calculate yarn and GSM weights, split batches into Knitting Orders, log machine runs and stoppages, and monitor mill performance in real time.
+                        End-to-end knitting operations management covering weft and warp programmes, batch-split Knitting
+                        Orders, production logs, machine breaks, material requisitions, and live analytics.
                     </p>
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
-                    <span style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px;">
+                    <span
+                        style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px;">
                         Weft &amp; Warp Programmes
                     </span>
-                    <span style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px;">
+                    <span
+                        style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px;">
                         Machine Logs &amp; Breaks
                     </span>
-                    <span style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px;">
+                    <span
+                        style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px;">
                         Pivot, PDF &amp; XLSX Reports
                     </span>
                 </div>
@@ -40,9 +95,11 @@
 
         <!-- Right At A Glance Card -->
         <div class="col-lg-5 d-flex">
-            <div class="w-100 d-flex flex-column justify-content-between" style="background: linear-gradient(135deg, #0b1e33 0%, #0f2e4c 55%, #0d6e6e 100%); border-radius: 18px; padding: 28px; color: #ffffff;">
+            <div class="w-100 d-flex flex-column justify-content-between"
+                style="background: linear-gradient(135deg, #5B0626 0%, #800D37 55%, #9E1A4C 100%); border-radius: 18px; padding: 28px; color: #ffffff;">
                 <div class="mb-3">
-                    <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5eead4; margin-bottom: 4px;">
+                    <div
+                        style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #FBCFE8; margin-bottom: 4px;">
                         AT A GLANCE
                     </div>
                     <h2 style="font-size: 20px; font-weight: 700; color: #ffffff; margin: 0;">
@@ -51,21 +108,34 @@
                 </div>
 
                 <div class="d-flex flex-column gap-2">
-                    <div class="d-flex justify-content-between align-items-center" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 11px 16px;">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 11px 16px;">
                         <span style="font-size: 13px; font-weight: 600; color: #f8fafc;">Knitting Planning</span>
-                        <span style="background: rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;">GSM &amp; Yarn Calc</span>
+                        <span
+                            style="background: rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;">GSM
+                            &amp; Yarn Calc</span>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 11px 16px;">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 11px 16px;">
                         <span style="font-size: 13px; font-weight: 600; color: #f8fafc;">Knitting Orders</span>
-                        <span style="background: rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;">Batch Splitting</span>
+                        <span
+                            style="background: rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;">Batch
+                            Splitting</span>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 11px 16px;">
-                        <span style="font-size: 13px; font-weight: 600; color: #f8fafc;">Logs &amp; Machine Breaks</span>
-                        <span style="background: rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;">RPM, Output &amp; Waste</span>
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 11px 16px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #f8fafc;">Logs &amp; Machine
+                            Breaks</span>
+                        <span
+                            style="background: rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;">RPM,
+                            Output &amp; Waste</span>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 11px 16px;">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 11px 16px;">
                         <span style="font-size: 13px; font-weight: 600; color: #f8fafc;">Material Requisitions</span>
-                        <span style="background: rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;">Stock &amp; PO Link</span>
+                        <span
+                            style="background: rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;">Stock
+                            &amp; PO Link</span>
                     </div>
                 </div>
             </div>
@@ -76,7 +146,8 @@
     <div class="mb-4 pt-2">
         <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
             <div>
-                <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0d9488; margin-bottom: 2px;">
+                <div
+                    style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #800D37; margin-bottom: 2px;">
                     WORKFLOW
                 </div>
                 <h2 style="font-size: 22px; font-weight: 800; color: #0f172a; margin: 0;">
@@ -90,38 +161,63 @@
 
         <div class="row g-3 row-cols-1 row-cols-md-3 row-cols-lg-5">
             <div class="col d-flex">
-                <div class="w-100" style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #0f2942; border-radius: 12px; padding: 16px;">
-                    <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">01 &middot; PLAN</div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Knitting Planning</div>
-                    <div style="font-size: 12px; color: #475569; margin: 0;">Fabric specs, knit structures, GSM/width &amp; yarn lines.</div>
+                <div class="w-100"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #800D37; border-radius: 12px; padding: 16px;">
+                    <div
+                        style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">
+                        01 &middot; PLAN</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Knitting
+                        Planning</div>
+                    <div style="font-size: 12px; color: #475569; margin: 0;">Fabric specs, knit structures, GSM/width
+                        &amp; yarn lines.</div>
                 </div>
             </div>
             <div class="col d-flex">
-                <div class="w-100" style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #0f2942; border-radius: 12px; padding: 16px;">
-                    <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">02 &middot; ISSUE</div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Material Requisition</div>
-                    <div style="font-size: 12px; color: #475569; margin: 0;">Request required yarns &amp; trigger purchase orders.</div>
+                <div class="w-100"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #800D37; border-radius: 12px; padding: 16px;">
+                    <div
+                        style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">
+                        02 &middot; ISSUE</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Material
+                        Requisition</div>
+                    <div style="font-size: 12px; color: #475569; margin: 0;">Request required yarns &amp; trigger
+                        purchase orders.</div>
                 </div>
             </div>
             <div class="col d-flex">
-                <div class="w-100" style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #0f2942; border-radius: 12px; padding: 16px;">
-                    <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">03 &middot; EXECUTE</div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Knitting Orders</div>
-                    <div style="font-size: 12px; color: #475569; margin: 0;">Batch-split MOs assigned to weft or warp machines.</div>
+                <div class="w-100"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #800D37; border-radius: 12px; padding: 16px;">
+                    <div
+                        style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">
+                        03 &middot; EXECUTE</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Knitting Orders
+                    </div>
+                    <div style="font-size: 12px; color: #475569; margin: 0;">Batch-split MOs assigned to weft or warp
+                        machines.</div>
                 </div>
             </div>
             <div class="col d-flex">
-                <div class="w-100" style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #0f2942; border-radius: 12px; padding: 16px;">
-                    <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">04 &middot; LOG</div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Logs &amp; Breaks</div>
-                    <div style="font-size: 12px; color: #475569; margin: 0;">Record RPM, run hours, output, waste &amp; stoppages.</div>
+                <div class="w-100"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #800D37; border-radius: 12px; padding: 16px;">
+                    <div
+                        style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">
+                        04 &middot; LOG</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Logs &amp;
+                        Breaks</div>
+                    <div style="font-size: 12px; color: #475569; margin: 0;">Record RPM, run hours, output, waste &amp;
+                        stoppages.</div>
                 </div>
             </div>
             <div class="col d-flex">
-                <div class="w-100" style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #0f2942; border-radius: 12px; padding: 16px;">
-                    <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">05 &middot; ANALYZE</div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Dashboard &amp; Reports</div>
-                    <div style="font-size: 12px; color: #475569; margin: 0;">Live KPIs, pivot analysis &amp; printable PDF/XLSX reports.</div>
+                <div class="w-100"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #800D37; border-radius: 12px; padding: 16px;">
+                    <div
+                        style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #64748b; text-transform: uppercase; margin-bottom: 4px;">
+                        05 &middot; ANALYZE</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Dashboard &amp;
+                        Reports</div>
+                    <div style="font-size: 12px; color: #475569; margin: 0;">Live KPIs, pivot analysis &amp; printable
+                        PDF/XLSX reports.</div>
                 </div>
             </div>
         </div>
@@ -130,24 +226,33 @@
     <!-- TABBED NAVIGATION -->
     <div class="mb-4">
         <div class="d-flex justify-content-center mb-4">
-            <ul class="nav nav-pills flex-wrap justify-content-center gap-2" id="knittingTabs" role="tablist" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 8px 14px; width: 100%; max-width: 760px;">
+            <ul class="nav nav-pills flex-wrap justify-content-center gap-2" id="knittingTabs" role="tablist"
+                style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 8px 14px; width: 100%; max-width: 760px;">
                 <li class="nav-item" role="presentation">
-                    <a class="nav-link active" id="tab-highlights" data-bs-toggle="pill" href="#pane-highlights" role="tab" aria-controls="pane-highlights" aria-selected="true" style="font-size: 13px; font-weight: 600; border-radius: 10px; padding: 8px 18px;">
+                    <a class="nav-link active" id="tab-highlights" data-bs-toggle="pill" href="#pane-highlights"
+                        role="tab" aria-controls="pane-highlights" aria-selected="true"
+                        style="font-size: 13px; font-weight: 600; border-radius: 10px; padding: 8px 18px;">
                         Key Highlights
                     </a>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <a class="nav-link" id="tab-screenshots" data-bs-toggle="pill" href="#pane-screenshots" role="tab" aria-controls="pane-screenshots" aria-selected="false" style="font-size: 13px; font-weight: 600; color: #0d9488; border-radius: 10px; padding: 8px 18px;">
+                    <a class="nav-link" id="tab-screenshots" data-bs-toggle="pill" href="#pane-screenshots" role="tab"
+                        aria-controls="pane-screenshots" aria-selected="false"
+                        style="font-size: 13px; font-weight: 600; border-radius: 10px; padding: 8px 18px;">
                         Screenshots
                     </a>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <a class="nav-link" id="tab-specs" data-bs-toggle="pill" href="#pane-specs" role="tab" aria-controls="pane-specs" aria-selected="false" style="font-size: 13px; font-weight: 600; color: #0d9488; border-radius: 10px; padding: 8px 18px;">
+                    <a class="nav-link" id="tab-specs" data-bs-toggle="pill" href="#pane-specs" role="tab"
+                        aria-controls="pane-specs" aria-selected="false"
+                        style="font-size: 13px; font-weight: 600; border-radius: 10px; padding: 8px 18px;">
                         Specs &amp; FAQs
                     </a>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <a class="nav-link" id="tab-releases" data-bs-toggle="pill" href="#pane-releases" role="tab" aria-controls="pane-releases" aria-selected="false" style="font-size: 13px; font-weight: 600; color: #0d9488; border-radius: 10px; padding: 8px 18px;">
+                    <a class="nav-link" id="tab-releases" data-bs-toggle="pill" href="#pane-releases" role="tab"
+                        aria-controls="pane-releases" aria-selected="false"
+                        style="font-size: 13px; font-weight: 600; border-radius: 10px; padding: 8px 18px;">
                         Releases
                     </a>
                 </li>
@@ -156,53 +261,72 @@
 
         <div class="tab-content" id="knittingTabsContent">
             <!-- KEY HIGHLIGHTS PANE -->
-            <div class="tab-pane fade show active" id="pane-highlights" role="tabpanel" aria-labelledby="tab-highlights">
+            <div class="tab-pane fade show active" id="pane-highlights" role="tabpanel"
+                aria-labelledby="tab-highlights">
                 <div class="row g-3">
                     <div class="col-lg-4 col-md-6 d-flex">
-                        <div class="w-100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Programme &amp; Yarn Planning</h3>
+                        <div class="w-100"
+                            style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
+                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Programme
+                                &amp; Yarn Planning</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Define tubular, open-width, or piece fabrics with target GSM, width, knit structure, BoM scaling, and expected wastage percentages.
+                                Define tubular, open-width, or piece fabrics with target GSM, width, knit structure, BoM
+                                scaling, and expected wastage percentages.
                             </p>
                         </div>
                     </div>
                     <div class="col-lg-4 col-md-6 d-flex">
-                        <div class="w-100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Batch-Split Knitting Orders</h3>
+                        <div class="w-100"
+                            style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
+                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">
+                                Batch-Split Knitting Orders</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Generate single or batch-split Knitting Orders from confirmed programmes across weft and warp knitting work centers.
+                                Generate single or batch-split Knitting Orders from confirmed programmes across weft and
+                                warp knitting work centers.
                             </p>
                         </div>
                     </div>
                     <div class="col-lg-4 col-md-6 d-flex">
-                        <div class="w-100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Production Logs &amp; Breaks</h3>
+                        <div class="w-100"
+                            style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
+                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Production
+                                Logs &amp; Breaks</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Start, pause, and complete operator run logs with duration timers, machine RPM, produced qty, waste, and categorized machine breaks.
+                                Start, pause, and complete operator run logs with duration timers, machine RPM, produced
+                                qty, waste, and categorized machine breaks.
                             </p>
                         </div>
                     </div>
                     <div class="col-lg-4 col-md-6 d-flex">
-                        <div class="w-100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Material Requisitions</h3>
+                        <div class="w-100"
+                            style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
+                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Material
+                                Requisitions</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Submit yarn requisition slips with approval workflows, internal stock transfers, shortage detection, and direct Purchase Order linkage.
+                                Submit yarn requisition slips with approval workflows, internal stock transfers,
+                                shortage detection, and direct Purchase Order linkage.
                             </p>
                         </div>
                     </div>
                     <div class="col-lg-4 col-md-6 d-flex">
-                        <div class="w-100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Live Knitting Dashboard</h3>
+                        <div class="w-100"
+                            style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
+                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Live
+                                Knitting Dashboard</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Real-time KPIs for programme allocation, order completion, top greige fabrics, machine run hours, downtime, and process loss.
+                                Real-time KPIs for programme allocation, order completion, top greige fabrics, machine
+                                run hours, downtime, and process loss.
                             </p>
                         </div>
                     </div>
                     <div class="col-lg-4 col-md-6 d-flex">
-                        <div class="w-100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Pivot, PDF &amp; XLSX Reporting</h3>
+                        <div class="w-100"
+                            style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px;">
+                            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Pivot, PDF
+                                &amp; XLSX Reporting</h3>
                             <p style="font-size: 13px; color: #475569; margin: 0;">
-                                Built-in Pivot/Graph analysis across programmes, orders, logs, breaks, and requisitions plus wizard-driven PDF and Excel exports.
+                                Built-in Pivot/Graph analysis across programmes, orders, logs, breaks, and requisitions
+                                plus wizard-driven PDF and Excel exports.
                             </p>
                         </div>
                     </div>
@@ -211,89 +335,177 @@
 
             <!-- SCREENSHOTS PANE -->
             <div class="tab-pane fade" id="pane-screenshots" role="tabpanel" aria-labelledby="tab-screenshots">
-                <div class="mb-4" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
-                    <div style="background: #0f2942; color: #ffffff; padding: 12px 20px; font-size: 13px; font-weight: 600;">
-                        Textile Management &middot; Knitting &middot; Dashboard
-                    </div>
-                    <div style="padding: 20px; background: #f8fafc;">
-                        <div class="row g-3 mb-3">
-                            <div class="col-3">
-                                <div style="height: 64px; background: #1e3a5f; border-radius: 10px;"></div>
-                            </div>
-                            <div class="col-3">
-                                <div style="height: 64px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;"></div>
-                            </div>
-                            <div class="col-3">
-                                <div style="height: 64px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;"></div>
-                            </div>
-                            <div class="col-3">
-                                <div style="height: 64px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;"></div>
-                            </div>
-                        </div>
-                        <div class="row g-3 mb-3">
-                            <div class="col-6">
-                                <div style="height: 110px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;"></div>
-                            </div>
-                            <div class="col-6">
-                                <div style="height: 110px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;"></div>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center justify-content-center" style="height: 84px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #64748b; font-size: 14px; font-weight: 600;">
-                            Knitting Dashboard &mdash; Screenshot Placeholder
+                <!-- Screenshot 1: Dashboard -->
+                <div class="mb-4"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
+                            Dashboard
                         </div>
                     </div>
-                    <div style="padding: 16px 20px; background: #ffffff; border-top: 1px solid #e2e8f0;">
-                        <div style="font-size: 14px; font-weight: 700; color: #0f172a; margin-bottom: 2px;">Knitting Dashboard</div>
-                        <div style="font-size: 12px; color: #64748b;">Live KPIs, order status breakdown, top greige fabrics, machine run hours, and process loss tracking.</div>
+                    <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
+                        <img src="assets/screenshots/knitting_dashboard.jpg" alt="Dashboard" class="img-fluid w-100"
+                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                    </div>
+                    <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
+                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Dashboard
+                        </h3>
+                        <p style="font-size: 14px; color: #475569; margin: 0;">
+                            Monitor active knitting plans, order completion stages, top greige fabrics, yarn shortages,
+                            machine run hours, and process loss in real time.
+                        </p>
                     </div>
                 </div>
 
-                <div class="row g-3">
-                    <div class="col-md-6 d-flex">
-                        <div class="w-100" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
-                            <div style="background: #0f2942; color: #ffffff; padding: 10px 18px; font-size: 12px; font-weight: 600;">
-                                Knitting &middot; Knitting Planning
-                            </div>
-                            <div style="padding: 16px; background: #f8fafc;">
-                                <div class="d-flex gap-2 mb-3">
-                                    <div style="width: 72px; height: 22px; background: #0d9488; border-radius: 6px;"></div>
-                                    <div style="width: 72px; height: 22px; background: #e2e8f0; border-radius: 6px;"></div>
-                                </div>
-                                <div class="row g-2">
-                                    <div class="col-6"><div style="height: 18px; background: #e2e8f0; border-radius: 4px;"></div></div>
-                                    <div class="col-6"><div style="height: 18px; background: #e2e8f0; border-radius: 4px;"></div></div>
-                                    <div class="col-6"><div style="height: 18px; background: #e2e8f0; border-radius: 4px;"></div></div>
-                                    <div class="col-6"><div style="height: 18px; background: #e2e8f0; border-radius: 4px;"></div></div>
-                                </div>
-                            </div>
-                            <div style="padding: 14px 18px; background: #ffffff; border-top: 1px solid #e2e8f0;">
-                                <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 2px;">Knitting Programmes</div>
-                                <div style="font-size: 12px; color: #64748b;">Plan weft &amp; warp programmes with GSM, width, knit structure, and yarn lines.</div>
-                            </div>
+                <!-- Screenshot 2: Knitting Planning -->
+                <div class="mb-4"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
+                            Knitting Planning
                         </div>
                     </div>
-                    <div class="col-md-6 d-flex">
-                        <div class="w-100" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
-                            <div style="background: #0f2942; color: #ffffff; padding: 10px 18px; font-size: 12px; font-weight: 600;">
-                                Knitting &middot; Orders &amp; Production Logs
-                            </div>
-                            <div style="padding: 16px; background: #f8fafc;">
-                                <div class="d-flex gap-2 mb-3">
-                                    <div style="width: 72px; height: 22px; background: #0f2942; border-radius: 6px;"></div>
-                                    <div style="width: 72px; height: 22px; background: #e2e8f0; border-radius: 6px;"></div>
-                                </div>
-                                <div class="row g-2">
-                                    <div class="col-6"><div style="height: 18px; background: #e2e8f0; border-radius: 4px;"></div></div>
-                                    <div class="col-6"><div style="height: 18px; background: #e2e8f0; border-radius: 4px;"></div></div>
-                                    <div class="col-6"><div style="height: 18px; background: #e2e8f0; border-radius: 4px;"></div></div>
-                                    <div class="col-6"><div style="height: 18px; background: #e2e8f0; border-radius: 4px;"></div></div>
-                                </div>
-                            </div>
-                            <div style="padding: 14px 18px; background: #ffffff; border-top: 1px solid #e2e8f0;">
-                                <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 2px;">Knitting Orders &amp; Logs</div>
-                                <div style="font-size: 12px; color: #64748b;">Batch-split MOs with operator run timers, RPM, waste, and break tracking.</div>
-                            </div>
+                    <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
+                        <img src="assets/screenshots/knitting_planning.png" alt="Knitting Planning"
+                            class="img-fluid w-100"
+                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                    </div>
+                    <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
+                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Knitting Planning
+                        </h3>
+                        <p style="font-size: 14px; color: #475569; margin: 0;">
+                            Configure weft and warp knitting programmes with target GSM, fabric width, knit structure,
+                            expected wastage, and automated BoM yarn scaling.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Screenshot 3: Knitting Orders -->
+                <div class="mb-4"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
+                            Knitting Orders
                         </div>
+                    </div>
+                    <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
+                        <img src="assets/screenshots/knitting_orders.png" alt="Knitting Orders"
+                            class="img-fluid w-100"
+                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                    </div>
+                    <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
+                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Knitting Orders
+                        </h3>
+                        <p style="font-size: 14px; color: #475569; margin: 0;">
+                            Split confirmed programmes into single or multi-batch Knitting Orders assigned to dedicated
+                            weft and warp knitting work centers.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Screenshot 4: Production Logs -->
+                <div class="mb-4"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
+                            Production Logs
+                        </div>
+                    </div>
+                    <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
+                        <img src="assets/screenshots/production_logs.png" alt="Production Logs"
+                            class="img-fluid w-100"
+                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                    </div>
+                    <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
+                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Production Logs
+                        </h3>
+                        <p style="font-size: 14px; color: #475569; margin: 0;">
+                            Start, pause, and complete operator run logs with duration timers, machine RPM, produced
+                            greige weight, and wastage tracking.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Screenshot 5: Machine Breaks -->
+                <div class="mb-4"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
+                            Machine Breaks
+                        </div>
+                    </div>
+                    <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
+                        <img src="assets/screenshots/machine_breaks.png" alt="Machine Breaks"
+                            class="img-fluid w-100"
+                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                    </div>
+                    <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
+                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Machine Breaks
+                        </h3>
+                        <p style="font-size: 14px; color: #475569; margin: 0;">
+                            Log and categorize machine stoppages, yarn breakages, and downtime durations linked directly
+                            to knitting runs and work centers.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Screenshot 6: Material Requisitions -->
+                <div class="mb-4"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
+                            Material Requisitions
+                        </div>
+                    </div>
+                    <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
+                        <img src="assets/screenshots/material_requisitions.png" alt="Material Requisitions"
+                            class="img-fluid w-100"
+                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                    </div>
+                    <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
+                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Material Requisitions
+                        </h3>
+                        <p style="font-size: 14px; color: #475569; margin: 0;">
+                            Submit yarn requisition slips with approval workflows, internal warehouse transfers,
+                            shortage detection, and direct Purchase Order linkage.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Screenshot 7: Reporting -->
+                <div class="mb-2"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);">
+                    <div class="d-flex justify-content-between align-items-center"
+                        style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 12px 20px;">
+                        <div style="font-size: 13px; font-weight: 600; color: #475569;">
+                            Reporting
+                        </div>
+                    </div>
+                    <div style="padding: 16px 20px 12px 20px; background: #ffffff;">
+                        <img src="assets/screenshots/knitting_reporting.png" alt="Reporting"
+                            class="img-fluid w-100"
+                            style="border-radius: 10px; border: 1px solid #e2e8f0; display: block;" />
+                    </div>
+                    <div style="padding: 16px 24px 20px 24px; background: #ffffff; border-top: 1px solid #f1f5f9;">
+                        <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 6px 0;">
+                            Reporting
+                        </h3>
+                        <p style="font-size: 14px; color: #475569; margin: 0;">
+                            Analyze production output, machine efficiency, downtime, and yarn consumption with
+                            interactive Pivot/Graph views and PDF/XLSX exports.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -302,29 +514,40 @@
             <div class="tab-pane fade" id="pane-specs" role="tabpanel" aria-labelledby="tab-specs">
                 <div class="row g-3">
                     <div class="col-lg-5 d-flex">
-                        <div class="w-100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px;">
-                            <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">Technical Specifications</h3>
+                        <div class="w-100"
+                            style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px;">
+                            <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">Technical
+                                Specifications</h3>
                             <table class="table table-sm mb-0" style="font-size: 13px;">
                                 <tbody>
                                     <tr>
                                         <td style="color: #64748b; border-color: #e2e8f0; padding: 10px 0;">Version</td>
-                                        <td class="text-end fw-semibold" style="color: #0f172a; border-color: #e2e8f0; padding: 10px 0;">20.0.1.0.0</td>
+                                        <td class="text-end fw-semibold"
+                                            style="color: #0f172a; border-color: #e2e8f0; padding: 10px 0;">20.0.1.0.0
+                                        </td>
                                     </tr>
                                     <tr>
                                         <td style="color: #64748b; border-color: #e2e8f0; padding: 10px 0;">Edition</td>
-                                        <td class="text-end fw-semibold" style="color: #0f172a; border-color: #e2e8f0; padding: 10px 0;">Community &amp; Enterprise</td>
+                                        <td class="text-end fw-semibold"
+                                            style="color: #0f172a; border-color: #e2e8f0; padding: 10px 0;">Community</td>
                                     </tr>
                                     <tr>
                                         <td style="color: #64748b; border-color: #e2e8f0; padding: 10px 0;">Hosting</td>
-                                        <td class="text-end fw-semibold" style="color: #0f172a; border-color: #e2e8f0; padding: 10px 0;">On Premise &middot; Odoo.sh</td>
+                                        <td class="text-end fw-semibold"
+                                            style="color: #0f172a; border-color: #e2e8f0; padding: 10px 0;">On Premise
+                                            &middot; Odoo.sh</td>
                                     </tr>
                                     <tr>
                                         <td style="color: #64748b; border-color: #e2e8f0; padding: 10px 0;">License</td>
-                                        <td class="text-end fw-semibold" style="color: #0f172a; border-color: #e2e8f0; padding: 10px 0;">LGPL-3</td>
+                                        <td class="text-end fw-semibold"
+                                            style="color: #0f172a; border-color: #e2e8f0; padding: 10px 0;">LGPL-3</td>
                                     </tr>
                                     <tr>
-                                        <td style="color: #64748b; border-bottom: 0; padding: 10px 0 0 0;">Core Integrations</td>
-                                        <td class="text-end fw-semibold" style="color: #0f172a; border-bottom: 0; padding: 10px 0 0 0;">MRP, Stock, Purchase, HR</td>
+                                        <td style="color: #64748b; border-bottom: 0; padding: 10px 0 0 0;">Core
+                                            Integrations</td>
+                                        <td class="text-end fw-semibold"
+                                            style="color: #0f172a; border-bottom: 0; padding: 10px 0 0 0;">MRP, Stock,
+                                            Purchase, HR</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -332,15 +555,18 @@
                     </div>
 
                     <div class="col-lg-7 d-flex">
-                        <div class="w-100" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px;">
-                            <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">Frequently Asked Questions</h3>
+                        <div class="w-100"
+                            style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px;">
+                            <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">
+                                Frequently Asked Questions</h3>
 
                             <div class="mb-3 pb-3" style="border-bottom: 1px solid #e2e8f0;">
                                 <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
                                     Can a Knitting Programme split into multiple Knitting Orders?
                                 </div>
                                 <div style="font-size: 13px; color: #475569;">
-                                    Yes&mdash;set a Batch Size on the programme to split large fabric quantities across multiple Knitting Orders automatically.
+                                    Yes&mdash;set a Batch Size on the programme to split large fabric quantities across
+                                    multiple Knitting Orders automatically.
                                 </div>
                             </div>
 
@@ -349,7 +575,8 @@
                                     Are both Weft and Warp knitting machines supported?
                                 </div>
                                 <div style="font-size: 13px; color: #475569;">
-                                    Yes&mdash;work centers can be configured as Weft or Warp knitting machines, automatically filtering programmes and Knitting Orders.
+                                    Yes&mdash;work centers can be configured as Weft or Warp knitting machines,
+                                    automatically filtering programmes and Knitting Orders.
                                 </div>
                             </div>
 
@@ -358,7 +585,8 @@
                                     How do Material Requisitions handle yarn shortages?
                                 </div>
                                 <div style="font-size: 13px; color: #475569;">
-                                    Requisition lines detect stock shortages and allow generating Purchase Orders directly from approved slips when raw yarn is short.
+                                    Requisition lines detect stock shortages and allow generating Purchase Orders
+                                    directly from approved slips when raw yarn is short.
                                 </div>
                             </div>
                         </div>
@@ -371,14 +599,18 @@
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px;">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h3 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0;">Version 20.0.1.0.0</h3>
-                        <span style="background: #e6f4f1; color: #0f766e; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px;">
+                        <span
+                            style="background: #FCE7F3; color: #800D37; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px;">
                             Current Release
                         </span>
                     </div>
                     <ul style="font-size: 13px; color: #475569; margin: 0; padding-left: 18px;">
-                        <li class="mb-1">Knitting Programmes with tubular/open-width GSM calculations, knit structures, and BoM yarn scaling.</li>
-                        <li class="mb-1">Batch-split Knitting Orders, operator Production Logs with run timers, and Machine Break stoppage tracking.</li>
-                        <li>Material Requisitions with stock transfers &amp; PO linkage, Live Knitting Dashboard, and Pivot/PDF/XLSX reports.</li>
+                        <li class="mb-1">Knitting Programmes with tubular/open-width GSM calculations, knit structures,
+                            and BoM yarn scaling.</li>
+                        <li class="mb-1">Batch-split Knitting Orders, operator Production Logs with run timers, and
+                            Machine Break stoppage tracking.</li>
+                        <li>Material Requisitions with stock transfers &amp; PO linkage, Live Knitting Dashboard, and
+                            Pivot/PDF/XLSX reports.</li>
                     </ul>
                 </div>
             </div>
@@ -386,31 +618,67 @@
     </div>
 
     <!-- BOTTOM SUITE BANNER -->
-    <div style="background: #0f2942; border-radius: 18px; padding: 28px 32px; color: #ffffff;">
+    <div style="background: linear-gradient(135deg, #5B0626 0%, #800D37 100%); border-radius: 18px; padding: 28px 32px; color: #ffffff;">
         <div class="row align-items-center g-3">
             <div class="col-lg-8">
-                <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5eead4; margin-bottom: 4px;">
+                <div
+                    style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #FBCFE8; margin-bottom: 4px;">
                     TEXTILE ERP SUITE
                 </div>
                 <h3 style="font-size: 20px; font-weight: 700; color: #ffffff; margin: 0 0 14px 0;">
                     Part of a Complete Textile Manufacturing Stack
                 </h3>
                 <div class="d-flex flex-wrap gap-2">
-                    <span style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px;">Textile Base</span>
-                    <span style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px;">Textile Spinning</span>
-                    <span style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px;">Textile Weaving</span>
-                    <span style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px;">Quality &amp; Lab</span>
+                    <span
+                        style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px;">Textile
+                        Base</span>
+                    <span
+                        style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px;">Textile
+                        Spinning</span>
+                    <span
+                        style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px;">Textile
+                        Weaving</span>
+                    <span
+                        style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px;">Quality
+                        &amp; Lab</span>
                 </div>
             </div>
             <div class="col-lg-4 text-lg-end">
                 <div style="font-size: 12px; color: #cbd5e1; margin-bottom: 10px;">
                     Need custom machine integrations or implementation support?
                 </div>
-                <span class="d-inline-block" style="background: #0d9488; color: #ffffff; font-size: 13px; font-weight: 700; padding: 10px 20px; border-radius: 10px;">
+                <span class="d-inline-block"
+                    style="background: #ffffff; color: #800D37; font-size: 13px; font-weight: 700; padding: 10px 20px; border-radius: 10px;">
                     Implementation &amp; Custom Support
                 </span>
             </div>
         </div>
     </div>
 
+    <script>
+        (function () {
+            if (window.bootstrap && window.bootstrap.Tab) return;
+            var tabs = document.querySelectorAll('#knittingTabs [data-bs-toggle="pill"]');
+            var panes = document.querySelectorAll('#knittingTabsContent .tab-pane');
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var targetId = (tab.getAttribute('href') || '').replace('#', '');
+                    tabs.forEach(function (t) {
+                        t.classList.remove('active');
+                        t.setAttribute('aria-selected', 'false');
+                    });
+                    panes.forEach(function (p) {
+                        p.classList.remove('show', 'active');
+                    });
+                    tab.classList.add('active');
+                    tab.setAttribute('aria-selected', 'true');
+                    var targetPane = document.getElementById(targetId);
+                    if (targetPane) {
+                        targetPane.classList.add('show', 'active');
+                    }
+                });
+            });
+        })();
+    </script>
 </section>
