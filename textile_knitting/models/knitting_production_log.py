@@ -77,6 +77,12 @@ class KnittingProductionLog(models.Model):
     )
     notes = fields.Text(string='Notes')
 
+    @api.depends('production_id.name', 'machine_id.name', 'operator_id.name')
+    def _compute_display_name(self):
+        for rec in self:
+            parts = [p for p in (rec.production_id.name, rec.machine_id.name, rec.operator_id.name) if p]
+            rec.display_name = ' - '.join(parts) if parts else _('New Production Log')
+
     @api.depends('start_time', 'end_time', 'accumulated_seconds', 'state')
     def _compute_duration_hours(self):
         for rec in self:

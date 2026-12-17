@@ -55,6 +55,12 @@ class KnittingMachineBreak(models.Model):
     )
     remarks = fields.Char(string='Remarks')
 
+    @api.depends('production_id.name', 'machine_id.name', 'reason_id.name')
+    def _compute_display_name(self):
+        for rec in self:
+            parts = [p for p in (rec.production_id.name, rec.machine_id.name, rec.reason_id.name) if p]
+            rec.display_name = ' - '.join(parts) if parts else _('New Machine Break')
+
     @api.depends('start_time', 'end_time')
     def _compute_duration_minutes(self):
         for rec in self:
