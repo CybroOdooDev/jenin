@@ -9,7 +9,7 @@
                 <button name="action_view_weaving_plannings"
                         type="object"
                         class="oe_stat_button"
-                        icon="grid_view"
+                        icon="fa-th-large"
                         invisible="(state != 'sale' or not has_weaving_lines) and weaving_planning_count == 0">
                     <field name="weaving_planning_count" widget="statinfo" string="Weaving"/>
                 </button>

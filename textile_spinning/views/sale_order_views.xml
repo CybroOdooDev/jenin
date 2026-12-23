@@ -9,7 +9,7 @@
                 <button name="action_view_spinning_plans"
                         type="object"
                         class="oe_stat_button"
-                        icon="precision_manufacturing"
+                        icon="fa-cogs"
                         invisible="(state != 'sale' or not has_spinning_lines) and spinning_plan_count == 0">
                     <field name="spinning_plan_count" widget="statinfo" string="Spinning"/>
                 </button>

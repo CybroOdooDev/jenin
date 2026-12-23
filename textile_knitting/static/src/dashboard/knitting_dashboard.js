@@ -1,20 +1,15 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, signal } from "@odoo/owl";
+import { Component, onMounted, onPatched, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
+import { loadJS } from "@web/core/assets";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
-import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
 
 const TEXTILE_CHART_COLORS = ["#7B113A", "#A3164B", "#D97706", "#198754", "#6B7280", "#5C0A28"];
 
 export class KnittingDashboard extends Component {
     static template = "textile_knitting.KnittingDashboard";
-
-    loading = signal(true);
-    data = signal(null);
-    lastUpdated = signal("");
-    period = signal("this_month");
 
     periods = [
         { key: "today", label: _t("Today") },
@@ -26,27 +21,64 @@ export class KnittingDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.state = useState({
+            loading: true,
+            data: null,
+            lastUpdated: "",
+            period: "this_month",
+        });
 
-        this.statusChart = useChart(() => this.getStatusChartConfig());
-        this.fabricChart = useChart(() => this.getFabricChartConfig());
+        this.statusChartRef = useRef("statusChart");
+        this.fabricChartRef = useRef("fabricChart");
+        this._charts = {};
 
         onWillStart(async () => {
-            await this.loadData();
+            await Promise.all([
+                loadJS("/web/static/lib/Chart/Chart.js"),
+                this.loadData(),
+            ]);
         });
+        onMounted(() => this._renderCharts());
+        onPatched(() => this._renderCharts());
+        onWillUnmount(() => this._destroyCharts());
+    }
+
+    _destroyCharts() {
+        for (const chart of Object.values(this._charts)) {
+            chart?.destroy();
+        }
+        this._charts = {};
+    }
+
+    _renderCharts() {
+        if (!window.Chart) {
+            return;
+        }
+        this._destroyCharts();
+        const chartConfigs = [
+            ["status", this.statusChartRef.el, () => this.getStatusChartConfig()],
+            ["fabric", this.fabricChartRef.el, () => this.getFabricChartConfig()],
+        ];
+        for (const [key, canvas, getConfig] of chartConfigs) {
+            if (canvas) {
+                this._charts[key] = new window.Chart(canvas, getConfig());
+            }
+        }
     }
 
     async loadData() {
-        this.loading.set(true);
+        this.state.loading = true;
         try {
             const result = await this.orm.call("knitting.dashboard", "get_dashboard_data", [
-                this.period(),
+                this.state.period,
             ]);
-            this.data.set(result);
-            this.lastUpdated.set(
-                new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-            );
+            this.state.data = result;
+            this.state.lastUpdated = new Date().toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+            });
         } finally {
-            this.loading.set(false);
+            this.state.loading = false;
         }
     }
 
@@ -55,15 +87,15 @@ export class KnittingDashboard extends Component {
     }
 
     async setPeriod(key) {
-        if (this.period() === key) {
+        if (this.state.period === key) {
             return;
         }
-        this.period.set(key);
+        this.state.period = key;
         await this.loadData();
     }
 
     getStatusChartConfig() {
-        const data = this.data();
+        const data = this.state.data;
         if (!data) {
             return { type: "doughnut", data: { labels: [], datasets: [] } };
         }
@@ -95,7 +127,7 @@ export class KnittingDashboard extends Component {
     }
 
     getFabricChartConfig() {
-        const data = this.data();
+        const data = this.state.data;
         if (!data) {
             return { type: "bar", data: { labels: [], datasets: [] } };
         }

@@ -15,6 +15,12 @@ $o-textile-rail-expanded-width: 224px !default;
         min-width: 0;
         height: 100%;
         overflow: hidden;
+        // Own stacking context so sticky elements inside the action
+        // (e.g. form statusbar, z-index 1020) never paint over the
+        // hover-expanded app rail.
+        position: relative;
+        z-index: 0;
+        isolation: isolate;
 
         > .o_action {
             height: 100%;

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_shift_morning" model="textile.shift">
+        <field name="name">Shift A (Morning)</field>
+        <field name="hour_from">6</field>
+        <field name="hour_to">14</field>
+        <field name="break_minutes">30</field>
+    </record>
+
+    <record id="textile_shift_evening" model="textile.shift">
+        <field name="name">Shift B (Evening)</field>
+        <field name="hour_from">14</field>
+        <field name="hour_to">22</field>
+        <field name="break_minutes">30</field>
+    </record>
+
+    <record id="textile_shift_night" model="textile.shift">
+        <field name="name">Shift C (Night)</field>
+        <field name="hour_from">22</field>
+        <field name="hour_to">6</field>
+        <field name="break_minutes">45</field>
+    </record>
+</odoo>

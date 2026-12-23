@@ -1,3 +1,24 @@
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 import io
 
 import xlsxwriter
@@ -11,18 +32,17 @@ class KnittingReportWizard(models.TransientModel):
 
     report_type = fields.Selection(
         selection=[
-            ('program', 'Knitting Program'),
+            ('program', 'Knitting Programme'),
             ('production', 'Knitting Production'),
             ('production_log', 'Production Logs'),
             ('machine_break', 'Machine Breaks'),
             ('material_requisition', 'Material Requisitions'),
         ],
-        string='Report Type',
         default='production',
         required=True,
     )
-    date_from = fields.Date(string='Date From')
-    date_to = fields.Date(string='Date To')
+    date_from = fields.Date()
+    date_to = fields.Date()
     machine_ids = fields.Many2many(
         'mrp.workcenter',
         string='Knitting Machines',
@@ -31,7 +51,7 @@ class KnittingReportWizard(models.TransientModel):
 
     def _get_report_title(self):
         self.ensure_one()
-        return dict(self._fields['report_type'].selection).get(self.report_type, 'Knitting Report')
+        return dict(self._fields['report_type'].selection).get(self.report_type, self.env._('Knitting Report'))
 
     def _get_report_lines(self):
         """Return rows for the legacy program/production templates and generic exports."""
@@ -52,13 +72,13 @@ class KnittingReportWizard(models.TransientModel):
             records = self.env['knitting.program'].search(domain, order='date desc, id desc')
             state_labels = dict(self.env['knitting.program']._fields['state']._description_selection(self.env))
             columns = [
-                {'key': 'reference', 'label': 'Reference', 'type': 'text'},
-                {'key': 'date', 'label': 'Date', 'type': 'text'},
-                {'key': 'machine', 'label': 'Machine', 'type': 'text'},
-                {'key': 'product', 'label': 'Product', 'type': 'text'},
-                {'key': 'planned_qty', 'label': 'Planned Qty', 'type': 'float', 'sum': True},
-                {'key': 'produced_qty', 'label': 'Produced Qty', 'type': 'float', 'sum': True},
-                {'key': 'state', 'label': 'Status', 'type': 'text'},
+                {'key': 'reference', 'label': self.env._('Reference'), 'type': 'text'},
+                {'key': 'date', 'label': self.env._('Date'), 'type': 'text'},
+                {'key': 'machine', 'label': self.env._('Machine'), 'type': 'text'},
+                {'key': 'product', 'label': self.env._('Product'), 'type': 'text'},
+                {'key': 'planned_qty', 'label': self.env._('Planned Qty'), 'type': 'float', 'sum': True},
+                {'key': 'produced_qty', 'label': self.env._('Produced Qty'), 'type': 'float', 'sum': True},
+                {'key': 'state', 'label': self.env._('Status'), 'type': 'text'},
             ]
             rows = [{
                 'reference': rec.name or '',
@@ -83,13 +103,13 @@ class KnittingReportWizard(models.TransientModel):
             records = self.env['mrp.production'].search(domain, order='date_start desc, id desc')
             state_labels = dict(self.env['mrp.production']._fields['state']._description_selection(self.env))
             columns = [
-                {'key': 'reference', 'label': 'Reference', 'type': 'text'},
-                {'key': 'date', 'label': 'Date', 'type': 'text'},
-                {'key': 'machine', 'label': 'Machine', 'type': 'text'},
-                {'key': 'product', 'label': 'Product', 'type': 'text'},
-                {'key': 'planned_qty', 'label': 'Planned Qty', 'type': 'float', 'sum': True},
-                {'key': 'produced_qty', 'label': 'Produced Qty', 'type': 'float', 'sum': True},
-                {'key': 'state', 'label': 'Status', 'type': 'text'},
+                {'key': 'reference', 'label': self.env._('Reference'), 'type': 'text'},
+                {'key': 'date', 'label': self.env._('Date'), 'type': 'text'},
+                {'key': 'machine', 'label': self.env._('Machine'), 'type': 'text'},
+                {'key': 'product', 'label': self.env._('Product'), 'type': 'text'},
+                {'key': 'planned_qty', 'label': self.env._('Planned Qty'), 'type': 'float', 'sum': True},
+                {'key': 'produced_qty', 'label': self.env._('Produced Qty'), 'type': 'float', 'sum': True},
+                {'key': 'state', 'label': self.env._('Status'), 'type': 'text'},
             ]
             rows = [{
                 'reference': rec.name or '',
@@ -111,15 +131,15 @@ class KnittingReportWizard(models.TransientModel):
             records = self.env['knitting.production.log'].search(domain, order='start_time desc, id desc')
             state_labels = dict(self.env['knitting.production.log']._fields['state']._description_selection(self.env))
             columns = [
-                {'key': 'order', 'label': 'Knitting Order', 'type': 'text'},
-                {'key': 'date', 'label': 'Start Date', 'type': 'text'},
-                {'key': 'machine', 'label': 'Machine', 'type': 'text'},
-                {'key': 'operator', 'label': 'Operator', 'type': 'text'},
-                {'key': 'product', 'label': 'Product', 'type': 'text'},
-                {'key': 'produced_qty', 'label': 'Produced Qty', 'type': 'float', 'sum': True},
-                {'key': 'waste_qty', 'label': 'Waste Qty', 'type': 'float', 'sum': True},
-                {'key': 'duration_hours', 'label': 'Duration (Hrs)', 'type': 'float', 'sum': True},
-                {'key': 'state', 'label': 'Status', 'type': 'text'},
+                {'key': 'order', 'label': self.env._('Knitting Order'), 'type': 'text'},
+                {'key': 'date', 'label': self.env._('Start Date'), 'type': 'text'},
+                {'key': 'machine', 'label': self.env._('Machine'), 'type': 'text'},
+                {'key': 'operator', 'label': self.env._('Operator'), 'type': 'text'},
+                {'key': 'product', 'label': self.env._('Product'), 'type': 'text'},
+                {'key': 'produced_qty', 'label': self.env._('Produced Qty'), 'type': 'float', 'sum': True},
+                {'key': 'waste_qty', 'label': self.env._('Waste Qty'), 'type': 'float', 'sum': True},
+                {'key': 'duration_hours', 'label': self.env._('Duration (Hrs)'), 'type': 'float', 'sum': True},
+                {'key': 'state', 'label': self.env._('Status'), 'type': 'text'},
             ]
             rows = [{
                 'order': rec.production_id.name or '',
@@ -142,13 +162,13 @@ class KnittingReportWizard(models.TransientModel):
                 domain.append(('machine_id', 'in', self.machine_ids.ids))
             records = self.env['knitting.machine.break'].search(domain, order='start_time desc, id desc')
             columns = [
-                {'key': 'order', 'label': 'Knitting Order', 'type': 'text'},
-                {'key': 'start_time', 'label': 'Start Time', 'type': 'text'},
-                {'key': 'machine', 'label': 'Machine', 'type': 'text'},
-                {'key': 'operator', 'label': 'Operator', 'type': 'text'},
-                {'key': 'reason', 'label': 'Break Reason', 'type': 'text'},
-                {'key': 'duration_minutes', 'label': 'Duration (Min)', 'type': 'float', 'sum': True},
-                {'key': 'remarks', 'label': 'Remarks', 'type': 'text'},
+                {'key': 'order', 'label': self.env._('Knitting Order'), 'type': 'text'},
+                {'key': 'start_time', 'label': self.env._('Start Time'), 'type': 'text'},
+                {'key': 'machine', 'label': self.env._('Machine'), 'type': 'text'},
+                {'key': 'operator', 'label': self.env._('Operator'), 'type': 'text'},
+                {'key': 'reason', 'label': self.env._('Break Reason'), 'type': 'text'},
+                {'key': 'duration_minutes', 'label': self.env._('Duration (Min)'), 'type': 'float', 'sum': True},
+                {'key': 'remarks', 'label': self.env._('Remarks'), 'type': 'text'},
             ]
             rows = [{
                 'order': rec.production_id.name or '',
@@ -170,13 +190,13 @@ class KnittingReportWizard(models.TransientModel):
                 self.env['knitting.material.requisition']._fields['state']._description_selection(self.env)
             )
             columns = [
-                {'key': 'reference', 'label': 'Requisition No.', 'type': 'text'},
-                {'key': 'request_date', 'label': 'Request Date', 'type': 'text'},
-                {'key': 'required_date', 'label': 'Required Date', 'type': 'text'},
-                {'key': 'program', 'label': 'Programme', 'type': 'text'},
-                {'key': 'requested_by', 'label': 'Requested By', 'type': 'text'},
-                {'key': 'picking', 'label': 'Material Transfer', 'type': 'text'},
-                {'key': 'state', 'label': 'Status', 'type': 'text'},
+                {'key': 'reference', 'label': self.env._('Requisition No.'), 'type': 'text'},
+                {'key': 'request_date', 'label': self.env._('Request Date'), 'type': 'text'},
+                {'key': 'required_date', 'label': self.env._('Required Date'), 'type': 'text'},
+                {'key': 'program', 'label': self.env._('Programme'), 'type': 'text'},
+                {'key': 'requested_by', 'label': self.env._('Requested By'), 'type': 'text'},
+                {'key': 'picking', 'label': self.env._('Material Transfer'), 'type': 'text'},
+                {'key': 'state', 'label': self.env._('Status'), 'type': 'text'},
             ]
             rows = [{
                 'reference': rec.name or '',
@@ -234,7 +254,7 @@ class KnittingReportWizard(models.TransientModel):
             total_row = len(rows) + 1
             first_sum_idx = next(idx for idx, col in enumerate(columns) if col.get('sum'))
             if first_sum_idx > 0:
-                sheet.write(total_row, first_sum_idx - 1, 'Total', header_fmt)
+                sheet.write(total_row, first_sum_idx - 1, self.env._('Total'), header_fmt)
             for col_idx, col in enumerate(columns):
                 if col.get('sum'):
                     sheet.write(total_row, col_idx, totals[col['key']], total_fmt)

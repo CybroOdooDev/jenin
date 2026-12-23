@@ -1,4 +1,24 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from odoo.exceptions import AccessError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
@@ -45,11 +65,18 @@ class TestWeavingSecurity(TransactionCase):
 
     def test_02_planning_access_rights(self):
         """Operator can read planning; Supervisor can create/write; only Manager can unlink."""
+        fabric = self.env['product.template'].create({
+            'name': 'Security Test Greige Fabric',
+            'is_material': True,
+            'material_type': 'greige_fabric',
+            'type': 'consu',
+            'is_storable': True,
+        }).product_variant_id
         planning_model = self.env['textile.production.planning']
         with self.assertRaises(AccessError):
-            planning_model.with_user(self.operator_user).create({})
+            planning_model.with_user(self.operator_user).create({'fabric_id': fabric.id})
 
-        planning = planning_model.with_user(self.supervisor_user).create({})
+        planning = planning_model.with_user(self.supervisor_user).create({'fabric_id': fabric.id})
         self.assertTrue(planning.with_user(self.operator_user).read(['name']))
 
         with self.assertRaises(AccessError):

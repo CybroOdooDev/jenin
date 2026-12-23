@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="textile_shift_list" model="ir.ui.view">
         <field name="name">textile.shift.list</field>
@@ -79,11 +80,8 @@
                 <field name="equipment_id"/>
                 <field name="start_at" optional="hide"/>
                 <field name="end_at" optional="hide"/>
-                <field name="manufacturing_hours" widget="float_time" options="{'show_seconds': True}"/>
-                <field name="daily_working_hours" widget="float_time" options="{'show_seconds': True}"/>
                 <field name="leave_coverage" widget="badge" decoration-warning="leave_coverage == 'partial'"
                        decoration-danger="leave_coverage == 'full'" optional="show"/>
-                <field name="manufacturing_during_leave" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </list>
         </field>
@@ -101,9 +99,6 @@
                     <div class="alert alert-warning" role="alert" invisible="leave_coverage == 'none'">
                         Approved leave overlaps this roster entry. Review the shift assignment.
                     </div>
-                    <div class="alert alert-danger" role="alert" invisible="not manufacturing_during_leave">
-                        Manufacturing time was logged during approved leave. Review the recorded hours and the leave request.
-                    </div>
                     <group>
                         <group>
                             <field name="company_id" groups="base.group_multi_company"/>
@@ -116,13 +111,7 @@
                             <field name="shift_id" options="{'no_create': True}"/>
                             <field name="start_at"/>
                             <field name="end_at"/>
-                            <field name="manufacturing_scope" invisible="not manufacturing_scope"/>
-                            <field name="manufacturing_start_at"/>
-                            <field name="manufacturing_end_at"/>
-                            <field name="manufacturing_hours" widget="float_time" options="{'show_seconds': True}"/>
-                            <field name="daily_working_hours" widget="float_time" options="{'show_seconds': True}"/>
                             <field name="leave_coverage"/>
-                            <field name="manufacturing_during_leave" invisible="1"/>
                         </group>
                     </group>
                     <notebook>

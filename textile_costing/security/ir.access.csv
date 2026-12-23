@@ -1,3 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_textile_manufacturing_additional_cost_manager,Manufacturing additional cost manager,textile.manufacturing.additional.cost,mrp.group_mrp_manager,crud,
-textile_manufacturing_additional_cost_company,Manufacturing additional cost companies,textile.manufacturing.additional.cost,,crud,"[('company_id', 'in', company_ids)]"

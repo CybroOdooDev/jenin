@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <data noupdate="1">
-        <function model="textile.quality.point" name="_load_demo_data"/>
-    </data>
-</odoo>

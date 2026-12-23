@@ -1,8 +1,28 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from collections import Counter
 from datetime import timedelta
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 
 
 class KnittingDashboard(models.AbstractModel):
@@ -82,7 +102,7 @@ class KnittingDashboard(models.AbstractModel):
 
         # Charts
         status_chart = {
-            'labels': [_('Done'), _('In Progress'), _('Confirmed'), _('Draft')],
+            'labels': [self.env._('Done'), self.env._('In Progress'), self.env._('Confirmed'), self.env._('Draft')],
             'values': [
                 completed_count,
                 len(progress_mos),
@@ -119,15 +139,15 @@ class KnittingDashboard(models.AbstractModel):
         # Floor & Machine Activity
         log_domain = [('company_id', '=', company_id)] + since_create
         logs = Log.search(log_domain)
-        running_logs = logs.filtered(lambda l: l.state == 'running')
-        paused_logs = logs.filtered(lambda l: l.state == 'paused')
+        running_logs = logs.filtered(lambda log: log.state == 'running')
+        paused_logs = logs.filtered(lambda log: log.state == 'paused')
         total_logged_hours = round(sum(logs.mapped('duration_hours')), 2)
 
         break_domain = [('company_id', '=', company_id)] + since_create
         breaks = Break.search(break_domain)
         total_break_minutes = round(sum(breaks.mapped('duration_minutes')), 1)
         reason_counts = Counter(b.reason_id.name for b in breaks if b.reason_id)
-        top_break_reason = reason_counts.most_common(1)[0][0] if reason_counts else _('None')
+        top_break_reason = reason_counts.most_common(1)[0][0] if reason_counts else self.env._('None')
 
         # Quality & Wastage
         logged_mos = tracked_mos.filtered(lambda m: m.total_logged_qty > 0)

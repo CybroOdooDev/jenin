@@ -1,5 +1,25 @@
 # -*- coding: utf-8 -*-
-from odoo import _, api, fields, models
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -24,38 +44,32 @@ class KnittingMaterialRequisition(models.Model):
         tracking=True,
     )
     request_date = fields.Date(
-        string='Request Date',
         default=fields.Date.context_today,
         required=True,
         tracking=True,
     )
     required_date = fields.Date(
-        string='Required Date',
         tracking=True,
     )
     requested_by = fields.Many2one(
         'res.users',
-        string='Requested By',
         default=lambda self: self.env.user,
         required=True,
         tracking=True,
     )
     approved_by = fields.Many2one(
         'res.users',
-        string='Approved By',
         readonly=True,
         copy=False,
         tracking=True,
     )
     company_id = fields.Many2one(
         'res.company',
-        string='Company',
         required=True,
         default=lambda self: self.env.company,
     )
     source_location_id = fields.Many2one(
         'stock.location',
-        string='Source Location',
         required=True,
         domain="[('usage', '=', 'internal')]",
         default=lambda self: self._default_source_location_id(),
@@ -64,7 +78,7 @@ class KnittingMaterialRequisition(models.Model):
         'stock.location',
         string='Destination Location',
         required=True,
-        domain="[('usage', 'in', ('internal', 'production'))]",
+        domain="[('usage', '=', 'internal')]",
         default=lambda self: self._default_dest_location_id(),
     )
     line_ids = fields.One2many(
@@ -117,12 +131,14 @@ class KnittingMaterialRequisition(models.Model):
 
     @api.model
     def _default_dest_location_id(self):
-        loc = self.env['stock.location'].search([
-            ('usage', '=', 'production'),
-            ('company_id', 'in', (False, self.env.company.id)),
-        ], limit=1)
-        if loc:
-            return loc
+        picking_type = self.env['stock.picking.type'].search([
+            ('code', '=', 'mrp_operation'),
+            ('company_id', '=', self.env.company.id),
+        ], order='sequence, id', limit=1)
+        if picking_type:
+            loc = picking_type.default_location_src_id or picking_type.warehouse_id.lot_stock_id
+            if loc:
+                return loc
         return self._default_source_location_id()
 
     @api.model_create_multi
@@ -137,7 +153,7 @@ class KnittingMaterialRequisition(models.Model):
             if rec.state != 'draft':
                 continue
             if not rec.line_ids:
-                raise UserError(_('Please add at least one yarn line before submitting.'))
+                raise UserError(self.env._('Please add at least one yarn line before submitting.'))
             rec.state = 'submitted'
 
     def action_approve(self):
@@ -154,19 +170,19 @@ class KnittingMaterialRequisition(models.Model):
             if rec.state != 'approved':
                 continue
             if not rec.line_ids:
-                raise UserError(_('No yarn lines to issue.'))
+                raise UserError(self.env._('No yarn lines to issue.'))
             if not rec.picking_id:
                 warehouse = self.env['stock.warehouse'].search(
                     [('company_id', '=', rec.company_id.id)], limit=1
                 )
                 picking_type = warehouse.int_type_id if warehouse else False
                 if not picking_type:
-                    raise UserError(_('No internal transfer operation type found for this company.'))
+                    raise UserError(self.env._('No internal transfer operation type found for this company.'))
                 move_vals = [
                     fields.Command.create({
                         'product_id': line.product_id.id,
                         'product_uom_qty': line.requested_qty,
-                        'uom_id': line.uom_id.id,
+                        'product_uom': line.uom_id.id,
                         'location_id': rec.source_location_id.id,
                         'location_dest_id': rec.dest_location_id.id,
                         'company_id': rec.company_id.id,
@@ -182,13 +198,14 @@ class KnittingMaterialRequisition(models.Model):
                     'move_ids': move_vals,
                 })
                 picking.action_confirm()
+                picking.action_assign()
                 rec.picking_id = picking.id
             rec.state = 'issued'
 
     def action_cancel(self):
         for rec in self:
             if rec.state == 'issued':
-                raise UserError(_('Cannot cancel an already issued Material Requisition Slip.'))
+                raise UserError(self.env._('Cannot cancel an already issued Material Requisition Slip.'))
             rec.state = 'cancelled'
 
     def action_reset_draft(self):
@@ -204,15 +221,17 @@ class KnittingMaterialRequisition(models.Model):
     @api.depends('line_ids.shortage_qty')
     def _compute_has_shortage(self):
         for rec in self:
-            rec.has_shortage = any(l.shortage_qty > 0 for l in rec.line_ids)
+            rec.has_shortage = any(line.shortage_qty > 0 for line in rec.line_ids)
 
     def action_create_shortage_po(self):
         self.ensure_one()
         if self.state != 'approved':
-            raise UserError(_('Material Requisition Slip must be Approved before creating shortage Purchase Orders.'))
-        shortage_lines = self.line_ids.filtered(lambda l: l.shortage_qty > 0)
+            raise UserError(self.env._(
+                'Material Requisition Slip must be Approved before creating shortage Purchase Orders.'
+            ))
+        shortage_lines = self.line_ids.filtered(lambda line: line.shortage_qty > 0)
         if not shortage_lines:
-            raise UserError(_('No yarn shortages found on this Material Requisition Slip.'))
+            raise UserError(self.env._('No yarn shortages found on this Material Requisition Slip.'))
 
         open_pos = self.purchase_order_ids.filtered(lambda po: po.state != 'cancel')
         if not open_pos and self.program_id:
@@ -231,9 +250,10 @@ class KnittingMaterialRequisition(models.Model):
             vendor_lines.setdefault(vendor, []).append((line, seller))
 
         if missing_vendors:
-            raise UserError(_(
-                'Cannot create Purchase Order automatically because no vendor is configured on:\n- %s'
-            ) % '\n- '.join(missing_vendors))
+            raise UserError(self.env._(
+                'Cannot create Purchase Order automatically because no vendor is configured on:\n- %(vendors)s',
+                vendors='\n- '.join(missing_vendors),
+            ))
 
         created_pos = self.env['purchase.order']
         for vendor, items in vendor_lines.items():
@@ -248,7 +268,7 @@ class KnittingMaterialRequisition(models.Model):
                     'product_id': line.product_id.id,
                     'name': line.product_id.display_name,
                     'product_qty': po_qty,
-                    'uom_id': po_uom.id,
+                    'product_uom_id': po_uom.id,
                     'price_unit': seller.price or line.product_id.standard_price,
                     'date_planned': fields.Datetime.now(),
                 }))
@@ -265,19 +285,22 @@ class KnittingMaterialRequisition(models.Model):
 
         if created_pos:
             self.message_post(
-                body=_('Shortage Purchase Order(s) created: %s') % ', '.join(created_pos.mapped('name'))
+                body=self.env._(
+                    'Shortage Purchase Order(s) created: %(orders)s',
+                    orders=', '.join(created_pos.mapped('name')),
+                )
             )
         return self._open_purchase_orders_action(created_pos)
 
     def _open_purchase_orders_action(self, orders):
         action = {
             'type': 'ir.actions.act_window',
-            'name': _('Purchase Orders'),
+            'name': self.env._('Purchase Orders'),
             'res_model': 'purchase.order',
             'target': 'current',
         }
         if len(orders) == 1:
-            action.update({'name': _('Purchase Order'), 'view_mode': 'form', 'res_id': orders.id})
+            action.update({'name': self.env._('Purchase Order'), 'view_mode': 'form', 'res_id': orders.id})
         else:
             action.update({'view_mode': 'list,form', 'domain': [('id', 'in', orders.ids)]})
         return action
@@ -290,7 +313,7 @@ class KnittingMaterialRequisition(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Material Transfer'),
+            'name': self.env._('Material Transfer'),
             'res_model': 'stock.picking',
             'view_mode': 'form',
             'res_id': self.picking_id.id,

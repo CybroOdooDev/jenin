@@ -7,7 +7,7 @@
                     class="btn btn-secondary ms-1"
                     t-on-click="() => this.onClickPrintKnitting()">
                 <i class="fa fa-print me-1"/>
-                PRINT
+                <span>Print</span>
             </button>
         </xpath>
     </t>

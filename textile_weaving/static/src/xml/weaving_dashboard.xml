@@ -147,7 +147,7 @@
                                 <span class="o_wd_card_title">Daily Production Trend</span>
                             </div>
                             <div style="height: 230px; position: relative;">
-                                <canvas t-ref="this.trendChart.ref"/>
+                                <canvas t-ref="trendChart"/>
                             </div>
                         </div>
                     </div>
@@ -157,7 +157,7 @@
                                 <span class="o_wd_card_title">Plan Status Breakdown</span>
                             </div>
                             <div style="height: 230px; position: relative;">
-                                <canvas t-ref="this.statusChart.ref"/>
+                                <canvas t-ref="statusChart"/>
                             </div>
                         </div>
                     </div>
@@ -167,7 +167,7 @@
                                 <span class="o_wd_card_title">Shift-wise Production</span>
                             </div>
                             <div style="height: 230px; position: relative;">
-                                <canvas t-ref="this.shiftChart.ref"/>
+                                <canvas t-ref="shiftChart"/>
                             </div>
                         </div>
                     </div>

@@ -1,4 +1,24 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests.common import tagged
@@ -53,18 +73,18 @@ class TestKnittingProgram(KnittingTestCommon):
             'product_tmpl_id': self.greige_fabric.product_tmpl_id.id,
             'product_id': self.greige_fabric.id,
             'product_qty': 1.0,
-            'uom_id': self.kg_uom.id,
+            'product_uom_id': self.kg_uom.id,
             'type': 'normal',
             'bom_line_ids': [
                 Command.create({
                     'product_id': self.yarn_cotton.id,
                     'product_qty': 0.95,
-                    'uom_id': self.kg_uom.id,
+                    'product_uom_id': self.kg_uom.id,
                 }),
                 Command.create({
                     'product_id': self.yarn_lycra.id,
                     'product_qty': 0.05,
-                    'uom_id': self.kg_uom.id,
+                    'product_uom_id': self.kg_uom.id,
                 }),
             ],
         })
@@ -76,8 +96,8 @@ class TestKnittingProgram(KnittingTestCommon):
         )
         prog._populate_yarn_lines_from_bom()
         self.assertEqual(len(prog.yarn_line_ids), 2)
-        cotton_line = prog.yarn_line_ids.filtered(lambda l: l.yarn_product_id == self.yarn_cotton)
-        lycra_line = prog.yarn_line_ids.filtered(lambda l: l.yarn_product_id == self.yarn_lycra)
+        cotton_line = prog.yarn_line_ids.filtered(lambda line: line.yarn_product_id == self.yarn_cotton)
+        lycra_line = prog.yarn_line_ids.filtered(lambda line: line.yarn_product_id == self.yarn_lycra)
         self.assertAlmostEqual(cotton_line.yarn_pct, 95.0, places=2)
         self.assertAlmostEqual(lycra_line.yarn_pct, 5.0, places=2)
         self.assertAlmostEqual(cotton_line.required_qty, 199.5, places=2)
@@ -152,8 +172,8 @@ class TestKnittingProgram(KnittingTestCommon):
             ])
 
     def test_04_confirm_cancel_reset_lifecycle(self):
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.enable_material_requisition', False)
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.create_mo_on_receipt', False)
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.enable_material_requisition', 'False')
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.create_mo_on_receipt', 'False')
 
         prog_empty = self._create_program(yarn_line_ids=[])
         with self.assertRaises(UserError):
@@ -175,8 +195,8 @@ class TestKnittingProgram(KnittingTestCommon):
             prog.action_cancel()
 
     def test_05_confirm_requires_requisition_when_enabled(self):
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.enable_material_requisition', True)
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.create_mo_on_receipt', False)
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.enable_material_requisition', 'True')
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.create_mo_on_receipt', 'False')
 
         prog = self._create_program()
         with self.assertRaises(UserError):
@@ -188,9 +208,9 @@ class TestKnittingProgram(KnittingTestCommon):
         self.assertEqual(prog.state, 'confirmed')
 
     def test_06_single_and_batch_knitting_order_creation(self):
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.enable_material_requisition', False)
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.create_mo_on_receipt', False)
-        self.env['ir.config_parameter'].sudo().set_bool('textile_knitting.enable_batch_assignment', False)
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.enable_material_requisition', 'False')
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.create_mo_on_receipt', 'False')
+        self.env['ir.config_parameter'].sudo().set_param('textile_knitting.enable_batch_assignment', 'False')
 
         prog = self._create_program(planned_qty=100.0)
         with self.assertRaises(UserError):
@@ -217,7 +237,7 @@ class TestKnittingProgram(KnittingTestCommon):
             prog.action_create_knitting_order()
 
         # Enable batch assignment and test multi-machine splitting
-        self.env['ir.config_parameter'].sudo().set_bool('textile_knitting.enable_batch_assignment', True)
+        self.env['ir.config_parameter'].sudo().set_param('textile_knitting.enable_batch_assignment', 'True')
         prog_batch = self._create_program(
             planned_qty=180.0,
             batch_qty=100.0,

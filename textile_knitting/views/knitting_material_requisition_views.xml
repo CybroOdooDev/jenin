@@ -51,14 +51,14 @@
                         <button name="action_view_purchase_orders"
                                 type="object"
                                 class="oe_stat_button"
-                                icon="shopping_cart"
+                                icon="fa-shopping-cart"
                                 invisible="purchase_order_count == 0">
                             <field name="purchase_order_count" widget="statinfo" string="Purchase Orders"/>
                         </button>
                         <button name="action_view_picking"
                                 type="object"
                                 class="oe_stat_button"
-                                icon="local_shipping"
+                                icon="fa-truck"
                                 invisible="not picking_id">
                             <span>Transfer</span>
                         </button>

@@ -1,5 +1,5 @@
-import { Component, proxy, useListener } from "@odoo/owl";
-import { useService } from "@web/core/utils/hooks";
+import { Component, useState } from "@odoo/owl";
+import { useBus, useService } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 import { WebClient } from "@web/webclient/webclient";
 import { TextileAppGrid } from "../app_grid/app_grid";
@@ -10,12 +10,13 @@ export class TextileAppRail extends Component {
     setup() {
         this.menuService = useService("menu");
         this.ui = useService("ui");
-        this.state = proxy({
+        this.state = useState({
             activeAppId: this.menuService.getCurrentApp()?.id || null,
         });
 
-        useListener(this.env.bus, "MENUS:APP-CHANGED", () => {
+        useBus(this.env.bus, "MENUS:APP-CHANGED", () => {
             this.state.activeAppId = this.menuService.getCurrentApp()?.id || null;
+            this.render();
         });
     }
 
@@ -24,8 +25,9 @@ export class TextileAppRail extends Component {
     }
 
     isActive(app) {
+        const activeId = this.state.activeAppId;
         const current = this.menuService.getCurrentApp();
-        return (current?.id ?? this.state.activeAppId) === app.id;
+        return (activeId ?? current?.id) === app.id;
     }
 
     getAppInitials(app) {

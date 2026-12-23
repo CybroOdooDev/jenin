@@ -1,8 +1,8 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, proxy } from "@odoo/owl";
+import { Component, onMounted, onPatched, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
+import { loadJS } from "@web/core/assets";
 import { registry } from "@web/core/registry";
-import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
 import { getTextileThemeColors } from "@textile_base/theme_colors";
 
@@ -12,7 +12,7 @@ export class WeavingDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = proxy({
+        this.state = useState({
             period: "month",
             data: {
                 planning: {},
@@ -26,13 +26,44 @@ export class WeavingDashboard extends Component {
             },
         });
 
-        this.trendChart = useChart(() => this.getTrendChartConfig());
-        this.statusChart = useChart(() => this.getStatusChartConfig());
-        this.shiftChart = useChart(() => this.getShiftChartConfig());
+        this.trendChartRef = useRef("trendChart");
+        this.statusChartRef = useRef("statusChart");
+        this.shiftChartRef = useRef("shiftChart");
+        this._charts = {};
 
         onWillStart(async () => {
-            await this.loadData("month");
+            await Promise.all([
+                loadJS("/web/static/lib/Chart/Chart.js"),
+                this.loadData("month"),
+            ]);
         });
+        onMounted(() => this._renderCharts());
+        onPatched(() => this._renderCharts());
+        onWillUnmount(() => this._destroyCharts());
+    }
+
+    _destroyCharts() {
+        for (const chart of Object.values(this._charts)) {
+            chart?.destroy();
+        }
+        this._charts = {};
+    }
+
+    _renderCharts() {
+        if (!window.Chart) {
+            return;
+        }
+        this._destroyCharts();
+        const chartConfigs = [
+            ["trend", this.trendChartRef.el, () => this.getTrendChartConfig()],
+            ["status", this.statusChartRef.el, () => this.getStatusChartConfig()],
+            ["shift", this.shiftChartRef.el, () => this.getShiftChartConfig()],
+        ];
+        for (const [key, canvas, getConfig] of chartConfigs) {
+            if (canvas) {
+                this._charts[key] = new window.Chart(canvas, getConfig());
+            }
+        }
     }
 
     async loadData(period = this.state.period) {

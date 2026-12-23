@@ -1,4 +1,25 @@
-from odoo import _, api, fields, models
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 from odoo.tools import float_round, sql
 
@@ -26,7 +47,6 @@ class KnittingProgramLine(models.Model):
         help='Weight percentage share of this yarn in the knitted fabric (0-100%).',
     )
     net_yarn_qty = fields.Float(
-        string='Net Yarn Qty',
         compute='_compute_net_yarn_qty',
         store=True,
         help='Theoretical yarn quantity before adding Expected Wastage %.',
@@ -42,17 +62,14 @@ class KnittingProgramLine(models.Model):
     )
     preferred_lot_id = fields.Many2one(
         'stock.lot',
-        string='Preferred Lot',
         domain="[('product_id', '=', yarn_product_id)]",
     )
 
     available_qty = fields.Float(
-        string='Available Qty',
         related='yarn_product_id.qty_available',
         readonly=True,
     )
     shortage_qty = fields.Float(
-        string='Shortage Qty',
         compute='_compute_shortage_qty',
     )
 
@@ -135,23 +152,30 @@ class KnittingProgramLine(models.Model):
     def _check_yarn_pct(self):
         for line in self:
             if line.yarn_pct < 0 or line.yarn_pct > 100:
-                raise ValidationError(_('Yarn Mix % must be between 0% and 100%.'))
+                raise ValidationError(self.env._('Yarn Mix % must be between 0% and 100%.'))
 
     @api.constrains('required_qty')
     def _check_required_qty(self):
         for line in self:
             if line.required_qty <= 0:
-                raise ValidationError(_(
+                raise ValidationError(self.env._(
                     'Yarn required quantity must be greater than zero for %s.'
-                ) % (line.yarn_product_id.display_name or _('selected yarn')))
+                ) % (line.yarn_product_id.display_name or self.env._('selected yarn')))
 
     @api.constrains('yarn_product_id', 'uom_id')
     def _check_uom_compatibility(self):
         for line in self:
-            if line.yarn_product_id and line.uom_id and not line.uom_id._has_common_reference(line.yarn_product_id.uom_id):
-                raise ValidationError(_(
-                    'Unit of Measure "%s" is incompatible with yarn "%s" (%s).'
-                ) % (line.uom_id.name, line.yarn_product_id.display_name, line.yarn_product_id.uom_id.name))
+            if (
+                line.yarn_product_id
+                and line.uom_id
+                and not line.uom_id._has_common_reference(line.yarn_product_id.uom_id)
+            ):
+                raise ValidationError(self.env._(
+                    'Unit of Measure "%(uom)s" is incompatible with yarn "%(yarn)s" (%(yarn_uom)s).',
+                    uom=line.uom_id.name,
+                    yarn=line.yarn_product_id.display_name,
+                    yarn_uom=line.yarn_product_id.uom_id.name,
+                ))
 
     def _non_weight_uom_warning(self):
         self.ensure_one()
@@ -165,11 +189,14 @@ class KnittingProgramLine(models.Model):
         ):
             return {
                 'warning': {
-                    'title': _('Manual Yarn Quantity Needed'),
-                    'message': _(
-                        'Yarn "%s" uses Unit of Measure "%s", which cannot be auto-converted from kg. '
-                        'Change the yarn product UoM to kg/g for weight-based calculation, or enter Required Quantity manually.'
-                    ) % (self.yarn_product_id.display_name or _('selected yarn'), self.uom_id.name),
+                    'title': self.env._('Manual Yarn Quantity Needed'),
+                    'message': self.env._(
+                        'Yarn "%(yarn)s" uses Unit of Measure "%(uom)s", which cannot be auto-converted from kg. '
+                        'Change the yarn product UoM to kg/g for weight-based calculation, '
+                        'or enter Required Quantity manually.',
+                        yarn=self.yarn_product_id.display_name or self.env._('selected yarn'),
+                        uom=self.uom_id.name,
+                    ),
                 }
             }
         return None

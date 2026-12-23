@@ -122,7 +122,8 @@
                         <button name="action_delete_recurring"
                                 string="Delete Recurring"
                                 type="object"
-                                icon="delete"
+                                icon="fa-trash"
+                                groups="maintenance.group_equipment_manager"
                                 class="btn btn-outline-danger btn-sm"/>
                     </div>
                     <group>
@@ -134,7 +135,7 @@
                                 <button name="action_open_recurring_frequency_wizard"
                                         string="Configure"
                                         type="object"
-                                        icon="settings"
+                                        icon="fa-cog"
                                         class="btn-primary"/>
                             </div>
                         </group>
@@ -143,7 +144,7 @@
                         </group>
                     </group>
                     <div class="alert alert-info d-flex align-items-center gap-2" role="status" invisible="not recurring_message">
-                        <i class="oi me-1" data-icon="calendar_month" title="Recurring Schedule"/>
+                        <i class="fa fa-calendar me-1" title="Recurring Schedule"/>
                         <span>
                             <strong>Recurring Message:</strong>
                             <field name="recurring_message" readonly="1" class="ms-1"/>

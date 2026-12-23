@@ -1,23 +1,43 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
 
 
 class EquipmentRecurringSchedule(models.Model):
+    """Recurring preventive maintenance schedule linked to equipment."""
+
     _name = 'equipment.recurring.schedule'
     _description = 'Equipment Recurring Maintenance Schedule'
     _order = 'next_schedule_date, id'
 
     equipment_id = fields.Many2one(
         'maintenance.equipment',
-        string='Equipment',
         required=True,
         ondelete='cascade',
     )
     recurring_type_id = fields.Many2one(
         'equipment.recurring.type',
-        string='Recurring Type',
         required=True,
     )
     interval_number = fields.Integer(string='Repeat Every', default=1, required=True)
@@ -33,14 +53,12 @@ class EquipmentRecurringSchedule(models.Model):
         required=True,
     )
     next_schedule_date = fields.Date(
-        string='Next Schedule Date',
         required=True,
         default=fields.Date.context_today,
     )
-    last_schedule_date = fields.Date(string='Last Schedule Date', readonly=True)
+    last_schedule_date = fields.Date(readonly=True)
     maintenance_team_id = fields.Many2one(
         'maintenance.team',
-        string='Maintenance Team',
         related='equipment_id.maintenance_team_id',
         store=True,
         readonly=False,
@@ -53,16 +71,15 @@ class EquipmentRecurringSchedule(models.Model):
         readonly=False,
     )
     active = fields.Boolean(default=True)
-    notes = fields.Text(string='Notes')
-    sun = fields.Boolean(string='Sun', default=False)
-    mon = fields.Boolean(string='Mon', default=False)
-    tue = fields.Boolean(string='Tue', default=False)
-    wed = fields.Boolean(string='Wed', default=False)
-    thu = fields.Boolean(string='Thu', default=False)
-    fri = fields.Boolean(string='Fri', default=False)
-    sat = fields.Boolean(string='Sat', default=False)
+    notes = fields.Text()
+    sun = fields.Boolean()
+    mon = fields.Boolean()
+    tue = fields.Boolean()
+    wed = fields.Boolean()
+    thu = fields.Boolean()
+    fri = fields.Boolean()
+    sat = fields.Boolean()
     recurring_message = fields.Char(
-        string='Recurring Message',
         compute='_compute_recurring_message',
         store=True,
     )
@@ -74,6 +91,7 @@ class EquipmentRecurringSchedule(models.Model):
 
     @api.depends('interval_type', 'interval_number', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat')
     def _compute_recurring_message(self):
+        """Build a readable summary describing the recurrence cadence."""
         unit_singular = {
             'days': 'day',
             'weeks': 'week',
@@ -90,10 +108,10 @@ class EquipmentRecurringSchedule(models.Model):
             ('sat', 'Saturday'),
         ]
         for rec in self:
-            n = rec.interval_number or 1
+            count = rec.interval_number or 1
             unit = unit_singular.get(rec.interval_type, 'month')
-            unit_text = unit if n == 1 else f'{unit}s'
-            every_text = f'Every {n} {unit_text}'
+            unit_text = unit if count == 1 else f'{unit}s'
+            every_text = f'Every {count} {unit_text}'
             if rec.interval_type == 'weeks':
                 selected = [label for field_name, label in day_labels if rec[field_name]]
                 if selected:
@@ -102,7 +120,7 @@ class EquipmentRecurringSchedule(models.Model):
             rec.recurring_message = every_text
 
     def _get_selected_python_weekdays(self):
-        """Return sorted Python weekday ints (Mon=0..Sun=6) selected on this schedule."""
+        """Return sorted Python weekday ints (Mon=0..Sun=6) for schedule."""
         self.ensure_one()
         mapping = [
             ('mon', 0), ('tue', 1), ('wed', 2), ('thu', 3),
@@ -111,11 +129,11 @@ class EquipmentRecurringSchedule(models.Model):
         return sorted(idx for fname, idx in mapping if self[fname])
 
     def _compute_next_date(self, current_date):
+        """Compute the next occurrence date after current_date."""
         self.ensure_one()
         if self.interval_type == 'weeks':
             weekdays = self._get_selected_python_weekdays()
             if weekdays:
-                # Find next selected weekday later in the same week, else advance interval_number weeks.
                 cur_wd = current_date.weekday()
                 later = [wd for wd in weekdays if wd > cur_wd]
                 if later:
@@ -126,9 +144,10 @@ class EquipmentRecurringSchedule(models.Model):
         return current_date + relativedelta(**delta_kwargs)
 
     def action_generate_activity(self):
-        MaintenanceRequest = self.env['maintenance.request']
+        """Create preventive maintenance requests and advance dates."""
+        maintenance_request_model = self.env['maintenance.request']
         today = fields.Date.context_today(self)
-        created_requests = MaintenanceRequest
+        created_requests = maintenance_request_model
         for schedule in self:
             equipment = schedule.equipment_id
             vals = {
@@ -144,8 +163,11 @@ class EquipmentRecurringSchedule(models.Model):
             if schedule.maintenance_team_id:
                 vals['maintenance_team_id'] = schedule.maintenance_team_id.id
             if schedule.technician_user_id:
-                vals['user_ids'] = [fields.Command.set([schedule.technician_user_id.id])]
-            created_requests |= MaintenanceRequest.create(vals)
+                if 'user_ids' in maintenance_request_model._fields:
+                    vals['user_ids'] = [fields.Command.set([schedule.technician_user_id.id])]
+                else:
+                    vals['user_id'] = schedule.technician_user_id.id
+            created_requests |= maintenance_request_model.create(vals)
             base_date = schedule.next_schedule_date or today
             schedule.write({
                 'last_schedule_date': base_date,
@@ -155,6 +177,7 @@ class EquipmentRecurringSchedule(models.Model):
 
     @api.model
     def _cron_generate_recurring_activities(self):
+        """Generate maintenance requests for all active schedules due today."""
         today = fields.Date.context_today(self)
         due_schedules = self.search([
             ('active', '=', True),

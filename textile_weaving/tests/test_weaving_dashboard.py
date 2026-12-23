@@ -1,4 +1,24 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from odoo import Command
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
@@ -83,7 +103,7 @@ class TestWeavingDashboard(TransactionCase):
         self.env['mrp.production'].create({
             'product_id': self.fabric.id,
             'product_qty': 50.0,
-            'uom_id': self.meter_uom.id,
+            'product_uom_id': self.meter_uom.id,
             'is_weaving_order': True,
         })
         after = self.env['textile.production.planning'].get_weaving_dashboard_data('month')

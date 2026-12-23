@@ -1,4 +1,25 @@
-from odoo import _, api, fields, models
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -18,20 +39,17 @@ class TextileMaterialRequisition(models.Model):
     )
 
     request_date = fields.Date(
-        string='Request Date',
-        default=fields.Date.today,
+        default=fields.Date.context_today,
         required=True,
         tracking=True,
     )
 
     required_date = fields.Date(
-        string='Required Date',
         tracking=True,
     )
 
     requested_by = fields.Many2one(
         'res.users',
-        string='Requested By',
         default=lambda self: self.env.user,
         required=True,
         tracking=True,
@@ -39,7 +57,6 @@ class TextileMaterialRequisition(models.Model):
 
     approved_by = fields.Many2one(
         'res.users',
-        string='Approved By',
         readonly=True,
         copy=False,
         tracking=True,
@@ -47,7 +64,6 @@ class TextileMaterialRequisition(models.Model):
 
     company_id = fields.Many2one(
         'res.company',
-        string='Company',
         required=True,
         default=lambda self: self.env.company,
     )
@@ -70,7 +86,6 @@ class TextileMaterialRequisition(models.Model):
 
     source_location_id = fields.Many2one(
         'stock.location',
-        string='Source Location',
         required=True,
         domain="[('usage', '=', 'internal')]",
         default=lambda self: self._default_source_location_id(),
@@ -137,7 +152,7 @@ class TextileMaterialRequisition(models.Model):
     @api.model
     def _check_feature_enabled(self):
         if not self._is_material_requisition_enabled():
-            raise UserError(_(
+            raise UserError(self.env._(
                 "Material Requisition Slips are currently disabled. "
                 "Enable 'Material Requisition Slips' under Textile Management → Configuration → Settings."
             ))
@@ -188,10 +203,10 @@ class TextileMaterialRequisition(models.Model):
         self._check_feature_enabled()
         for rec in self:
             if not rec.line_ids:
-                raise UserError(_("Please add at least one material line before submitting."))
+                raise UserError(self.env._("Please add at least one material line before submitting."))
             for line in rec.line_ids:
                 if line.requested_qty <= 0:
-                    raise UserError(_(
+                    raise UserError(self.env._(
                         "Requested quantity must be greater than zero for '%s'.",
                         line.product_id.display_name,
                     ))
@@ -210,10 +225,10 @@ class TextileMaterialRequisition(models.Model):
         self._check_feature_enabled()
         for rec in self:
             if rec.state not in ('approved', 'issued'):
-                raise UserError(_("Requisition '%s' must be Approved before issuing materials.", rec.name))
+                raise UserError(self.env._("Requisition '%s' must be Approved before issuing materials.", rec.name))
 
             if rec.source_location_id == rec.dest_location_id:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Source Location and Destination Location are identical (%s). "
                     "Please select a different Destination Location (e.g., Pre-Production or Production).",
                     rec.source_location_id.display_name,
@@ -224,7 +239,10 @@ class TextileMaterialRequisition(models.Model):
                 ('company_id', '=', rec.company_id.id),
             ], order='sequence, id', limit=1)
             if not transfer_type:
-                raise UserError(_("No Internal Transfer operation type found for company '%s'.", rec.company_id.name))
+                raise UserError(self.env._(
+                    "No Internal Transfer operation type found for company '%s'.",
+                    rec.company_id.name,
+                ))
 
             move_uom_field = self._get_uom_field_name(self.env, 'stock.move')
             move_commands = []
@@ -252,7 +270,10 @@ class TextileMaterialRequisition(models.Model):
                 lines_to_update.append((line, qty_to_issue))
 
             if not move_commands:
-                raise UserError(_("No available stock in '%s' for the remaining requested quantities.", rec.source_location_id.display_name))
+                raise UserError(self.env._(
+                    "No available stock in '%s' for the remaining requested quantities.",
+                    rec.source_location_id.display_name,
+                ))
 
             picking = self.env['stock.picking'].create({
                 'picking_type_id': transfer_type.id,
@@ -270,14 +291,16 @@ class TextileMaterialRequisition(models.Model):
                 line.issued_qty += qty
 
             if all(
-                l.product_id.uom_id.compare(l.requested_qty - l.issued_qty, 0.0) <= 0
-                for l in rec.line_ids
+                line.product_id.uom_id.compare(
+                    line.requested_qty - line.issued_qty, 0.0
+                ) <= 0
+                for line in rec.line_ids
             ):
                 rec.state = 'issued'
 
             return {
                 'type': 'ir.actions.act_window',
-                'name': _('Material Issue Transfer'),
+                'name': self.env._('Material Issue Transfer'),
                 'res_model': 'stock.picking',
                 'view_mode': 'form',
                 'res_id': picking.id,
@@ -289,7 +312,10 @@ class TextileMaterialRequisition(models.Model):
         self._check_feature_enabled()
         for rec in self:
             if rec.state not in ('approved', 'issued'):
-                raise UserError(_("Requisition '%s' must be Approved before creating Purchase Orders.", rec.name))
+                raise UserError(self.env._(
+                    "Requisition '%s' must be Approved before creating Purchase Orders.",
+                    rec.name,
+                ))
 
             seller_uom_field = self._get_uom_field_name(self.env, 'product.supplierinfo')
             po_uom_field = self._get_uom_field_name(self.env, 'purchase.order.line')
@@ -303,7 +329,7 @@ class TextileMaterialRequisition(models.Model):
                     lambda s: not s.company_id or s.company_id == rec.company_id
                 )[:1]
                 if not seller:
-                    raise UserError(_("No vendor configured for material: %s", line.product_id.display_name))
+                    raise UserError(self.env._("No vendor configured for material: %s", line.product_id.display_name))
                 po_uom = (seller[seller_uom_field] if seller_uom_field else False) or line.product_id.uom_id
                 po_qty = line.product_id.uom_id._compute_quantity(
                     shortage, po_uom, rounding_method='UP'
@@ -316,7 +342,7 @@ class TextileMaterialRequisition(models.Model):
                 })
 
             if not vendor_orders:
-                raise UserError(_("All requested quantities are already available or issued."))
+                raise UserError(self.env._("All requested quantities are already available or issued."))
 
             created_pos = self.env['purchase.order']
             for vendor, lines in vendor_orders.items():
@@ -350,7 +376,7 @@ class TextileMaterialRequisition(models.Model):
             if len(created_pos) == 1:
                 return {
                     'type': 'ir.actions.act_window',
-                    'name': _('Purchase Order'),
+                    'name': self.env._('Purchase Order'),
                     'res_model': 'purchase.order',
                     'view_mode': 'form',
                     'res_id': created_pos.id,
@@ -358,7 +384,7 @@ class TextileMaterialRequisition(models.Model):
                 }
             return {
                 'type': 'ir.actions.act_window',
-                'name': _('Purchase Orders'),
+                'name': self.env._('Purchase Orders'),
                 'res_model': 'purchase.order',
                 'view_mode': 'list,form',
                 'domain': [('id', 'in', created_pos.ids)],
@@ -381,7 +407,7 @@ class TextileMaterialRequisition(models.Model):
         self.ensure_one()
         action = {
             'type': 'ir.actions.act_window',
-            'name': _('Internal Transfers'),
+            'name': self.env._('Internal Transfers'),
             'res_model': 'stock.picking',
             'view_mode': 'list,form',
             'domain': [('id', 'in', self.picking_ids.ids)],
@@ -395,7 +421,7 @@ class TextileMaterialRequisition(models.Model):
         self.ensure_one()
         action = {
             'type': 'ir.actions.act_window',
-            'name': _('Purchase Orders'),
+            'name': self.env._('Purchase Orders'),
             'res_model': 'purchase.order',
             'view_mode': 'list,form',
             'domain': [('id', 'in', self.purchase_ids.ids)],
@@ -412,7 +438,6 @@ class TextileMaterialRequisitionLine(models.Model):
 
     requisition_id = fields.Many2one(
         'textile.material.requisition',
-        string='Requisition',
         required=True,
         ondelete='cascade',
     )
@@ -425,21 +450,18 @@ class TextileMaterialRequisitionLine(models.Model):
         context={'default_is_material': True},
     )
 
-    description = fields.Char(string='Description')
+    description = fields.Char()
 
     requested_qty = fields.Float(
-        string='Requested Qty',
         required=True,
         default=1.0,
     )
 
     available_qty = fields.Float(
-        string='Available Qty',
         compute='_compute_available_qty',
     )
 
     issued_qty = fields.Float(
-        string='Issued Qty',
         default=0.0,
         readonly=True,
         copy=False,
@@ -452,7 +474,7 @@ class TextileMaterialRequisitionLine(models.Model):
         readonly=True,
     )
 
-    remarks = fields.Char(string='Remarks')
+    remarks = fields.Char()
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
@@ -470,23 +492,3 @@ class TextileMaterialRequisitionLine(models.Model):
             if line.requisition_id.source_location_id:
                 prod = prod.with_context(location=line.requisition_id.source_location_id.id)
             line.available_qty = prod.free_qty
-
-
-class StockPickingRequisition(models.Model):
-    _inherit = 'stock.picking'
-
-    material_requisition_id = fields.Many2one(
-        'textile.material.requisition',
-        string='Material Requisition',
-        copy=False,
-    )
-
-
-class PurchaseOrderRequisition(models.Model):
-    _inherit = 'purchase.order'
-
-    material_requisition_id = fields.Many2one(
-        'textile.material.requisition',
-        string='Material Requisition',
-        copy=False,
-    )

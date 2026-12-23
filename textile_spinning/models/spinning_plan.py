@@ -1,8 +1,32 @@
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+import logging
 import math
 from datetime import timedelta
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
 
 SPINNING_OPERATION_XML_IDS = (
     'textile_spinning.operation_blow_room',
@@ -29,15 +53,13 @@ class TextileSpinningPlan(models.Model):
     )
 
     planning_date = fields.Date(
-        string='Planning Date',
-        default=fields.Date.today,
+        default=fields.Date.context_today,
         required=True,
         tracking=True,
     )
 
     company_id = fields.Many2one(
         'res.company',
-        string='Company',
         required=True,
         default=lambda self: self.env.company,
     )
@@ -169,9 +191,7 @@ class TextileSpinningPlan(models.Model):
         compute='_compute_counts',
     )
 
-    use_material_requisition = fields.Boolean(
-        string='Use Material Requisition',
-        compute='_compute_use_material_requisition',
+    use_material_requisition = fields.Boolean(compute='_compute_use_material_requisition',
     )
 
     is_batch_assignment_enabled = fields.Boolean(
@@ -187,7 +207,21 @@ class TextileSpinningPlan(models.Model):
         ('cancelled', 'Cancelled'),
     ], string='Status', default='draft', tracking=True)
 
-    notes = fields.Text(string='Notes')
+    notes = fields.Text()
+
+    sale_order_id = fields.Many2one(
+        'sale.order',
+        string='Sales Order',
+        readonly=True,
+        copy=False,
+    )
+
+    sale_line_id = fields.Many2one(
+        'sale.order.line',
+        string='Sales Order Line',
+        readonly=True,
+        copy=False,
+    )
 
     @api.model
     def _default_operation_line_ids(self):
@@ -253,17 +287,17 @@ class TextileSpinningPlan(models.Model):
 
     def action_generate_batches(self):
         if not self._is_batch_assignment_enabled():
-            raise UserError(_(
+            raise UserError(self.env._(
                 "Batch Assignment is currently disabled in Settings."
             ))
         for rec in self:
             if rec.state != 'draft':
-                raise UserError(_("Batches can only be generated while in Draft."))
+                raise UserError(self.env._("Batches can only be generated while in Draft."))
             if rec.planned_qty <= 0:
-                raise UserError(_("Planned Yarn Qty must be greater than zero."))
+                raise UserError(self.env._("Planned Yarn Qty must be greater than zero."))
             max_cap = rec._get_workcenter_max_capacity()
             if max_cap <= 0:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Please set 'Max Capacity' on the assigned Work Center first."
                 ))
             batch_count = math.ceil(rec.planned_qty / max_cap) if rec.planned_qty > max_cap else 1
@@ -274,7 +308,7 @@ class TextileSpinningPlan(models.Model):
                 remaining = max(0.0, remaining - qty)
                 commands.append(fields.Command.create({
                     'sequence': (idx + 1) * 10,
-                    'batch_no': _('Batch %s', idx + 1),
+                    'batch_no': self.env._('Batch %s', idx + 1),
                     'batch_qty': qty,
                 }))
             rec.write({'batch_line_ids': commands})
@@ -290,7 +324,7 @@ class TextileSpinningPlan(models.Model):
         Requisition._check_feature_enabled()
         required = self._get_required_fiber_quantities()
         if not required:
-            raise UserError(_("No raw fiber quantities found on this spinning plan."))
+            raise UserError(self.env._("No raw fiber quantities found on this spinning plan."))
         line_commands = [
             fields.Command.create({
                 'product_id': product.id,
@@ -308,7 +342,7 @@ class TextileSpinningPlan(models.Model):
         })
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Material Requisition Slip'),
+            'name': self.env._('Material Requisition Slip'),
             'res_model': 'textile.spinning.material.requisition',
             'view_mode': 'form',
             'res_id': req.id,
@@ -319,7 +353,7 @@ class TextileSpinningPlan(models.Model):
         self.ensure_one()
         action = {
             'type': 'ir.actions.act_window',
-            'name': _('Material Requisitions'),
+            'name': self.env._('Material Requisitions'),
             'res_model': 'textile.spinning.material.requisition',
             'view_mode': 'list,form',
             'domain': [('id', 'in', self.requisition_ids.ids)],
@@ -419,7 +453,7 @@ class TextileSpinningPlan(models.Model):
                 received_lines = (
                     self.purchase_ids.filtered(lambda po: po.state != 'cancel')
                     .mapped('order_line')
-                    .filtered(lambda l: l.product_id == product)
+                    .filtered(lambda po_line: po_line.product_id == product)
                 )
                 available_qty = 0.0
                 for po_line in received_lines:
@@ -432,7 +466,7 @@ class TextileSpinningPlan(models.Model):
             if self.env['textile.spinning.material.requisition']._is_material_requisition_enabled():
                 req_lines = self.requisition_ids.filtered(
                     lambda r: r.state in ('approved', 'issued')
-                ).mapped('line_ids').filtered(lambda l: l.product_id == product)
+                ).mapped('line_ids').filtered(lambda req_line: req_line.product_id == product)
                 for req_line in req_lines:
                     if req_line.issued_qty > 0:
                         req_uom = req_line.uom_id or product.uom_id
@@ -480,7 +514,7 @@ class TextileSpinningPlan(models.Model):
                 lambda s: not s.company_id or s.company_id == company
             )[:1]
             if not seller:
-                raise UserError(_("No vendor configured for fiber: %s") % product.display_name)
+                raise UserError(self.env._("No vendor configured for fiber: %s", product.display_name))
             po_uom = (seller[seller_uom_field] if seller_uom_field else False) or product.uom_id
             po_qty = product.uom_id._compute_quantity(quantity, po_uom, rounding_method='UP')
             vendor_orders.setdefault(seller.partner_id, []).append({
@@ -521,7 +555,7 @@ class TextileSpinningPlan(models.Model):
     def action_schedule_stages(self):
         for rec in self:
             if rec.state != 'draft':
-                raise UserError(_("Stages can only be scheduled while in Draft."))
+                raise UserError(self.env._("Stages can only be scheduled while in Draft."))
             ops = rec.operation_line_ids.sorted(key=lambda r: (r.sequence, r.id))
             if not ops:
                 continue
@@ -542,14 +576,14 @@ class TextileSpinningPlan(models.Model):
         if self.production_id:
             return self.action_view_production()
         if not self.yarn_id:
-            raise UserError(_("Please select a target yarn."))
+            raise UserError(self.env._("Please select a target yarn."))
         if self.planned_qty <= 0:
-            raise UserError(_("Planned Yarn Qty must be greater than zero."))
+            raise UserError(self.env._("Planned Yarn Qty must be greater than zero."))
         if not self.mixing_line_ids:
-            raise UserError(_("Please add at least one raw fiber mixing line."))
+            raise UserError(self.env._("Please add at least one raw fiber mixing line."))
         for line in self.mixing_line_ids:
             if line.required_quantity <= 0:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Required quantity must be greater than zero for fiber '%s'.",
                     line.fiber_id.display_name,
                 ))
@@ -559,7 +593,7 @@ class TextileSpinningPlan(models.Model):
                 lambda r: r.state in ('approved', 'issued')
             )
             if not approved_reqs:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Material Requisition Slips are enabled. Please create and approve "
                     "(or issue) a Material Requisition Slip before confirming '%s'.",
                     self.name,
@@ -596,13 +630,14 @@ class TextileSpinningPlan(models.Model):
         elif self.planning_date:
             mo_vals['date_start'] = fields.Datetime.to_datetime(self.planning_date)
         if self.uom_id:
-            mo_vals['uom_id'] = self.uom_id.id
+            mo_uom_field = self._get_uom_field_name('mrp.production') or 'product_uom_id'
+            mo_vals[mo_uom_field] = self.uom_id.id
 
         if self.env['textile.spinning.material.requisition']._is_material_requisition_enabled():
             issued_req = self.requisition_ids.filtered(
                 lambda r: r.state in ('approved', 'issued')
                 and r.dest_location_id.usage == 'internal'
-                and any(l.issued_qty > 0 for l in r.line_ids)
+                and any(req_line.issued_qty > 0 for req_line in r.line_ids)
             )[:1]
             if issued_req:
                 mo_vals['location_src_id'] = issued_req.dest_location_id.id
@@ -651,7 +686,7 @@ class TextileSpinningPlan(models.Model):
         if self.uom_id:
             unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
             if unit_uom and self.yarn_id.uom_id == unit_uom and self.uom_id != unit_uom:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Target Yarn '%(yarn)s' has Unit of Measure '%(yarn_uom)s', which is incompatible with '%(plan_uom)s'. "
                     "Please set the Yarn product's Unit of Measure to kg (or a weight unit).",
                     yarn=self.yarn_id.display_name,
@@ -661,7 +696,7 @@ class TextileSpinningPlan(models.Model):
             try:
                 self.uom_id._compute_quantity(1.0, self.yarn_id.uom_id, raise_if_failure=True)
             except UserError:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "UoM '%(plan_uom)s' is incompatible with Target Yarn UoM '%(yarn_uom)s'.",
                     plan_uom=self.uom_id.display_name,
                     yarn_uom=self.yarn_id.uom_id.display_name,
@@ -671,7 +706,7 @@ class TextileSpinningPlan(models.Model):
         workorder_commands = []
         for op_line in self.operation_line_ids.sorted(key=lambda r: (r.sequence, r.id)):
             if not op_line.workcenter_id:
-                raise UserError(_("No work center configured for operation '%s'.", op_line.name))
+                raise UserError(self.env._("No work center configured for operation '%s'.", op_line.name))
             vals = {
                 'name': op_line.name,
                 'workcenter_id': op_line.workcenter_id.id,
@@ -757,7 +792,7 @@ class TextileSpinningPlan(models.Model):
                 lambda m: m.state not in ('done', 'cancel')
             )
             if pending_mos:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Cannot mark spinning plan '%(plan)s' as done until MO '%(mo)s' is completed.",
                     plan=rec.name,
                     mo=pending_mos[0].name,
@@ -767,11 +802,11 @@ class TextileSpinningPlan(models.Model):
     def action_cancel(self):
         for rec in self:
             if rec.state == 'done':
-                raise UserError(_("You cannot cancel a completed spinning plan."))
+                raise UserError(self.env._("You cannot cancel a completed spinning plan."))
             mos = rec.production_ids | rec.production_id
             done_mo = mos.filtered(lambda m: m.state == 'done')
             if done_mo:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Cannot cancel spinning plan '%(plan)s' because MO '%(mo)s' is already done.",
                     plan=rec.name,
                     mo=done_mo[0].name,
@@ -789,7 +824,7 @@ class TextileSpinningPlan(models.Model):
             mos = rec.production_ids | rec.production_id
             active_mo = mos.filtered(lambda m: m.state != 'cancel')
             if active_mo:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Cannot reset spinning plan '%(plan)s' to draft while MO '%(mo)s' is active.",
                     plan=rec.name,
                     mo=active_mo[0].name,
@@ -807,7 +842,7 @@ class TextileSpinningPlan(models.Model):
         if len(mos) == 1:
             return {
                 'type': 'ir.actions.act_window',
-                'name': _('Spinning Order'),
+                'name': self.env._('Spinning Order'),
                 'res_model': 'mrp.production',
                 'view_mode': 'form',
                 'res_id': mos.id,
@@ -815,7 +850,7 @@ class TextileSpinningPlan(models.Model):
             }
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Spinning Orders'),
+            'name': self.env._('Spinning Orders'),
             'res_model': 'mrp.production',
             'view_mode': 'list,form',
             'domain': [('id', 'in', mos.ids)],
@@ -831,7 +866,7 @@ class TextileSpinningPlan(models.Model):
         if len(purchase_orders) == 1:
             return {
                 'type': 'ir.actions.act_window',
-                'name': _('Purchase Order'),
+                'name': self.env._('Purchase Order'),
                 'res_model': 'purchase.order',
                 'view_mode': 'form',
                 'res_id': purchase_orders.id,
@@ -839,7 +874,7 @@ class TextileSpinningPlan(models.Model):
             }
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Purchase Orders'),
+            'name': self.env._('Purchase Orders'),
             'res_model': 'purchase.order',
             'view_mode': 'list,form',
             'domain': [('id', 'in', purchase_orders.ids)],
@@ -891,7 +926,7 @@ class TextileSpinningMixingLine(models.Model):
         readonly=True,
     )
 
-    remarks = fields.Char(string='Remarks')
+    remarks = fields.Char()
 
     @api.depends(
         'plan_id.planned_qty',
@@ -914,8 +949,11 @@ class TextileSpinningMixingLine(models.Model):
                     if not (unit_uom and (plan.uom_id == unit_uom or line.uom_id == unit_uom)):
                         try:
                             qty = plan.uom_id._compute_quantity(qty, line.uom_id, raise_if_failure=True)
-                        except UserError:
-                            pass
+                        except UserError as err:
+                            _logger.debug(
+                                "Skipping UoM conversion for mixing line %s (%s -> %s): %s",
+                                line.id, plan.uom_id.name, line.uom_id.name, err,
+                            )
                 line.required_quantity = line.uom_id.round(qty) if line.uom_id else round(qty, 2)
             else:
                 line.required_quantity = line.required_quantity or 0.0
@@ -933,7 +971,7 @@ class TextileSpinningPlanOperation(models.Model):
         ondelete='cascade',
     )
 
-    sequence = fields.Integer(string='Sequence', default=10)
+    sequence = fields.Integer(default=10)
 
     stage = fields.Selection([
         ('blow_room', 'Blow Room'),
@@ -944,11 +982,11 @@ class TextileSpinningPlanOperation(models.Model):
         ('ring_spinning', 'Ring Frame'),
         ('winding', 'Winding / Autoconer'),
         ('other', 'Other'),
-    ], string='Stage', default='other')
+    ], default='other')
 
-    operation_id = fields.Many2one('mrp.routing.workcenter', string='Operation')
+    operation_id = fields.Many2one('mrp.routing.workcenter')
     name = fields.Char(string='Operation Name', required=True)
-    workcenter_id = fields.Many2one('mrp.workcenter', string='Work Center', required=True)
+    workcenter_id = fields.Many2one('mrp.workcenter', required=True)
     duration_expected = fields.Float(string='Expected Duration (min)', default=60.0)
     date_start = fields.Datetime(string='Planned Start')
     date_finished = fields.Datetime(string='Planned End')
@@ -985,11 +1023,11 @@ class TextileSpinningPlanBatch(models.Model):
         ondelete='cascade',
     )
 
-    sequence = fields.Integer(string='Sequence', default=10)
+    sequence = fields.Integer(default=10)
     batch_no = fields.Char(string='Batch', required=True)
-    batch_qty = fields.Float(string='Batch Qty', required=True)
+    batch_qty = fields.Float(required=True)
     uom_id = fields.Many2one('uom.uom', string='UoM', related='plan_id.uom_id', readonly=True)
-    remarks = fields.Char(string='Remarks')
+    remarks = fields.Char()
 
 
 class TextileSpinningByproductLine(models.Model):
@@ -1018,7 +1056,6 @@ class TextileSpinningByproductLine(models.Model):
     )
 
     quantity = fields.Float(
-        string='Quantity',
         compute='_compute_quantity',
         store=True,
         readonly=False,
@@ -1036,7 +1073,7 @@ class TextileSpinningByproductLine(models.Model):
         default=0.0,
     )
 
-    remarks = fields.Char(string='Remarks')
+    remarks = fields.Char()
 
     @api.depends('waste_percent', 'plan_id.total_fiber_qty', 'product_id', 'product_id.uom_id')
     def _compute_quantity(self):

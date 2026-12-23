@@ -38,7 +38,7 @@ class ShiftClockField extends FloatField {
     static template = xml`
         <span t-if="this.props.readonly" t-out="this.formattedValue"/>
         <div t-else="" class="d-inline-flex align-items-center gap-2">
-            <input t-att-id="this.props.id" t-ref="this.numpadDecimalRef"
+            <input t-att-id="this.props.id" t-ref="numpadDecimal"
                    type="text" class="o_input" size="6" placeholder="hh:mm" autocomplete="off"/>
             <select class="o_input w-auto" aria-label="AM or PM" t-on-change="this.onPeriodChange"
                     t-att-disabled="this.value === false">
@@ -62,10 +62,14 @@ class ShiftClockField extends FloatField {
 
     async onPeriodChange(event) {
         const { record, name } = this.props;
+        const inputEl = this.inputRef.el;
+        if (!inputEl) {
+            return;
+        }
         const period = event.target.value;
         let value;
         try {
-            value = parseShiftClock(this.numpadDecimalRef().value, period);
+            value = parseShiftClock(inputEl.value, period);
         } catch (error) {
             if (!(error instanceof InvalidNumberError)) {
                 throw error;
@@ -74,7 +78,7 @@ class ShiftClockField extends FloatField {
             return;
         }
         if (value !== false) {
-            this.numpadDecimalRef().value = formatShiftClock(value, false);
+            inputEl.value = formatShiftClock(value, false);
             const hours = (Math.floor(value) % 12) + (period === "PM" ? 12 : 0);
             await record.update({ [name]: hours + (value % 1) });
         }

@@ -12,6 +12,15 @@
     animation: oTextileAppGridFade 0.14s ease-out;
 }
 
+@keyframes oTextileSearchCountIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
 @keyframes oTextileAppGridFade {
     from {
         opacity: 0;
@@ -34,7 +43,7 @@
     align-items: center;
     justify-content: center;
     position: relative;
-    padding: 0.9rem 1.5rem 0.35rem;
+    padding: 1.75rem 1.5rem 0.35rem;
 
     @include media-breakpoint-up(lg) {
         width: 70%;
@@ -57,27 +66,65 @@
     width: 100%;
     max-width: 420px;
 
-    .o_textile_app_grid_search_icon {
+    // The bar's frame is drawn slanted like the background stripes; the
+    // input on top of it stays upright so its text is not skewed.
+    .o_textile_app_grid_search_frame {
         position: absolute;
-        left: 0.95rem;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        box-sizing: border-box;
+        border: 1px solid rgba($o-textile-primary, 0.2);
+        border-radius: 8px;
+        background-color: rgba(#ffffff, 0.88);
+        box-shadow: 0 4px 14px rgba($o-textile-primary-dark, 0.08);
+        backdrop-filter: blur(8px);
+        transform: skewX(-20deg);
+        pointer-events: none;
+        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    // Burgundy tag at the left end: skewed back upright inside the slanted
+    // frame, so its right edge is vertical while the frame clips its left
+    // edge to the slant. Covers the first 40px of the bar.
+    .o_textile_app_grid_search_tag {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -25px;
+        width: 64px;
+        background-color: $o-textile-primary;
+        transform: skewX(20deg);
+    }
+
+    &:focus-within .o_textile_app_grid_search_frame {
+        background-color: #ffffff;
+        border-color: $o-textile-secondary;
+        box-shadow: 0 0 0 3px rgba($o-textile-secondary, 0.18), 0 6px 18px rgba($o-textile-primary-dark, 0.1);
+    }
+
+    .o_textile_app_grid_search_icon {
+        z-index: 2;
+        position: absolute;
+        left: 0;
+        width: 40px;
         top: 50%;
         transform: translateY(-50%);
-        color: rgba($o-textile-primary, 0.65);
+        text-align: center;
+        color: #ffffff;
         font-size: 0.9rem;
         pointer-events: none;
     }
 
     input {
+        position: relative;
+        z-index: 1;
         width: 100%;
-        padding: 0.58rem 2.25rem 0.58rem 2.45rem;
-        border: 1px solid rgba($o-textile-primary, 0.2);
-        border-radius: 10px;
-        background-color: rgba(#ffffff, 0.88);
+        padding: 0.58rem 2.25rem 0.58rem calc(40px + 0.75rem);
+        border: 1px solid transparent;
+        background-color: transparent;
         color: $o-textile-primary;
         font-size: 0.92rem;
-        box-shadow: 0 4px 14px rgba($o-textile-primary-dark, 0.08);
-        backdrop-filter: blur(8px);
-        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
         &::placeholder {
             color: rgba($o-textile-primary, 0.55);
@@ -85,13 +132,29 @@
 
         &:focus {
             outline: none;
-            background-color: #ffffff;
-            border-color: $o-textile-secondary;
-            box-shadow: 0 0 0 3px rgba($o-textile-secondary, 0.18), 0 6px 18px rgba($o-textile-primary-dark, 0.1);
         }
     }
 
+    // Room on the right for the result count while searching.
+    &.has-query input {
+        padding-right: 6.75rem;
+    }
+
+    .o_textile_app_grid_search_count {
+        z-index: 2;
+        position: absolute;
+        right: 2.3rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: rgba($o-textile-primary, 0.6);
+        font-size: 0.78rem;
+        white-space: nowrap;
+        pointer-events: none;
+        animation: oTextileSearchCountIn 0.15s ease-out;
+    }
+
     .o_textile_app_grid_search_clear {
+        z-index: 2;
         position: absolute;
         right: 0.65rem;
         top: 50%;
@@ -108,13 +171,47 @@
     }
 }
 
-.o_textile_app_grid_scroll {
+.o_textile_app_grid_stage {
+    position: relative;
     flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.o_textile_app_grid_scroll {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
-    padding: clamp(2.25rem, 7vh, 4.75rem) 0 0.5rem;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    padding: clamp(2.25rem, 7vh, 4.75rem) 0 clamp(2.5rem, 7vh, 4rem);
+
+    @include media-breakpoint-up(lg) {
+        // Room above and below the four rows for the parts curled over the rollers.
+        padding-top: clamp(5rem, 12vh, 7.5rem);
+        padding-bottom: clamp(3.5rem, 8vh, 5rem);
+    }
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    // Large screens: the viewport never scrolls natively, TextileAppGrid moves
+    // the rows itself (wheel / touch / keys) so the roller stays in sync.
+    &.is-rolling-viewport {
+        overflow: hidden;
+        touch-action: none;
+        overscroll-behavior: contain;
+    }
 
     @include media-breakpoint-down(lg) {
+        scrollbar-width: auto;
         padding-inline: 1.5rem;
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
     }
 }
 
@@ -126,29 +223,90 @@
 }
 
 .o_textile_app_grid_container {
+    --o-textile-col-gap: 0.45rem;
     width: 70%;
     max-width: 1200px;
     margin-left: 11%;
-    display: grid;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 0.55rem 0.45rem;
+    display: flex;
+    flex-direction: column;
+    row-gap: 0.55rem;
 
     @include media-breakpoint-between(lg, xl) {
-        gap: 0.45rem 0.35rem;
+        --o-textile-col-gap: 0.35rem;
+        row-gap: 0.45rem;
     }
 
     @include media-breakpoint-down(lg) {
         width: 100%;
         max-width: 720px;
         margin: 0 auto;
+        display: grid;
         grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
         gap: 1.1rem 0.85rem;
     }
 }
 
+// One row of six apps, as wide as six of the nine slant columns. Its sideways
+// shift and scroll position are set inline by TextileAppGrid.renderRows().
+.o_textile_app_row {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: var(--o-textile-col-gap);
+    width: calc((100% - 8 * var(--o-textile-col-gap)) / 9 * 6 + 5 * var(--o-textile-col-gap));
+    will-change: transform;
+
+    // While bending over a roller the row is drawn by its strips instead; the
+    // real tiles stay in place (invisible) to keep handling clicks.
+    &.is-bending > .o_textile_app_tile {
+        opacity: 0;
+    }
+
+    @include media-breakpoint-down(lg) {
+        display: contents;
+    }
+}
+
+.o_textile_app_row_bend {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    .o_textile_app_row.is-bending > & {
+        display: block;
+    }
+}
+
+// One horizontal band of a bending row, placed on the roller curve.
+.o_textile_app_row_strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    transform-origin: 50% 50%;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+}
+
+.o_textile_app_row_strip_inner {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: var(--o-textile-col-gap);
+    width: 100%;
+
+    .o_textile_app_tile {
+        transition: none;
+    }
+
+    // Opaque in the copies: where neighbouring strips overlap, a see-through
+    // background would be drawn twice and show as light lines.
+    .o_textile_app_tile_icon_box {
+        background-color: #ffffff;
+    }
+}
+
 .o_textile_app_tile {
-    grid-column: var(--o-textile-grid-col, auto);
-    grid-row: var(--o-textile-grid-row, auto);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -158,11 +316,6 @@
     text-decoration: none;
     color: $o-textile-primary;
     transition: transform 0.14s ease, background-color 0.14s ease;
-
-    @include media-breakpoint-down(lg) {
-        grid-column: auto;
-        grid-row: auto;
-    }
 
     &:hover {
         background-color: rgba($o-textile-primary, 0.07);
@@ -188,12 +341,23 @@
     background-color: rgba(#ffffff, 0.92);
     border: 1px solid rgba($o-textile-primary, 0.14);
     box-shadow: 0 6px 18px rgba($o-textile-primary-dark, 0.12);
-    backdrop-filter: blur(6px);
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+
+    // Roller shading, driven by --o-textile-row-shade while a row wraps away.
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background-color: $o-textile-primary-dark;
+        opacity: var(--o-textile-row-shade, 0);
+        pointer-events: none;
+    }
 
     @include media-breakpoint-between(lg, xl) {
         width: 62px;
@@ -217,6 +381,15 @@
     letter-spacing: 0.03em;
 }
 
+// Search text matched in an app name: bold with a soft burgundy tint.
+.o_textile_app_tile_match {
+    padding: 0 1px;
+    border-radius: 3px;
+    background-color: rgba($o-textile-primary, 0.14);
+    color: $o-textile-primary-dark;
+    font-weight: 800;
+}
+
 .o_textile_app_tile_name {
     font-size: 0.86rem;
     font-weight: 600;
@@ -231,89 +404,3 @@
         font-size: 0.8rem;
     }
 }
-
-.o_textile_app_grid_pager {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.25rem 1.5rem 0.9rem;
-
-    @include media-breakpoint-up(lg) {
-        width: 70%;
-        max-width: 1200px;
-        margin-left: 11%;
-        padding-inline: 0;
-        display: grid;
-        grid-template-columns: repeat(9, minmax(0, 1fr));
-        gap: 0.45rem;
-
-        .o_textile_app_grid_pager_pill {
-            grid-column: 1 / 7;
-            justify-self: center;
-        }
-    }
-}
-
-.o_textile_app_grid_pager_pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.28rem 0.55rem;
-    border-radius: 999px;
-    background-color: rgba(#ffffff, 0.92);
-    border: 1px solid rgba($o-textile-primary, 0.14);
-    box-shadow: 0 4px 14px rgba($o-textile-primary-dark, 0.1);
-    backdrop-filter: blur(8px);
-}
-
-.o_textile_app_grid_pager_btn {
-    width: 26px;
-    height: 26px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: $o-textile-primary;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.78rem;
-    cursor: pointer;
-    transition: background-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
-
-    &:hover:not(:disabled) {
-        background-color: rgba($o-textile-primary, 0.1);
-    }
-
-    &:disabled {
-        opacity: 0.32;
-        cursor: default;
-    }
-}
-
-.o_textile_app_grid_pager_dots {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-.o_textile_app_grid_pager_dot {
-    width: 8px;
-    height: 8px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background-color: rgba($o-textile-primary, 0.24);
-    cursor: pointer;
-    transition: width 0.16s ease, background-color 0.16s ease;
-
-    &:hover {
-        background-color: rgba($o-textile-primary, 0.5);
-    }
-
-    &.is-active {
-        width: 20px;
-        background-color: $o-textile-primary;
-    }
-}
-

@@ -1,4 +1,24 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from datetime import timedelta
 
 from odoo import Command, fields
@@ -13,9 +33,9 @@ class TestKnittingReporting(KnittingTestCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env['ir.config_parameter'].sudo().set_bool('textile_base.enable_material_requisition', False)
-        cls.env['ir.config_parameter'].sudo().set_bool('textile_base.create_mo_on_receipt', False)
-        cls.env['ir.config_parameter'].sudo().set_bool('textile_knitting.enable_batch_assignment', False)
+        cls.env['ir.config_parameter'].sudo().set_param('textile_base.enable_material_requisition', 'False')
+        cls.env['ir.config_parameter'].sudo().set_param('textile_base.create_mo_on_receipt', 'False')
+        cls.env['ir.config_parameter'].sudo().set_param('textile_knitting.enable_batch_assignment', 'False')
 
         cls.program = cls._create_program(cls)
         cls.program.action_confirm()

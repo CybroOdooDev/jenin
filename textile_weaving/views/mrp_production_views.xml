@@ -11,7 +11,7 @@
                 <button name="action_view_shift_entries"
                         type="object"
                         class="oe_stat_button"
-                        icon="schedule"
+                        icon="fa-clock-o"
                         invisible="not is_weaving_order and not production_planning_id">
                     <field name="shift_entry_count" widget="statinfo"
                            string="Shift Entries"/>
@@ -59,18 +59,18 @@
                             <field name="workorder_id"/>
                             <field name="workcenter_id"/>
                             <field name="operator_id"/>
-                            <field name="produced_qty" sum="Total Produced"/>
+                            <field name="produced_qty"/>
                             <field name="waste_qty" sum="Total Waste"/>
                             <field name="downtime_minutes" sum="Total Downtime"/>
                             <field name="start_time" optional="show"/>
                             <field name="end_time" optional="show"/>
                             <field name="duration_hours" widget="float_time" options="{'show_seconds': True}" sum="Total Hours" optional="show"/>
                             <button name="action_start" type="object" title="Start" class="btn-success px-2"
-                                    icon="play_arrow" invisible="state in ('running', 'confirmed')"/>
+                                    icon="fa-play" invisible="state in ('running', 'confirmed')"/>
                             <button name="action_pause" type="object" title="Pause" class="btn-warning px-2"
-                                    icon="pause" invisible="state != 'running'"/>
+                                    icon="fa-pause" invisible="state != 'running'"/>
                             <button name="action_stop" type="object" title="Stop" class="btn-danger px-2"
-                                    icon="stop" invisible="state not in ('running', 'paused')"/>
+                                    icon="fa-stop" invisible="state not in ('running', 'paused')"/>
                             <field name="state" widget="badge" readonly="1"
                                    decoration-info="state == 'draft'"
                                    decoration-primary="state == 'running'"

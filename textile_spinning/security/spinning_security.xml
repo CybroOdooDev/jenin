@@ -56,4 +56,51 @@
     <record id="textile_base.group_textile_manager" model="res.groups">
         <field name="implied_ids" eval="[Command.link(ref('group_spinning_manager'))]"/>
     </record>
+
+    <!-- Record Rules (migrated from Odoo 20 ir.access.csv) -->
+    <record id="rule_spinning_material_requisition_operator" model="ir.rule">
+        <field name="name">Spinning Material Requisition: Operator Own Records</field>
+        <field name="model_id" ref="model_textile_spinning_material_requisition"/>
+        <field name="groups" eval="[Command.link(ref('group_spinning_operator'))]"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_spinning_material_requisition_supervisor" model="ir.rule">
+        <field name="name">Spinning Material Requisition: Supervisor All</field>
+        <field name="model_id" ref="model_textile_spinning_material_requisition"/>
+        <field name="groups" eval="[Command.link(ref('group_spinning_supervisor'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_spinning_shift_entry_operator" model="ir.rule">
+        <field name="name">Spinning Shift Entry: Operator Own or Assigned</field>
+        <field name="model_id" ref="model_textile_spinning_shift_entry"/>
+        <field name="groups" eval="[Command.link(ref('group_spinning_operator'))]"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), ('operator_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_spinning_shift_entry_supervisor" model="ir.rule">
+        <field name="name">Spinning Shift Entry: Supervisor All</field>
+        <field name="model_id" ref="model_textile_spinning_shift_entry"/>
+        <field name="groups" eval="[Command.link(ref('group_spinning_supervisor'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_spinning_plan_company" model="ir.rule">
+        <field name="name">Spinning Plan: Multi-Company</field>
+        <field name="model_id" ref="model_textile_spinning_plan"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_spinning_material_requisition_company" model="ir.rule">
+        <field name="name">Spinning Material Requisition: Multi-Company</field>
+        <field name="model_id" ref="model_textile_spinning_material_requisition"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_spinning_shift_entry_company" model="ir.rule">
+        <field name="name">Spinning Shift Entry: Multi-Company</field>
+        <field name="model_id" ref="model_textile_spinning_shift_entry"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

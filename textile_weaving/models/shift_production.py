@@ -1,4 +1,25 @@
-from odoo import _, api, fields, models
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -16,7 +37,6 @@ class TextileWeavingShiftEntry(models.Model):
     )
 
     date = fields.Date(
-        string='Date',
         default=fields.Date.context_today,
         required=True,
     )
@@ -25,7 +45,7 @@ class TextileWeavingShiftEntry(models.Model):
         ('shift_a', 'Shift A (Morning)'),
         ('shift_b', 'Shift B (Evening)'),
         ('shift_c', 'Shift C (Night)'),
-    ], string='Shift', default='shift_a', required=True)
+    ], default='shift_a', required=True)
 
     production_id = fields.Many2one(
         'mrp.production',
@@ -57,7 +77,6 @@ class TextileWeavingShiftEntry(models.Model):
 
     fabric_id = fields.Many2one(
         'product.product',
-        string='Fabric',
         related='production_id.product_id',
         store=True,
         readonly=True,
@@ -65,7 +84,6 @@ class TextileWeavingShiftEntry(models.Model):
 
     company_id = fields.Many2one(
         'res.company',
-        string='Company',
         related='production_id.company_id',
         store=True,
         readonly=True,
@@ -73,23 +91,20 @@ class TextileWeavingShiftEntry(models.Model):
 
     operator_id = fields.Many2one(
         'hr.employee',
-        string='Operator',
     )
 
     produced_qty = fields.Float(
-        string='Produced Qty',
         default=0.0,
     )
 
     waste_qty = fields.Float(
-        string='Waste Qty',
         default=0.0,
     )
 
     uom_id = fields.Many2one(
         'uom.uom',
         string='UoM',
-        related='production_id.uom_id',
+        related='production_id.product_uom_id',
         readonly=True,
     )
 
@@ -98,10 +113,10 @@ class TextileWeavingShiftEntry(models.Model):
         default=0.0,
     )
 
-    start_time = fields.Datetime(string='Start Time')
-    end_time = fields.Datetime(string='End Time')
-    last_resume_time = fields.Datetime(string='Last Resume Time', copy=False)
-    accumulated_seconds = fields.Float(string='Accumulated Seconds', default=0.0, copy=False)
+    start_time = fields.Datetime()
+    end_time = fields.Datetime()
+    last_resume_time = fields.Datetime(copy=False)
+    accumulated_seconds = fields.Float(default=0.0, copy=False)
     duration_hours = fields.Float(
         string='Duration (Hours)',
         compute='_compute_duration_hours',
@@ -115,7 +130,7 @@ class TextileWeavingShiftEntry(models.Model):
         ('confirmed', 'Confirmed'),
     ], string='Status', default='draft')
 
-    notes = fields.Text(string='Notes')
+    notes = fields.Text()
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -137,10 +152,9 @@ class TextileWeavingShiftEntry(models.Model):
     def _get_default_workorder(production):
         if not production or not production.workorder_ids:
             return production.workorder_ids[:0]
-        weaving_wo = production.workorder_ids.filtered(
-            lambda w: 'weav' in (w.name or '').lower() or 'loom' in (w.name or '').lower()
-        )
-        return (weaving_wo or production.workorder_ids)[-1:]
+        ordered = production.workorder_ids.sorted(key=lambda w: (w.sequence, w.id))
+        pending = ordered.filtered(lambda w: w.state not in ('done', 'cancel'))
+        return (pending or ordered)[:1]
 
     @api.onchange('production_id')
     def _onchange_production_id(self):
@@ -162,7 +176,7 @@ class TextileWeavingShiftEntry(models.Model):
     def _check_non_negative(self):
         for rec in self:
             if rec.produced_qty < 0 or rec.waste_qty < 0 or rec.downtime_minutes < 0:
-                raise ValidationError(_('Produced Qty, Waste Qty, and Downtime cannot be negative.'))
+                raise ValidationError(self.env._('Produced Qty, Waste Qty, and Downtime cannot be negative.'))
 
     @api.depends('start_time', 'end_time', 'accumulated_seconds', 'state')
     def _compute_duration_hours(self):
@@ -224,7 +238,7 @@ class TextileWeavingShiftEntry(models.Model):
     def action_confirm(self):
         for rec in self:
             if rec.produced_qty <= 0 and rec.waste_qty <= 0:
-                raise UserError(_('Please enter Produced Qty or Waste Qty before confirming.'))
+                raise UserError(self.env._('Please enter Produced Qty or Waste Qty before confirming.'))
             rec.state = 'confirmed'
             if rec.waste_qty > 0 and 'textile.waste' in self.env and rec.fabric_id:
                 self.env['textile.waste']._create_from_source(

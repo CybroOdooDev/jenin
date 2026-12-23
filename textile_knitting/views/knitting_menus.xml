@@ -36,7 +36,7 @@
               parent="textile_base.textile_menu_reporting"
               sequence="10"/>
     <menuitem id="menu_knitting_reporting_program"
-              name="Knitting Program"
+              name="Knitting Programme"
               parent="menu_knitting_reporting_root"
               action="action_knitting_program_analysis"
               sequence="10"/>
@@ -60,7 +60,6 @@
               parent="menu_knitting_reporting_root"
               action="action_knitting_material_requisition_analysis"
               sequence="50"/>
-    <delete model="ir.ui.menu" id="menu_knitting_reporting_wizard"/>
 
     <!-- Knitting Configuration under Main Textile Configuration Menu -->
     <menuitem id="menu_knitting_config"

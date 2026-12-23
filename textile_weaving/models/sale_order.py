@@ -1,5 +1,25 @@
 # -*- coding: utf-8 -*-
-from odoo import _, api, fields, models
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 
 
 class SaleOrderLine(models.Model):
@@ -21,7 +41,6 @@ class SaleOrder(models.Model):
         compute='_compute_weaving_planning_count',
     )
     has_weaving_lines = fields.Boolean(
-        string='Has Weaving Lines',
         compute='_compute_has_weaving_lines',
     )
 
@@ -43,10 +62,10 @@ class SaleOrder(models.Model):
         WeavingPlan = self.env['textile.production.planning']
         for order in self:
             lines = order.order_line.filtered(
-                lambda l: not l.display_type
-                and l.textile_process_type == 'weaving'
-                and l.product_uom_qty > 0
-                and not l.weaving_planning_id
+                lambda line: not line.display_type
+                and line.textile_process_type == 'weaving'
+                and line.product_uom_qty > 0
+                and not line.weaving_planning_id
             )
             planned_date = (
                 order.commitment_date.date()
@@ -71,7 +90,7 @@ class SaleOrder(models.Model):
         self.ensure_one()
         plans = self.order_line.mapped('weaving_planning_id')
         action = {
-            'name': _('Weaving Plans'),
+            'name': self.env._('Weaving Plans'),
             'type': 'ir.actions.act_window',
             'res_model': 'textile.production.planning',
             'view_mode': 'list,form',

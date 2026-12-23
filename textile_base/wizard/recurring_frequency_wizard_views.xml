@@ -9,7 +9,7 @@
                     <field name="equipment_id" invisible="1"/>
                     <field name="recurring_type_id" invisible="1"/>
                     <field name="frequency" widget="radio" options="{'horizontal': True}"/>
-                    <label for="interval_number" string="Repeat every"/>
+                    <label for="interval_number" string="Repeat Every"/>
                     <div class="o_row">
                         <field name="interval_number" class="oe_inline"/>
                         <field name="interval_unit_label" class="oe_inline text-muted" readonly="1"/>

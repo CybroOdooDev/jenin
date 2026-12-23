@@ -1,4 +1,24 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 import base64
 import io
 
@@ -23,15 +43,13 @@ class WeavingReportWizard(models.TransientModel):
             ('workorder', 'Operations / Work Orders'),
             ('material_requisition', 'Material Requisitions'),
         ],
-        string='Report Type',
         required=True,
         default='planning',
     )
-    date_from = fields.Date(string='Date From')
-    date_to = fields.Date(string='Date To')
+    date_from = fields.Date()
+    date_to = fields.Date()
     fabric_id = fields.Many2one(
         'product.product',
-        string='Fabric',
         domain="[('material_type', '=', 'greige_fabric')]",
     )
     state = fields.Selection(
@@ -40,7 +58,6 @@ class WeavingReportWizard(models.TransientModel):
             ('draft', 'Draft'),
             ('confirmed', 'Confirmed'),
         ],
-        string='State',
         default='all',
         required=True,
     )
@@ -51,9 +68,8 @@ class WeavingReportWizard(models.TransientModel):
             ('shift_b', 'Shift B (Evening)'),
             ('shift_c', 'Shift C (Night)'),
         ],
-        string='Shift',
     )
-    operator_id = fields.Many2one('hr.employee', string='Operator')
+    operator_id = fields.Many2one('hr.employee')
 
     def _get_planning_records(self):
         domain = []
@@ -258,7 +274,7 @@ class WeavingReportWizard(models.TransientModel):
     def action_export_xlsx(self):
         self.ensure_one()
         if not xlsxwriter:
-            raise UserError('xlsxwriter library is required to export XLSX.')
+            raise UserError(self.env._('xlsxwriter library is required to export XLSX.'))
 
         payload = self._get_report_payload()
         columns = payload['columns']

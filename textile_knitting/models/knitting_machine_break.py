@@ -1,4 +1,25 @@
-from odoo import _, api, fields, models
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 
@@ -35,14 +56,12 @@ class KnittingMachineBreak(models.Model):
     )
     operator_id = fields.Many2one(
         'hr.employee',
-        string='Operator',
     )
     start_time = fields.Datetime(
-        string='Start Time',
         default=fields.Datetime.now,
         required=True,
     )
-    end_time = fields.Datetime(string='End Time')
+    end_time = fields.Datetime()
     duration_minutes = fields.Float(
         string='Duration (Min)',
         compute='_compute_duration_minutes',
@@ -53,13 +72,13 @@ class KnittingMachineBreak(models.Model):
         string='Break Reason',
         required=True,
     )
-    remarks = fields.Char(string='Remarks')
+    remarks = fields.Char()
 
     @api.depends('production_id.name', 'machine_id.name', 'reason_id.name')
     def _compute_display_name(self):
         for rec in self:
             parts = [p for p in (rec.production_id.name, rec.machine_id.name, rec.reason_id.name) if p]
-            rec.display_name = ' - '.join(parts) if parts else _('New Machine Break')
+            rec.display_name = ' - '.join(parts) if parts else self.env._('New Machine Break')
 
     @api.depends('start_time', 'end_time')
     def _compute_duration_minutes(self):
@@ -91,7 +110,7 @@ class KnittingMachineBreak(models.Model):
     def write(self, vals):
         for rec in self:
             if rec.production_id and rec.production_id.state in ('done', 'cancel'):
-                raise ValidationError(_(
+                raise ValidationError(self.env._(
                     'Cannot modify a machine break for a completed or cancelled Knitting Order.'
                 ))
         return super().write(vals)
@@ -100,7 +119,7 @@ class KnittingMachineBreak(models.Model):
     def _check_production_state(self):
         for rec in self:
             if rec.production_id and rec.production_id.state in ('done', 'cancel'):
-                raise ValidationError(_(
+                raise ValidationError(self.env._(
                     'Cannot record a machine break for a completed or cancelled Knitting Order.'
                 ))
 
@@ -109,8 +128,8 @@ class KnittingMachineBreak(models.Model):
         now = fields.Datetime.now()
         for rec in self:
             if rec.start_time and rec.start_time > now:
-                raise ValidationError(_('Break Start Time cannot be in the future.'))
+                raise ValidationError(self.env._('Break Start Time cannot be in the future.'))
             if rec.end_time and rec.end_time > now:
-                raise ValidationError(_('Break End Time cannot be in the future.'))
+                raise ValidationError(self.env._('Break End Time cannot be in the future.'))
             if rec.start_time and rec.end_time and rec.end_time <= rec.start_time:
-                raise ValidationError(_('Break End Time must be later than Start Time.'))
+                raise ValidationError(self.env._('Break End Time must be later than Start Time.'))

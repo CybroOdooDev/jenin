@@ -1,5 +1,25 @@
 # -*- coding: utf-8 -*-
-from odoo import _, api, fields, models
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 
 
 class SaleOrderLine(models.Model):
@@ -21,7 +41,6 @@ class SaleOrder(models.Model):
         compute='_compute_knitting_program_count',
     )
     has_knitting_lines = fields.Boolean(
-        string='Has Knitting Lines',
         compute='_compute_has_knitting_lines',
     )
 
@@ -43,10 +62,10 @@ class SaleOrder(models.Model):
         KnittingProgram = self.env['knitting.program']
         for order in self:
             lines = order.order_line.filtered(
-                lambda l: not l.display_type
-                and l.textile_process_type == 'knitting'
-                and l.product_uom_qty > 0
-                and not l.knitting_program_id
+                lambda line: not line.display_type
+                and line.textile_process_type == 'knitting'
+                and line.product_uom_qty > 0
+                and not line.knitting_program_id
             )
             planned_date = (
                 order.commitment_date.date()
@@ -75,7 +94,7 @@ class SaleOrder(models.Model):
         self.ensure_one()
         programs = self.order_line.mapped('knitting_program_id')
         action = {
-            'name': _('Knitting Programmes'),
+            'name': self.env._('Knitting Programmes'),
             'type': 'ir.actions.act_window',
             'res_model': 'knitting.program',
             'view_mode': 'list,form',

@@ -1,8 +1,32 @@
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+import logging
 import math
 from datetime import timedelta
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
 
 WEAVING_OPERATION_XML_IDS = (
     'textile_weaving.operation_warping',
@@ -28,15 +52,13 @@ class TextileProductionPlanning(models.Model):
     )
 
     planning_date = fields.Date(
-        string='Planning Date',
-        default=fields.Date.today,
+        default=fields.Date.context_today,
         required=True,
         help='Date on which the production planning is scheduled.',
     )
 
     fabric_id = fields.Many2one(
         'product.product',
-        string='Fabric',
         required=True,
         tracking=True,
         domain=[('is_material', '=', True), ('material_type', '=', 'greige_fabric')],
@@ -46,42 +68,50 @@ class TextileProductionPlanning(models.Model):
 
     fabric_type_id = fields.Many2one(
         'textile.fabric.type',
-        string='Fabric Type',
         tracking=True,
         help='Fabric type used to assign matching work centers when confirming.',
     )
 
     company_id = fields.Many2one(
         'res.company',
-        string='Company',
         required=True,
         default=lambda self: self.env.company,
         help='Company associated with this production planning record.',
     )
 
+    sale_order_id = fields.Many2one(
+        'sale.order',
+        string='Sales Order',
+        readonly=True,
+        copy=False,
+    )
+
+    sale_line_id = fields.Many2one(
+        'sale.order.line',
+        string='Sales Order Line',
+        readonly=True,
+        copy=False,
+    )
+
     total_ends = fields.Integer(
-        string='Total Ends',
         compute='_compute_total_ends',
         store=True,
         help='Total number of warp ends summed across all warp yarn lines.',
     )
 
     total_warp_qty = fields.Float(
-        string='Total Warp Qty',
         compute='_compute_yarn_totals',
         store=True,
         help='Total required warp yarn quantity summed across warp lines.',
     )
 
     total_weft_qty = fields.Float(
-        string='Total Weft Qty',
         compute='_compute_yarn_totals',
         store=True,
         help='Total required weft yarn quantity summed across weft lines.',
     )
 
     planned_length = fields.Float(
-        string='Planned Length',
         tracking=True,
         help='Planned warp length to be produced, used as the manufacturing order quantity.',
     )
@@ -112,7 +142,7 @@ class TextileProductionPlanning(models.Model):
         ('plain', 'Plain'),
         ('twill', 'Twill'),
         ('satin', 'Satin'),
-    ], string='Weave Structure', tracking=True,
+    ], tracking=True,
         help='Weave pattern structure of the planned fabric.')
 
     epi = fields.Float(
@@ -126,7 +156,6 @@ class TextileProductionPlanning(models.Model):
     )
 
     reed = fields.Char(
-        string='Reed',
         help='Reed count or denting specification.',
     )
 
@@ -147,12 +176,10 @@ class TextileProductionPlanning(models.Model):
     )
 
     creel_capacity = fields.Integer(
-        string='Creel Capacity',
         help='Maximum number of ends/cones supported per creel.',
     )
 
     number_of_beams = fields.Integer(
-        string='Number of Beams',
         compute='_compute_warping_plan_totals',
         store=True,
         readonly=False,
@@ -168,7 +195,6 @@ class TextileProductionPlanning(models.Model):
     )
 
     beam_length = fields.Float(
-        string='Beam Length',
         compute='_compute_warping_plan_totals',
         store=True,
         readonly=False,
@@ -264,7 +290,6 @@ class TextileProductionPlanning(models.Model):
     )
 
     use_material_requisition = fields.Boolean(
-        string='Use Material Requisition',
         compute='_compute_use_material_requisition',
     )
 
@@ -358,9 +383,9 @@ class TextileProductionPlanning(models.Model):
         """Generate Warper Beam lines (by creel/beam count) and Production Batch lines (by work center max capacity)."""
         for record in self:
             if record.state != 'draft':
-                raise UserError(_("Beams / batches can only be generated while in Draft."))
+                raise UserError(self.env._("Beams / batches can only be generated while in Draft."))
             if record.total_ends <= 0:
-                raise UserError(_("Please add warp yarn lines with Ends > 0 before generating beams."))
+                raise UserError(self.env._("Please add warp yarn lines with Ends > 0 before generating beams."))
 
             total_length = record.planned_length or record.beam_length
             batch_enabled = record._is_batch_assignment_enabled()
@@ -376,7 +401,7 @@ class TextileProductionPlanning(models.Model):
                 beam_count = math.ceil(record.total_ends / record.creel_capacity)
 
             if beam_count <= 0 and cap_batches <= 0:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Please set Work Center Max Capacity, Creel Capacity, or Number of Beams greater than zero."
                 ))
 
@@ -389,7 +414,7 @@ class TextileProductionPlanning(models.Model):
                 for idx in range(beam_count):
                     ends = base_ends + (1 if idx < remainder else 0)
                     if record.creel_capacity > 0 and ends > record.creel_capacity:
-                        raise UserError(_(
+                        raise UserError(self.env._(
                             "Beam %(beam)s has %(ends)s ends, which exceeds Creel Capacity (%(cap)s).",
                             beam=idx + 1,
                             ends=ends,
@@ -398,7 +423,7 @@ class TextileProductionPlanning(models.Model):
                     commands.append(fields.Command.create({
                         'sequence': seq,
                         'line_type': 'beam',
-                        'beam_no': _('Beam %s', idx + 1),
+                        'beam_no': self.env._('Beam %s', idx + 1),
                         'ends': ends,
                         'beam_length': default_length,
                         'creel_capacity': record.creel_capacity,
@@ -414,7 +439,7 @@ class TextileProductionPlanning(models.Model):
                     commands.append(fields.Command.create({
                         'sequence': seq,
                         'line_type': 'batch',
-                        'beam_no': _('Batch %s', idx + 1),
+                        'beam_no': self.env._('Batch %s', idx + 1),
                         'ends': record.total_ends,
                         'beam_length': batch_len,
                         'creel_capacity': record.creel_capacity,
@@ -433,7 +458,7 @@ class TextileProductionPlanning(models.Model):
         """Chain Planned Start / Planned End across operation lines in sequence order."""
         for record in self:
             if record.state != 'draft':
-                raise UserError(_("Stages can only be scheduled while in Draft."))
+                raise UserError(self.env._("Stages can only be scheduled while in Draft."))
             ops = record.operation_line_ids.sorted(key=lambda r: (r.sequence, r.id))
             if not ops:
                 continue
@@ -569,8 +594,12 @@ class TextileProductionPlanning(models.Model):
                         weight_kg, target_uom, raise_if_failure=True
                     )
                     return target_uom.round(converted)
-                except UserError:
-                    pass
+                except UserError as err:
+                    _logger.debug(
+                        "Weight UoM conversion to '%s' failed; using kg value: %s",
+                        target_uom.display_name,
+                        err,
+                    )
             return target_uom.round(weight_kg)
         return round(weight_kg, 2)
 
@@ -620,38 +649,46 @@ class TextileProductionPlanning(models.Model):
             }
 
         if not self.fabric_id:
-            raise UserError(_("Please select a fabric."))
+            raise UserError(self.env._("Please select a fabric."))
 
         if self.planned_length <= 0:
-            raise UserError(_("Planned length must be greater than zero."))
+            raise UserError(self.env._("Planned length must be greater than zero."))
 
         if not self.line_ids:
-            raise UserError(_("Please add at least one yarn line."))
+            raise UserError(self.env._("Please add at least one yarn line."))
 
         for line in self.line_ids:
             if line.ends <= 0:
                 raise UserError(
-                    _("Ends must be greater than zero for yarn '%s'.")
-                    % line.yarn_id.display_name
+                    self.env._(
+                        "Ends must be greater than zero for yarn '%s'.",
+                        line.yarn_id.display_name,
+                    )
                 )
             if line.required_quantity <= 0:
                 raise UserError(
-                    _("Required quantity must be greater than zero for yarn '%s'.")
-                    % line.yarn_id.display_name
+                    self.env._(
+                        "Required quantity must be greater than zero for yarn '%s'.",
+                        line.yarn_id.display_name,
+                    )
                 )
 
         for weft_line in self.weft_line_ids:
             if weft_line.required_quantity <= 0:
                 raise UserError(
-                    _("Required quantity must be greater than zero for weft yarn '%s'.")
-                    % weft_line.yarn_id.display_name
+                    self.env._(
+                        "Required quantity must be greater than zero for weft yarn '%s'.",
+                        weft_line.yarn_id.display_name,
+                    )
                 )
 
         for sizing_line in self.sizing_line_ids:
             if sizing_line.required_quantity <= 0:
                 raise UserError(
-                    _("Required quantity must be greater than zero for sizing material '%s'.")
-                    % sizing_line.product_id.display_name
+                    self.env._(
+                        "Required quantity must be greater than zero for sizing material '%s'.",
+                        sizing_line.product_id.display_name,
+                    )
                 )
 
         if self.env['textile.material.requisition']._is_material_requisition_enabled():
@@ -659,7 +696,7 @@ class TextileProductionPlanning(models.Model):
                 lambda r: r.state in ('approved', 'issued')
             )
             if not approved_reqs:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Material Requisition Slips are enabled. Please create and approve "
                     "(or issue) a Material Requisition Slip before confirming '%s'.",
                     self.name,
@@ -733,13 +770,13 @@ class TextileProductionPlanning(models.Model):
                 self.planning_date
             )
         if self.planned_length_uom_id:
-            production_create_vals['uom_id'] = self.planned_length_uom_id.id
+            production_create_vals['product_uom_id'] = self.planned_length_uom_id.id
 
         if self.env['textile.material.requisition']._is_material_requisition_enabled():
             issued_req = self.requisition_ids.filtered(
                 lambda r: r.state in ('approved', 'issued')
                 and r.dest_location_id.usage == 'internal'
-                and any(l.issued_qty > 0 for l in r.line_ids)
+                and any(line.issued_qty > 0 for line in r.line_ids)
             )[:1]
             if issued_req:
                 production_create_vals['location_src_id'] = issued_req.dest_location_id.id
@@ -777,10 +814,10 @@ class TextileProductionPlanning(models.Model):
             return self.production_id
 
         if not self.fabric_id:
-            raise UserError(_("Please select a fabric."))
+            raise UserError(self.env._("Please select a fabric."))
 
         if self.planned_length <= 0:
-            raise UserError(_("Planned length must be greater than zero."))
+            raise UserError(self.env._("Planned length must be greater than zero."))
 
         if self.planned_length_uom_id:
             try:
@@ -788,7 +825,7 @@ class TextileProductionPlanning(models.Model):
                     1.0, self.fabric_id.uom_id, raise_if_failure=True
                 )
             except UserError:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Length UoM '%(plan_uom)s' is incompatible with Fabric UoM '%(fabric_uom)s'.",
                     plan_uom=self.planned_length_uom_id.display_name,
                     fabric_uom=self.fabric_id.uom_id.display_name,
@@ -866,8 +903,10 @@ class TextileProductionPlanning(models.Model):
                     )
             if not workcenter:
                 raise UserError(
-                    _("No work center configured for operation '%s'.")
-                    % op_line.name
+                    self.env._(
+                        "No work center configured for operation '%s'.",
+                        op_line.name,
+                    )
                 )
             vals = {
                 'name': op_line.name,
@@ -891,8 +930,10 @@ class TextileProductionPlanning(models.Model):
             operation = self.env.ref(xml_id, raise_if_not_found=False)
             if not operation:
                 raise UserError(
-                    _("Default operation '%s' was not found. Please upgrade the Textile Weaving module.")
-                    % xml_id
+                    self.env._(
+                        "Default operation '%s' was not found. Please upgrade the Textile Weaving module.",
+                        xml_id,
+                    )
                 )
             workcenter = self._get_workcenter_for_operation(operation)
             workorder_commands.append(fields.Command.create({
@@ -938,8 +979,10 @@ class TextileProductionPlanning(models.Model):
         if not default_wc:
             if raise_on_mismatch:
                 raise UserError(
-                    _("No work center configured on operation '%s'.")
-                    % operation.name
+                    self.env._(
+                        "No work center configured on operation '%s'.",
+                        operation.name,
+                    )
                 )
             return self.env['mrp.workcenter']
 
@@ -999,8 +1042,11 @@ class TextileProductionPlanning(models.Model):
         if default_wc.fabric_type_id and default_wc.fabric_type_id != fabric_type:
             if raise_on_mismatch:
                 raise UserError(
-                    _("No work center is configured for operation '%s' and fabric type '%s'.")
-                    % (operation.name, fabric_type.display_name)
+                    self.env._(
+                        "No work center is configured for operation '%(op)s' and fabric type '%(fabric)s'.",
+                        op=operation.name,
+                        fabric=fabric_type.display_name,
+                    )
                 )
             return self.env['mrp.workcenter']
 
@@ -1048,7 +1094,7 @@ class TextileProductionPlanning(models.Model):
                 lambda m: m.state not in ('done', 'cancel')
             )
             if pending_mos:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Cannot mark production plan '%(plan)s' as done until Weaving Order '%(mo)s' is completed.",
                     plan=record.name,
                     mo=pending_mos[0].name,
@@ -1058,11 +1104,11 @@ class TextileProductionPlanning(models.Model):
     def action_cancel(self):
         for record in self:
             if record.state == 'done':
-                raise UserError(_("You cannot cancel a completed production plan."))
+                raise UserError(self.env._("You cannot cancel a completed production plan."))
             mos = record.production_ids | record.production_id
             done_mo = mos.filtered(lambda m: m.state == 'done')
             if done_mo:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Cannot cancel production plan '%(plan)s' because Weaving Order '%(mo)s' is already done.",
                     plan=record.name,
                     mo=done_mo[0].name,
@@ -1084,7 +1130,7 @@ class TextileProductionPlanning(models.Model):
             mos = record.production_ids | record.production_id
             active_mo = mos.filtered(lambda m: m.state != 'cancel')
             if active_mo:
-                raise UserError(_(
+                raise UserError(self.env._(
                     "Cannot reset production plan '%(plan)s' to draft while Weaving Order '%(mo)s' is active.",
                     plan=record.name,
                     mo=active_mo[0].name,
@@ -1137,7 +1183,7 @@ class TextileProductionPlanning(models.Model):
         Requisition._check_feature_enabled()
         required = self._get_required_yarn_quantities()
         if not required:
-            raise UserError(_("No yarn or sizing material quantities found on this plan."))
+            raise UserError(self.env._("No yarn or sizing material quantities found on this plan."))
         line_commands = [
             fields.Command.create({
                 'product_id': product.id,
@@ -1155,7 +1201,7 @@ class TextileProductionPlanning(models.Model):
         })
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Material Requisition Slip'),
+            'name': self.env._('Material Requisition Slip'),
             'res_model': 'textile.material.requisition',
             'view_mode': 'form',
             'res_id': req.id,
@@ -1166,7 +1212,7 @@ class TextileProductionPlanning(models.Model):
         self.ensure_one()
         action = {
             'type': 'ir.actions.act_window',
-            'name': _('Material Requisitions'),
+            'name': self.env._('Material Requisitions'),
             'res_model': 'textile.material.requisition',
             'view_mode': 'list,form',
             'domain': [('id', 'in', self.requisition_ids.ids)],
@@ -1283,7 +1329,7 @@ class TextileProductionPlanning(models.Model):
                 received_lines = (
                     self.purchase_ids.filtered(lambda po: po.state != 'cancel')
                     .mapped('order_line')
-                    .filtered(lambda l: l.product_id == product)
+                    .filtered(lambda line: line.product_id == product)
                 )
                 available_qty = 0.0
                 for po_line in received_lines:
@@ -1301,7 +1347,7 @@ class TextileProductionPlanning(models.Model):
             if self.env['textile.material.requisition']._is_material_requisition_enabled():
                 req_lines = self.requisition_ids.filtered(
                     lambda r: r.state in ('approved', 'issued')
-                ).mapped('line_ids').filtered(lambda l: l.product_id == product)
+                ).mapped('line_ids').filtered(lambda line: line.product_id == product)
                 for req_line in req_lines:
                     if req_line.issued_qty > 0:
                         req_uom = req_line.uom_id or product.uom_id
@@ -1370,7 +1416,7 @@ class TextileProductionPlanning(models.Model):
 
             if not seller:
                 raise UserError(
-                    _("No vendor configured for yarn: %s") % product.display_name
+                    self.env._("No vendor configured for yarn: %s", product.display_name)
                 )
 
             vendor = seller.partner_id
@@ -1467,13 +1513,11 @@ class TextileProductionPlanningLine(models.Model):
     )
 
     ends = fields.Integer(
-        string='Ends',
         required=True,
         help='Number of warp ends allocated to this yarn.',
     )
 
     yarn_count = fields.Float(
-        string='Yarn Count',
         help='Numeric yarn count used to calculate required quantity.',
     )
 
@@ -1507,7 +1551,6 @@ class TextileProductionPlanningLine(models.Model):
     )
 
     remarks = fields.Char(
-        string='Remarks',
         help='Additional notes or remarks for this warp yarn line.',
     )
 
@@ -1551,14 +1594,12 @@ class TextileProductionPlanningOperation(models.Model):
     )
 
     sequence = fields.Integer(
-        string='Sequence',
         default=10,
         help='Execution order of the operation.',
     )
 
     operation_id = fields.Many2one(
         'mrp.routing.workcenter',
-        string='Operation',
         help='Optional template operation to copy name, duration, and work center from.',
     )
 
@@ -1586,7 +1627,7 @@ class TextileProductionPlanningOperation(models.Model):
         ('sizing', 'Sizing'),
         ('weaving', 'Weaving'),
         ('other', 'Other'),
-    ], string='Stage', default='other',
+    ], default='other',
         help='Production stage for scheduling (Warping, Sizing, or Weaving).')
 
     date_start = fields.Datetime(
@@ -1602,7 +1643,6 @@ class TextileProductionPlanningOperation(models.Model):
     fabric_id = fields.Many2one(
         'product.product',
         related='planning_id.fabric_id',
-        string='Fabric',
         store=True,
         readonly=True,
     )
@@ -1666,7 +1706,6 @@ class TextileProductionPlanningWeftLine(models.Model):
     )
 
     yarn_count = fields.Float(
-        string='Yarn Count',
         help='Numeric yarn count used to calculate required weft quantity.',
     )
 
@@ -1706,7 +1745,6 @@ class TextileProductionPlanningWeftLine(models.Model):
     )
 
     remarks = fields.Char(
-        string='Remarks',
         help='Additional notes or remarks for this weft yarn line.',
     )
 
@@ -1757,7 +1795,6 @@ class TextileProductionPlanningBeam(models.Model):
     )
 
     sequence = fields.Integer(
-        string='Sequence',
         default=10,
         help='Order of the beam/section.',
     )
@@ -1775,17 +1812,14 @@ class TextileProductionPlanningBeam(models.Model):
     )
 
     ends = fields.Integer(
-        string='Ends',
         help='Number of warp ends allocated to this beam/section.',
     )
 
     beam_length = fields.Float(
-        string='Beam Length',
         help='Warp length on this beam in the planning length unit.',
     )
 
     creel_capacity = fields.Integer(
-        string='Creel Capacity',
         help='Creel capacity used for this beam/section.',
     )
 
@@ -1796,7 +1830,6 @@ class TextileProductionPlanningBeam(models.Model):
     )
 
     remarks = fields.Char(
-        string='Remarks',
         help='Additional notes for this beam/section.',
     )
 
@@ -1828,7 +1861,6 @@ class TextileProductionPlanningSizingLine(models.Model):
     )
 
     required_quantity = fields.Float(
-        string='Required Quantity',
         compute='_compute_required_quantity',
         store=True,
         readonly=False,
@@ -1844,7 +1876,6 @@ class TextileProductionPlanningSizingLine(models.Model):
     )
 
     remarks = fields.Char(
-        string='Remarks',
         help='Additional notes for this sizing chemical.',
     )
 

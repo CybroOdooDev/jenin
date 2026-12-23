@@ -1,4 +1,24 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests.common import tagged
@@ -80,8 +100,8 @@ class TestKnittingRequisitionAndShortage(KnittingTestCommon):
         self.assertFalse(req.approved_by)
 
     def test_03_receipt_gated_mo_created_on_po_receipt_validation(self):
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.enable_material_requisition', False)
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.create_mo_on_receipt', True)
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.enable_material_requisition', 'False')
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.create_mo_on_receipt', 'True')
 
         # Use non-lot-tracked yarn so receipt picking validates without manual lot entry
         prog = self._create_program(
@@ -120,3 +140,57 @@ class TestKnittingRequisitionAndShortage(KnittingTestCommon):
         raw_move = prog.production_ids.move_raw_ids
         raw_move._adjust_procure_method()
         self.assertEqual(raw_move.procure_method, 'make_to_stock')
+
+    def test_04_transfer_keeps_internal_stock_for_knitting_order(self):
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.enable_material_requisition', 'True')
+        floor_loc = self.env['stock.location'].create({
+            'name': 'Knitting Floor',
+            'usage': 'internal',
+            'location_id': self.warehouse.view_location_id.id,
+        })
+        prog = self._create_program(
+            planned_qty=20.0,
+            yarn_line_ids=[Command.create({
+                'yarn_product_id': self.yarn_lycra.id,
+                'yarn_pct': 100.0,
+                'required_qty': 20.0,
+                'uom_id': self.kg_uom.id,
+            })],
+        )
+        req = self.env['knitting.material.requisition'].create({
+            'program_id': prog.id,
+            'dest_location_id': floor_loc.id,
+            'line_ids': [Command.create({
+                'product_id': self.yarn_lycra.id,
+                'requested_qty': 20.0,
+                'uom_id': self.kg_uom.id,
+            })],
+        })
+        self.assertEqual(req.dest_location_id.usage, 'internal')
+        req.action_submit()
+        req.action_approve()
+
+        # Simulate purchasing/receiving the required quantity into WH/Stock before transfer
+        self._add_stock(self.yarn_lycra, 20.0)
+        self.assertAlmostEqual(req.line_ids.available_qty, 20.0, places=2)
+
+        req.action_issue()
+        for move in req.picking_id.move_ids:
+            move.quantity = move.product_uom_qty
+        req.picking_id.button_validate()
+        self.assertEqual(req.picking_id.state, 'done')
+
+        # Stock remains in internal inventory and shortage stays 0 after transfer
+        self.yarn_lycra.invalidate_recordset(['qty_available'])
+        self.assertAlmostEqual(req.line_ids.available_qty, 20.0, places=2)
+        self.assertAlmostEqual(req.line_ids.shortage_qty, 0.0, places=2)
+
+        # Knitting Order created from program sources from the requisition destination location
+        prog.action_confirm()
+        prog.action_create_knitting_order()
+        mo = prog.production_ids[:1]
+        self.assertEqual(mo.location_src_id, floor_loc)
+        self.assertEqual(mo.move_raw_ids.location_id, floor_loc)
+        mo.action_confirm()
+        mo.action_assign()
+        self.assertEqual(mo.components_availability_state, 'available')

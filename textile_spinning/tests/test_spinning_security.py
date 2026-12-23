@@ -1,4 +1,24 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from odoo.exceptions import AccessError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
@@ -13,6 +33,14 @@ class TestSpinningSecurity(TransactionCase):
         cls.operator_group = cls.env.ref('textile_spinning.group_spinning_operator')
         cls.supervisor_group = cls.env.ref('textile_spinning.group_spinning_supervisor')
         cls.manager_group = cls.env.ref('textile_spinning.group_spinning_manager')
+
+        cls.yarn = cls.env['product.template'].create({
+            'name': 'Security Test Yarn',
+            'is_material': True,
+            'material_type': 'yarn',
+            'type': 'consu',
+            'is_storable': True,
+        }).product_variant_id
 
         cls.operator_user = cls.env['res.users'].create({
             'name': 'Spinning Operator',
@@ -49,7 +77,9 @@ class TestSpinningSecurity(TransactionCase):
         with self.assertRaises(AccessError):
             plan_model.with_user(self.operator_user).create({})
 
-        plan = plan_model.with_user(self.supervisor_user).create({})
+        plan = plan_model.with_user(self.supervisor_user).create({
+            'yarn_id': self.yarn.id,
+        })
         self.assertTrue(plan.with_user(self.operator_user).read(['name']))
 
         with self.assertRaises(AccessError):

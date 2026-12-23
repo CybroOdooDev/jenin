@@ -11,7 +11,7 @@
                 <field name="max_capacity" invisible="not is_batch_assignment_enabled"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
-                <page string="Equipments" name="equipments">
+                <page string="Equipment" name="equipments">
                     <field name="equipment_line_ids">
                         <list editable="bottom">
                             <field name="equipment_id"/>

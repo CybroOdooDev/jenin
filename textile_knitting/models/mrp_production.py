@@ -1,5 +1,29 @@
-from odoo import _, api, fields, models
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from lxml import etree
+
+from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Domain
 
 
 class MrpProduction(models.Model):
@@ -10,7 +34,6 @@ class MrpProduction(models.Model):
             ('standard', 'Standard Manufacturing'),
             ('knitting', 'Knitting Order'),
         ],
-        string='Production Type',
         default='standard',
         required=True,
         tracking=True,
@@ -27,19 +50,16 @@ class MrpProduction(models.Model):
             ('weft', 'Weft Knitting'),
             ('warp', 'Warp Knitting'),
         ],
-        string='Knitting Type',
         default='weft',
         tracking=True,
     )
     knitting_machine_id = fields.Many2one(
         'mrp.workcenter',
-        string='Knitting Machine',
         domain="[('is_knitting_machine', '=', True), ('knitting_type', '=', knitting_type)]",
         tracking=True,
     )
     operator_id = fields.Many2one(
         'hr.employee',
-        string='Operator',
         tracking=True,
     )
     rpm = fields.Float(string='Target RPM', tracking=True)
@@ -55,7 +75,6 @@ class MrpProduction(models.Model):
     )
     knit_structure_id = fields.Many2one(
         'knitting.knit.structure',
-        string='Knit Structure',
         tracking=True,
     )
     fabric_form = fields.Selection(
@@ -64,11 +83,10 @@ class MrpProduction(models.Model):
             ('open_width', 'Open Width'),
             ('piece', 'Piece / Trim'),
         ],
-        string='Fabric Form',
         default='tubular',
         tracking=True,
     )
-    target_gsm = fields.Float(string='Target GSM')
+    target_gsm = fields.Float()
     target_width = fields.Float(
         string='Target Width (in)',
         help='Flat tube width in inches for Tubular fabric, or full open width for Open Width fabric.',
@@ -97,12 +115,10 @@ class MrpProduction(models.Model):
         store=True,
     )
     total_logged_qty = fields.Float(
-        string='Total Logged Qty',
         compute='_compute_knitting_metrics',
         store=True,
     )
     total_waste_qty = fields.Float(
-        string='Total Waste Qty',
         compute='_compute_knitting_metrics',
         store=True,
     )
@@ -143,7 +159,7 @@ class MrpProduction(models.Model):
             mo.total_waste_qty = sum(logs.mapped('waste_qty'))
             total_input = mo.total_logged_qty + mo.total_waste_qty
             mo.process_loss_pct = (mo.total_waste_qty / total_input * 100.0) if total_input > 0 else 0.0
-            rpm_logs = logs.filtered(lambda l: l.rpm > 0)
+            rpm_logs = logs.filtered(lambda log: log.rpm > 0)
             mo.avg_rpm = (sum(rpm_logs.mapped('rpm')) / len(rpm_logs)) if rpm_logs else 0.0
             mo.break_count = len(breaks)
             mo.total_break_minutes = sum(breaks.mapped('duration_minutes'))
@@ -161,29 +177,31 @@ class MrpProduction(models.Model):
             if mo.production_type != 'knitting' or not mo.knitting_machine_id:
                 continue
             if not mo.knitting_machine_id.is_knitting_machine:
-                raise ValidationError(_(
-                    'Work center "%s" is not marked as a Knitting Machine.'
-                ) % mo.knitting_machine_id.display_name)
+                raise ValidationError(self.env._(
+                    'Work center "%(machine)s" is not marked as a Knitting Machine.',
+                    machine=mo.knitting_machine_id.display_name,
+                ))
             if mo.knitting_machine_id.knitting_type != mo.knitting_type:
-                raise ValidationError(_(
-                    'Machine "%s" is configured for %s and cannot be used for %s.'
-                ) % (
-                    mo.knitting_machine_id.display_name,
-                    dict(mo.knitting_machine_id._fields['knitting_type'].selection).get(mo.knitting_machine_id.knitting_type),
-                    dict(mo._fields['knitting_type'].selection).get(mo.knitting_type),
+                raise ValidationError(self.env._(
+                    'Machine "%(machine)s" is configured for %(machine_type)s and cannot be used for %(mo_type)s.',
+                    machine=mo.knitting_machine_id.display_name,
+                    machine_type=dict(
+                        mo.knitting_machine_id._fields['knitting_type'].selection
+                    ).get(mo.knitting_machine_id.knitting_type),
+                    mo_type=dict(mo._fields['knitting_type'].selection).get(mo.knitting_type),
                 ))
 
     @api.constrains('rpm', 'target_gsm', 'target_width')
     def _check_knitting_specs(self):
         for mo in self:
             if any(v < 0 for v in (mo.rpm, mo.target_gsm, mo.target_width)):
-                raise ValidationError(_('RPM, GSM, and width cannot be negative.'))
+                raise ValidationError(self.env._('RPM, GSM, and width cannot be negative.'))
 
     @api.constrains('expected_wastage_pct')
     def _check_expected_wastage_pct(self):
         for mo in self:
             if mo.expected_wastage_pct < 0 or mo.expected_wastage_pct >= 100:
-                raise ValidationError(_('Expected wastage percentage must be at least 0% and less than 100%.'))
+                raise ValidationError(self.env._('Expected wastage percentage must be at least 0% and less than 100%.'))
 
     def _apply_preferred_yarn_lots(self):
         """Prefer programme-specified yarn lots on reserved raw move lines when available."""
@@ -222,9 +240,9 @@ class MrpProduction(models.Model):
             if mo.production_type != 'knitting':
                 continue
             if not mo.knitting_machine_id:
-                raise UserError(_('Please assign a Knitting Machine before starting production.'))
+                raise UserError(self.env._('Please assign a Knitting Machine before starting production.'))
             if not mo.operator_id:
-                raise UserError(_('Please assign an Operator before starting production.'))
+                raise UserError(self.env._('Please assign an Operator before starting production.'))
             if mo.state == 'draft':
                 mo.action_confirm()
             if mo.state == 'confirmed':
@@ -233,9 +251,9 @@ class MrpProduction(models.Model):
                 mo.action_start()
             if mo.knitting_program_id and mo.knitting_program_id.state == 'confirmed':
                 mo.knitting_program_id.state = 'in_progress'
-            running_logs = mo.production_log_ids.filtered(lambda l: l.state == 'running')
+            running_logs = mo.production_log_ids.filtered(lambda log: log.state == 'running')
             if not running_logs:
-                resumable_log = mo.production_log_ids.filtered(lambda l: l.state in ('draft', 'paused'))[:1]
+                resumable_log = mo.production_log_ids.filtered(lambda log: log.state in ('draft', 'paused'))[:1]
                 if resumable_log:
                     resumable_log.write({
                         'machine_id': mo.knitting_machine_id.id,
@@ -257,22 +275,22 @@ class MrpProduction(models.Model):
             if mo.production_type == 'knitting':
                 open_breaks = mo.machine_break_ids.filtered(lambda b: not b.end_time)
                 if open_breaks:
-                    raise UserError(_(
+                    raise UserError(self.env._(
                         'Please record End Time for all open machine breaks before completing the Knitting Order.'
                     ))
                 if not mo.production_log_ids:
-                    raise UserError(_(
+                    raise UserError(self.env._(
                         'Please record a Production Log with Produced Qty or Waste Qty before producing.'
                     ))
                 empty_logs = mo.production_log_ids.filtered(
-                    lambda l: l.produced_qty <= 0 and l.waste_qty <= 0
+                    lambda log: log.produced_qty <= 0 and log.waste_qty <= 0
                 )
                 if empty_logs:
-                    raise UserError(_(
+                    raise UserError(self.env._(
                         'Please enter Produced Qty or Waste Qty in the Production Log before producing.'
                     ))
                 active_logs = mo.production_log_ids.filtered(
-                    lambda l: l.state in ('draft', 'running', 'paused')
+                    lambda log: log.state in ('draft', 'running', 'paused')
                 )
                 if active_logs:
                     active_logs.action_stop()
@@ -310,7 +328,7 @@ class MrpProduction(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Production Logs'),
+            'name': self.env._('Production Logs'),
             'res_model': 'knitting.production.log',
             'view_mode': 'list,form',
             'domain': [('production_id', '=', self.id)],
@@ -326,7 +344,7 @@ class MrpProduction(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Machine Breaks'),
+            'name': self.env._('Machine Breaks'),
             'res_model': 'knitting.machine.break',
             'view_mode': 'list,form',
             'domain': [('production_id', '=', self.id)],
@@ -336,3 +354,35 @@ class MrpProduction(models.Model):
                 'default_operator_id': self.operator_id.id,
             },
         }
+
+    def _get_product_catalog_domain(self):
+        domain = super()._get_product_catalog_domain()
+        if self.production_type == 'knitting':
+            return domain & Domain('material_type', '=', 'yarn')
+        return domain
+
+    @api.model
+    def get_view(self, view_id=None, view_type='form', **options):
+        res = super().get_view(view_id=view_id, view_type=view_type, **options)
+        if view_type == 'form' and res.get('arch') and 'production_type' in res['arch']:
+            doc = etree.fromstring(res['arch'])
+            changed = False
+            for node in doc.xpath(".//field[@name='product_id' and @default_focus='1']"):
+                domain = node.get('domain') or '[]'
+                if 'production_type' not in domain:
+                    node.set(
+                        'domain',
+                        f"[('material_type', '=', 'greige_fabric')] if production_type == 'knitting' else ({domain})",
+                    )
+                    changed = True
+            for node in doc.xpath(".//field[@name='move_raw_ids']//field[@name='product_id']"):
+                domain = node.get('domain') or "[('type', '=', 'consu')]"
+                if 'production_type' not in domain:
+                    node.set(
+                        'domain',
+                        f"[('material_type', '=', 'yarn')] if parent.production_type == 'knitting' else ({domain})",
+                    )
+                    changed = True
+            if changed:
+                res['arch'] = etree.tostring(doc, encoding='unicode')
+        return res

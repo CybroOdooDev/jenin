@@ -27,4 +27,29 @@
         <field name="implied_by_ids" eval="[Command.link(ref('base.group_system'))]"/>
         <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
     </record>
+
+    <!-- Multi-Company Record Rules (migrated from ir.access.csv) -->
+    <record id="rule_knitting_program_company" model="ir.rule">
+        <field name="name">knitting.program.company</field>
+        <field name="model_id" ref="model_knitting_program"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_knitting_material_requisition_company" model="ir.rule">
+        <field name="name">knitting.material.requisition.company</field>
+        <field name="model_id" ref="model_knitting_material_requisition"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_knitting_production_log_company" model="ir.rule">
+        <field name="name">knitting.production.log.company</field>
+        <field name="model_id" ref="model_knitting_production_log"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="rule_knitting_machine_break_company" model="ir.rule">
+        <field name="name">knitting.machine.break.company</field>
+        <field name="model_id" ref="model_knitting_machine_break"/>
+        <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

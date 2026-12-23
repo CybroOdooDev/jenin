@@ -1,4 +1,25 @@
-from odoo import _, api, fields, models
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 
@@ -34,10 +55,10 @@ class KnittingProductionLog(models.Model):
         store=True,
         readonly=True,
     )
-    start_time = fields.Datetime(string='Start Time')
-    end_time = fields.Datetime(string='End Time')
-    last_resume_time = fields.Datetime(string='Last Resume Time', copy=False)
-    accumulated_seconds = fields.Float(string='Accumulated Seconds', default=0.0, copy=False)
+    start_time = fields.Datetime()
+    end_time = fields.Datetime()
+    last_resume_time = fields.Datetime(copy=False)
+    accumulated_seconds = fields.Float(default=0.0, copy=False)
     duration_hours = fields.Float(
         string='Duration (Hours)',
         compute='_compute_duration_hours',
@@ -63,25 +84,24 @@ class KnittingProductionLog(models.Model):
     )
     operator_id = fields.Many2one(
         'hr.employee',
-        string='Operator',
         required=True,
     )
     rpm = fields.Float(string='Machine RPM', default=0.0)
-    produced_qty = fields.Float(string='Produced Qty', default=0.0)
-    waste_qty = fields.Float(string='Waste Qty', default=0.0)
+    produced_qty = fields.Float(default=0.0)
+    waste_qty = fields.Float(default=0.0)
     uom_id = fields.Many2one(
         'uom.uom',
         string='Unit',
-        related='production_id.uom_id',
+        related='production_id.product_uom_id',
         readonly=True,
     )
-    notes = fields.Text(string='Notes')
+    notes = fields.Text()
 
     @api.depends('production_id.name', 'machine_id.name', 'operator_id.name')
     def _compute_display_name(self):
         for rec in self:
             parts = [p for p in (rec.production_id.name, rec.machine_id.name, rec.operator_id.name) if p]
-            rec.display_name = ' - '.join(parts) if parts else _('New Production Log')
+            rec.display_name = ' - '.join(parts) if parts else self.env._('New Production Log')
 
     @api.depends('start_time', 'end_time', 'accumulated_seconds', 'state')
     def _compute_duration_hours(self):
@@ -183,14 +203,16 @@ class KnittingProductionLog(models.Model):
     def _check_non_negative_values(self):
         for rec in self:
             if rec.rpm < 0:
-                raise ValidationError(_('Machine RPM cannot be negative.'))
+                raise ValidationError(self.env._('Machine RPM cannot be negative.'))
             if rec.produced_qty < 0 or rec.waste_qty < 0:
-                raise ValidationError(_('Produced quantity and waste quantity cannot be negative.'))
+                raise ValidationError(self.env._('Produced quantity and waste quantity cannot be negative.'))
             if rec.state == 'done' and rec.produced_qty == 0 and rec.waste_qty == 0:
-                raise ValidationError(_('Enter either a Produced Qty or Waste Qty greater than zero before stopping.'))
+                raise ValidationError(self.env._(
+                    'Enter either a Produced Qty or Waste Qty greater than zero before stopping.'
+                ))
 
     @api.constrains('start_time', 'end_time')
     def _check_shift_times(self):
         for rec in self:
             if rec.start_time and rec.end_time and rec.end_time <= rec.start_time:
-                raise ValidationError(_('End Time must be after Start Time.'))
+                raise ValidationError(self.env._('End Time must be after Start Time.'))

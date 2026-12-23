@@ -1,4 +1,25 @@
-from odoo import _, api, fields, models
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from .spinning_plan import SPINNING_OPERATION_XML_IDS
@@ -14,8 +35,6 @@ class MrpProduction(models.Model):
         help='Spinning plan associated with this manufacturing order.',
     )
     is_spinning_order = fields.Boolean(
-        string='Is Spinning Order',
-        default=False,
         copy=False,
         help='Identifies manufacturing orders belonging to Spinning Operations.',
     )
@@ -66,7 +85,7 @@ class MrpProduction(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Shift Production Entries'),
+            'name': self.env._('Shift Production Entries'),
             'res_model': 'textile.spinning.shift.entry',
             'view_mode': 'list,form,pivot',
             'domain': [('production_id', '=', self.id)],
@@ -134,7 +153,7 @@ class MrpProduction(models.Model):
     def _check_spinning_operator(self):
         for mo in self:
             if (mo.is_spinning_order or mo.spinning_plan_id) and not mo.spinning_operator_id:
-                raise UserError(_(
+                raise UserError(self.env._(
                     'Please select an Operator on Spinning Order %s before starting production.',
                     mo.name,
                 ))
@@ -149,7 +168,7 @@ class MrpProduction(models.Model):
         for mo in self:
             if mo.is_spinning_order or mo.spinning_plan_id:
                 if not any(entry.produced_qty > 0 for entry in mo.spinning_shift_entry_ids):
-                    raise UserError(_(
+                    raise UserError(self.env._(
                         'Please enter Produced Qty in Shift Production before producing Spinning Order %s.',
                         mo.name,
                     ))

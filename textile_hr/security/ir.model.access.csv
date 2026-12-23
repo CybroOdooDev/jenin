@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_textile_shift_user,Textile shift officer,model_textile_shift,hr.group_hr_user,1,0,0,0
+access_textile_shift_manager,Textile shift manager,model_textile_shift,hr.group_hr_manager,1,1,1,1
+access_textile_roster_user,Textile roster officer,model_textile_shift_roster,hr.group_hr_user,1,1,1,0
+access_textile_roster_manager,Textile roster manager,model_textile_shift_roster,hr.group_hr_manager,1,1,1,1
+access_textile_handover_user,Textile handover officer,model_textile_shift_handover,hr.group_hr_user,1,1,1,0
+access_textile_handover_manager,Textile handover manager,model_textile_shift_handover,hr.group_hr_manager,1,1,1,1
+access_textile_shift_assignment_wizard,Textile shift assignment wizard,model_textile_shift_assignment_wizard,hr.group_hr_user,1,1,1,1

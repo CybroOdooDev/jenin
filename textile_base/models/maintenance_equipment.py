@@ -1,53 +1,64 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
 
 
 class MaintenanceEquipment(models.Model):
+    """Extend maintenance equipment with textile assets and recurrence."""
+
     _inherit = 'maintenance.equipment'
 
     image_1920 = fields.Image(string='Image', max_width=1920, max_height=1920)
     image_128 = fields.Image(
-        string='Image 128',
         related='image_1920',
         max_width=128,
         max_height=128,
         store=True,
     )
-
-    # Equipment Details
-    asset_no = fields.Char(string='Asset No', copy=False)
-    model_no = fields.Char(string='Model No')
+    asset_no = fields.Char(copy=False)
+    model_no = fields.Char()
     workcenter_id = fields.Many2one(
         'mrp.workcenter',
         string='Work Center',
         check_company=True,
     )
-
-    # Other Details
     owner_type = fields.Selection(
         selection=[
             ('own', 'Own'),
             ('leased', 'Leased'),
             ('customer', 'Customer Owned'),
         ],
-        string='Owner Type',
         default='own',
     )
-    manufacturer_id = fields.Many2one('res.partner', string='Manufacturer')
-    brand = fields.Char(string='Brand')
-    purchase_date = fields.Date(string='Purchase Date')
-    install_date = fields.Date(string='Install Date')
-    equipment_age = fields.Char(
-        string='Equipment Age',
-        compute='_compute_equipment_age',
-    )
+    manufacturer_id = fields.Many2one('res.partner')
+    brand = fields.Char()
+    purchase_date = fields.Date()
+    install_date = fields.Date()
+    equipment_age = fields.Char(compute='_compute_equipment_age')
     has_warranty = fields.Boolean(string='Warranty')
     is_telemetry = fields.Boolean(string='Telemetry')
     is_energy_star = fields.Boolean(string='Energy Star')
-
-    # Recurring Schedules & Spare Parts
     recurring_type_id = fields.Many2one(
         'equipment.recurring.type',
         string='Recurring Name',
@@ -67,11 +78,8 @@ class MaintenanceEquipment(models.Model):
         inverse='_inverse_next_schedule_date',
     )
     recurring_message = fields.Char(
-        string='Recurring Message',
         compute='_compute_recurring_summary',
     )
-
-    # Activity Status Counters for Kanban
     unassigned_activity_count = fields.Integer(
         string='Unassigned',
         compute='_compute_activity_counts',
@@ -87,6 +95,7 @@ class MaintenanceEquipment(models.Model):
 
     @api.depends('purchase_date', 'install_date')
     def _compute_equipment_age(self):
+        """Compute equipment age text from install date or purchase date."""
         today = fields.Date.context_today(self)
         for equipment in self:
             start_date = equipment.install_date or equipment.purchase_date
@@ -111,6 +120,7 @@ class MaintenanceEquipment(models.Model):
         'recurring_line_ids.active',
     )
     def _compute_recurring_summary(self):
+        """Expose summary fields from the active recurring schedule."""
         freq_labels = {
             'days': 'Daily',
             'weeks': 'Weekly',
@@ -129,6 +139,7 @@ class MaintenanceEquipment(models.Model):
                 equipment.recurring_message = False
 
     def _inverse_next_schedule_date(self):
+        """Propagate manual next_schedule_date edits to the active schedule."""
         for equipment in self:
             schedule = equipment.recurring_line_ids.filtered('active')[:1] or equipment.recurring_line_ids[:1]
             if schedule and equipment.next_schedule_date:
@@ -136,15 +147,18 @@ class MaintenanceEquipment(models.Model):
 
     @api.onchange('recurring_type_id')
     def _onchange_recurring_type_id(self):
+        """Keep primary schedule aligned with the selected recurring type."""
         if self.recurring_type_id and self.recurring_line_ids:
             self.recurring_line_ids[:1].recurring_type_id = self.recurring_type_id
 
     def action_open_recurring_frequency_wizard(self):
+        """Open the wizard to configure this equipment's recurring schedule."""
         self.ensure_one()
         schedule = self.recurring_line_ids.filtered('active')[:1] or self.recurring_line_ids[:1]
+        default_type_id = self.recurring_type_id.id or (schedule.recurring_type_id.id if schedule else False)
         ctx = {
             'default_equipment_id': self.id,
-            'default_recurring_type_id': self.recurring_type_id.id or (schedule.recurring_type_id.id if schedule else False),
+            'default_recurring_type_id': default_type_id,
         }
         if schedule:
             ctx.update({
@@ -166,7 +180,7 @@ class MaintenanceEquipment(models.Model):
             })
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Recurring Frequency',
+            'name': self.env._('Recurring Frequency'),
             'res_model': 'equipment.recurring.frequency.wizard',
             'view_mode': 'form',
             'target': 'new',
@@ -174,26 +188,33 @@ class MaintenanceEquipment(models.Model):
         }
 
     def action_delete_recurring(self):
+        """Remove all recurring schedules linked to the selected equipment."""
         for equipment in self:
             equipment.recurring_line_ids.unlink()
             equipment.recurring_type_id = False
 
-    @api.depends('maintenance_ids.state', 'maintenance_ids.user_ids')
+    @api.depends('maintenance_ids.stage_id.done', 'maintenance_ids.user_id')
     def _compute_activity_counts(self):
+        """Count unassigned, open, and closed maintenance requests."""
         for equipment in self:
             requests = equipment.maintenance_ids
-            open_requests = requests.filtered(lambda r: r.state not in ('done', 'cancelled'))
-            closed_requests = requests.filtered(lambda r: r.state in ('done', 'cancelled'))
-            unassigned_requests = open_requests.filtered(lambda r: not r.user_ids)
+            open_requests = requests.filtered(
+                lambda r: not r.stage_id.done and not getattr(r, 'archive', False)
+            )
+            closed_requests = requests.filtered(
+                lambda r: r.stage_id.done or getattr(r, 'archive', False)
+            )
+            unassigned_requests = open_requests.filtered(lambda r: not r.user_id)
             equipment.unassigned_activity_count = len(unassigned_requests)
             equipment.open_activity_count = len(open_requests)
             equipment.closed_activity_count = len(closed_requests)
 
     def action_view_equipment_activities(self):
+        """Open maintenance requests linked to this equipment."""
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Equipment Activities',
+            'name': self.env._('Equipment Activities'),
             'res_model': 'maintenance.request',
             'view_mode': 'list,kanban,form,calendar',
             'domain': [('equipment_id', '=', self.id)],

@@ -9,7 +9,7 @@
                 <button name="action_view_spinning_production"
                         type="object"
                         class="oe_stat_button"
-                        icon="precision_manufacturing"
+                        icon="fa-cogs"
                         invisible="not spinning_production_id">
                     <field name="spinning_production_count" widget="statinfo"
                            string="Spinning MO"/>

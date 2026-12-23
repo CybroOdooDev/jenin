@@ -1,4 +1,24 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from datetime import timedelta
 
 from odoo import Command, fields
@@ -12,9 +32,9 @@ from .common import KnittingTestCommon
 class TestKnittingProduction(KnittingTestCommon):
 
     def _create_confirmed_program_and_mo(self, preferred_lot=None):
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.enable_material_requisition', False)
-        self.env['ir.config_parameter'].sudo().set_bool('textile_base.create_mo_on_receipt', False)
-        self.env['ir.config_parameter'].sudo().set_bool('textile_knitting.enable_batch_assignment', False)
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.enable_material_requisition', 'False')
+        self.env['ir.config_parameter'].sudo().set_param('textile_base.create_mo_on_receipt', 'False')
+        self.env['ir.config_parameter'].sudo().set_param('textile_knitting.enable_batch_assignment', 'False')
         prog = self._create_program(
             yarn_line_ids=[Command.create({
                 'yarn_product_id': self.yarn_cotton.id,
@@ -33,7 +53,7 @@ class TestKnittingProduction(KnittingTestCommon):
             self.env['mrp.production'].create({
                 'product_id': self.greige_fabric.id,
                 'product_qty': 50.0,
-                'uom_id': self.kg_uom.id,
+                'product_uom_id': self.kg_uom.id,
                 'production_type': 'knitting',
                 'knitting_type': 'weft',
                 'knitting_machine_id': self.non_knitting_wc.id,
@@ -43,7 +63,7 @@ class TestKnittingProduction(KnittingTestCommon):
             self.env['mrp.production'].create({
                 'product_id': self.greige_fabric.id,
                 'product_qty': 50.0,
-                'uom_id': self.kg_uom.id,
+                'product_uom_id': self.kg_uom.id,
                 'production_type': 'knitting',
                 'knitting_type': 'weft',
                 'knitting_machine_id': self.warp_machine.id,
@@ -53,7 +73,7 @@ class TestKnittingProduction(KnittingTestCommon):
             self.env['mrp.production'].create({
                 'product_id': self.greige_fabric.id,
                 'product_qty': 50.0,
-                'uom_id': self.kg_uom.id,
+                'product_uom_id': self.kg_uom.id,
                 'production_type': 'knitting',
                 'rpm': -5.0,
             })
@@ -62,7 +82,7 @@ class TestKnittingProduction(KnittingTestCommon):
             self.env['mrp.production'].create({
                 'product_id': self.greige_fabric.id,
                 'product_qty': 50.0,
-                'uom_id': self.kg_uom.id,
+                'product_uom_id': self.kg_uom.id,
                 'production_type': 'knitting',
                 'expected_wastage_pct': 100.0,
             })
@@ -205,8 +225,12 @@ class TestKnittingProduction(KnittingTestCommon):
             })
 
     def test_07_machine_break_completed_order_validation(self):
-        self._add_stock(self.yarn_cotton, 200.0)
-        _prog, mo = self._create_confirmed_program_and_mo()
+        lot = self.env['stock.lot'].create({
+            'name': 'LOT-BRK-DONE',
+            'product_id': self.yarn_cotton.id,
+        })
+        self._add_stock(self.yarn_cotton, 200.0, lot=lot)
+        _prog, mo = self._create_confirmed_program_and_mo(preferred_lot=lot)
         mo.action_start_knitting()
         log = mo.production_log_ids
         log.write({

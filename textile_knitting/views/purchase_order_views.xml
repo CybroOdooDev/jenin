@@ -9,7 +9,7 @@
                 <button name="action_view_knitting_productions"
                         type="object"
                         class="oe_stat_button"
-                        icon="precision_manufacturing"
+                        icon="fa-cogs"
                         invisible="knitting_production_count == 0">
                     <field name="knitting_production_count" widget="statinfo" string="Knitting Order"/>
                 </button>

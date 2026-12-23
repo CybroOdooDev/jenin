@@ -20,14 +20,14 @@
                 <button name="action_view_production_logs"
                         type="object"
                         class="oe_stat_button"
-                        icon="list_alt"
+                        icon="fa-list-alt"
                         invisible="production_type != 'knitting'">
                     <field name="log_count" widget="statinfo" string="Logs"/>
                 </button>
                 <button name="action_view_machine_breaks"
                         type="object"
                         class="oe_stat_button"
-                        icon="warning"
+                        icon="fa-exclamation-triangle"
                         invisible="production_type != 'knitting'">
                     <field name="break_count" widget="statinfo" string="Breaks"/>
                 </button>
@@ -36,10 +36,10 @@
                 <attribute name="domain">[('material_type', '=', 'greige_fabric')] if production_type == 'knitting' else []</attribute>
             </xpath>
             <xpath expr="//field[@name='move_raw_ids']//field[@name='product_id']" position="attributes">
-                <attribute name="domain">[('type', '=', 'consu'), ('material_type', '=', 'yarn')] if parent.production_type == 'knitting' else [('type', '=', 'consu')]</attribute>
+                <attribute name="domain">[('material_type', '=', 'yarn')] if parent.production_type == 'knitting' else [('type', '=', 'consu')]</attribute>
             </xpath>
             <xpath expr="//field[@name='user_id']" position="after">
-                <field name="production_type" readonly="knitting_program_id or state in ('done', 'cancel')"/>
+                <field name="production_type" invisible="1"/>
                 <field name="knitting_program_id" invisible="production_type != 'knitting'"/>
                 <field name="knitting_type" invisible="production_type != 'knitting'"/>
                 <field name="knitting_machine_id"
@@ -80,6 +80,7 @@
                         </group>
                     </group>
                     <field name="production_log_ids"
+                           readonly="state in ('done', 'cancel')"
                            context="{
                                'default_production_id': id,
                                'default_machine_id': knitting_machine_id,
@@ -97,11 +98,11 @@
                             <field name="waste_qty" sum="Total Waste"/>
                             <field name="notes" optional="hide"/>
                             <button name="action_start" type="object" title="Start" class="btn-success px-2"
-                                    icon="play_arrow" invisible="state in ('running', 'done')"/>
+                                    icon="fa-play" invisible="state in ('running', 'done')"/>
                             <button name="action_pause" type="object" title="Pause" class="btn-warning px-2"
-                                    icon="pause" invisible="state != 'running'"/>
+                                    icon="fa-pause" invisible="state != 'running'"/>
                             <button name="action_stop" type="object" title="Stop" class="btn-danger px-2"
-                                    icon="stop" invisible="state not in ('running', 'paused')"/>
+                                    icon="fa-stop" invisible="state not in ('running', 'paused')"/>
                             <field name="state" widget="badge"
                                    decoration-info="state == 'draft'"
                                    decoration-primary="state == 'running'"

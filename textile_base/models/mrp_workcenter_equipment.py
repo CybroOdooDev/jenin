@@ -1,8 +1,30 @@
 # -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
+#############################################################################
 from odoo import api, fields, models
 
 
 class MrpWorkcenterEquipment(models.Model):
+    """Link maintenance equipment records to manufacturing work centers."""
+
     _name = 'mrp.workcenter.equipment'
     _description = 'Work Center Equipment Line'
     _order = 'id'
@@ -20,23 +42,19 @@ class MrpWorkcenterEquipment(models.Model):
     )
     equipment_id = fields.Many2one(
         'maintenance.equipment',
-        string='Equipment',
         required=True,
         check_company=True,
     )
     asset_no = fields.Char(
-        string='Asset No',
         related='equipment_id.asset_no',
         readonly=True,
     )
     category_id = fields.Many2one(
         'maintenance.equipment.category',
-        string='Category',
         related='equipment_id.category_id',
         readonly=True,
     )
     model = fields.Char(
-        string='Model',
         related='equipment_id.model',
         readonly=True,
     )
@@ -47,7 +65,6 @@ class MrpWorkcenterEquipment(models.Model):
     )
     maintenance_team_id = fields.Many2one(
         'maintenance.team',
-        string='Maintenance Team',
         related='equipment_id.maintenance_team_id',
         readonly=True,
     )
@@ -70,6 +87,7 @@ class MrpWorkcenterEquipment(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        """Create lines and sync each equipment's assigned work center."""
         records = super().create(vals_list)
         for rec in records:
             if rec.equipment_id and rec.workcenter_id:
@@ -77,6 +95,7 @@ class MrpWorkcenterEquipment(models.Model):
         return records
 
     def write(self, vals):
+        """Update lines and keep each equipment's work center in sync."""
         res = super().write(vals)
         if 'equipment_id' in vals or 'workcenter_id' in vals:
             for rec in self:
@@ -85,7 +104,12 @@ class MrpWorkcenterEquipment(models.Model):
         return res
 
     def unlink(self):
-        to_clear = [(rec.equipment_id, rec.workcenter_id) for rec in self if rec.equipment_id.workcenter_id == rec.workcenter_id]
+        """Unlink lines and clear equipment work center references."""
+        to_clear = [
+            (rec.equipment_id, rec.workcenter_id)
+            for rec in self
+            if rec.equipment_id.workcenter_id == rec.workcenter_id
+        ]
         res = super().unlink()
         for equipment, wc in to_clear:
             if equipment.exists() and equipment.workcenter_id == wc:

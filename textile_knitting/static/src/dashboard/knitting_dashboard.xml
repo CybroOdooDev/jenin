@@ -14,30 +14,30 @@
                         <div class="o_kd_period_group" role="group" aria-label="Date range">
                             <t t-foreach="this.periods" t-as="p" t-key="p.key">
                                 <button type="button" class="o_kd_period_btn"
-                                        t-att-class="{ 'active': this.period() === p.key }"
-                                        t-att-disabled="this.loading()"
+                                        t-att-class="{ 'active': this.state.period === p.key }"
+                                        t-att-disabled="this.state.loading"
                                         t-on-click="() => this.setPeriod(p.key)"
                                         t-out="p.label"/>
                             </t>
                         </div>
-                        <span t-if="this.lastUpdated()" class="o_kd_updated">
-                            Updated <t t-out="this.lastUpdated()"/>
+                        <span t-if="this.state.lastUpdated" class="o_kd_updated">
+                            Updated <t t-out="this.state.lastUpdated"/>
                         </span>
                         <button type="button" class="o_kd_refresh"
                                 t-on-click="() => this.onRefresh()"
-                                t-att-disabled="this.loading()">
-                            <span class="o_kd_spinner" t-att-class="{ 'spinning': this.loading() }"/>
-                            Refresh
+                                t-att-disabled="this.state.loading">
+                            <span class="o_kd_spinner" t-att-class="{ 'spinning': this.state.loading }"/>
+                            <span>Refresh</span>
                         </button>
                     </div>
                 </div>
 
-                <t t-if="this.data()">
-                    <t t-set="kpis" t-value="this.data().kpis"/>
-                    <t t-set="domains" t-value="this.data().domains"/>
-                    <t t-set="progs" t-value="this.data().programmes"/>
-                    <t t-set="floor" t-value="this.data().floor"/>
-                    <t t-set="wastage" t-value="this.data().wastage"/>
+                <t t-if="this.state.data">
+                    <t t-set="kpis" t-value="this.state.data.kpis"/>
+                    <t t-set="domains" t-value="this.state.data.domains"/>
+                    <t t-set="progs" t-value="this.state.data.programmes"/>
+                    <t t-set="floor" t-value="this.state.data.floor"/>
+                    <t t-set="wastage" t-value="this.state.data.wastage"/>
 
                     <!-- Row 1: Hero + 3 KPI Cards -->
                     <div class="o_kd_row">
@@ -119,7 +119,7 @@
                                 </div>
                             </div>
                             <div class="o_kd_chart_box">
-                                <canvas t-ref="this.statusChart.ref"/>
+                                <canvas t-ref="statusChart"/>
                             </div>
                         </div>
 
@@ -131,7 +131,7 @@
                                 </div>
                             </div>
                             <div class="o_kd_chart_box">
-                                <canvas t-ref="this.fabricChart.ref"/>
+                                <canvas t-ref="fabricChart"/>
                             </div>
                         </div>
                     </div>

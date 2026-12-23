@@ -16,7 +16,11 @@
                     <group name="textile_main">
                         <group name="textile_process" string="Process"/>
                         <group name="textile_material" string="Material" invisible="not is_material">
-                            <field name="fabric_type_id"/>
+                            <field name="material_type"/>
+                            <field name="fabric_type_id"
+                                   invisible="material_type not in ('greige_fabric', 'finished_fabric')"/>
+                            <field name="material_composition" placeholder="e.g. 100% Combed Cotton"/>
+                            <field name="material_spec" placeholder="e.g. 40s Ne / 180 GSM / 60 in"/>
                         </group>
                     </group>
                 </page>

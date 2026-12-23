@@ -1,8 +1,9 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, proxy } from "@odoo/owl";
+import { Component, onMounted, onPatched, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
+import { loadJS } from "@web/core/assets";
+import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
-import { useChart } from "@web/core/utils/chart_hook";
 import { useService } from "@web/core/utils/hooks";
 import { getTextileThemeColors } from "@textile_base/theme_colors";
 
@@ -12,7 +13,7 @@ export class SpinningDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = proxy({
+        this.state = useState({
             period: "month",
             loading: true,
             data: {
@@ -27,13 +28,44 @@ export class SpinningDashboard extends Component {
             },
         });
 
-        this.trendChart = useChart(() => this.getTrendChartConfig());
-        this.statusChart = useChart(() => this.getStatusChartConfig());
-        this.shiftChart = useChart(() => this.getShiftChartConfig());
+        this.trendChartRef = useRef("trendChart");
+        this.statusChartRef = useRef("statusChart");
+        this.shiftChartRef = useRef("shiftChart");
+        this._charts = {};
 
         onWillStart(async () => {
-            await this.loadData("month");
+            await Promise.all([
+                loadJS("/web/static/lib/Chart/Chart.js"),
+                this.loadData("month"),
+            ]);
         });
+        onMounted(() => this._renderCharts());
+        onPatched(() => this._renderCharts());
+        onWillUnmount(() => this._destroyCharts());
+    }
+
+    _destroyCharts() {
+        for (const chart of Object.values(this._charts)) {
+            chart?.destroy();
+        }
+        this._charts = {};
+    }
+
+    _renderCharts() {
+        if (!window.Chart) {
+            return;
+        }
+        this._destroyCharts();
+        const chartConfigs = [
+            ["trend", this.trendChartRef.el, () => this.getTrendChartConfig()],
+            ["status", this.statusChartRef.el, () => this.getStatusChartConfig()],
+            ["shift", this.shiftChartRef.el, () => this.getShiftChartConfig()],
+        ];
+        for (const [key, canvas, getConfig] of chartConfigs) {
+            if (canvas) {
+                this._charts[key] = new window.Chart(canvas, getConfig());
+            }
+        }
     }
 
     async loadData(period = this.state.period) {
@@ -57,10 +89,10 @@ export class SpinningDashboard extends Component {
         return {
             type: "line",
             data: {
-                labels: trend.length ? trend.map((r) => r.date) : ["No Data"],
+                labels: trend.length ? trend.map((r) => r.date) : [_t("No Data")],
                 datasets: [
                     {
-                        label: "Produced",
+                        label: _t("Produced"),
                         data: trend.length ? trend.map((r) => r.produced) : [0],
                         borderColor: themeColors.primary,
                         backgroundColor: `rgba(${themeColors.primaryRgb}, 0.14)`,
@@ -68,7 +100,7 @@ export class SpinningDashboard extends Component {
                         tension: 0.3,
                     },
                     {
-                        label: "Waste",
+                        label: _t("Waste"),
                         data: trend.length ? trend.map((r) => r.waste) : [0],
                         borderColor: "#D9534F",
                         backgroundColor: "rgba(217, 83, 79, 0.12)",
@@ -99,8 +131,8 @@ export class SpinningDashboard extends Component {
             type: "doughnut",
             data: {
                 labels: hasValues
-                    ? ["Draft", "Waiting Fibers", "Confirmed", "Done"]
-                    : ["No Plans"],
+                    ? [_t("Draft"), _t("Waiting Fibers"), _t("Confirmed"), _t("Done")]
+                    : [_t("No Plans")],
                 datasets: [
                     {
                         data: hasValues ? values : [1],
@@ -129,16 +161,16 @@ export class SpinningDashboard extends Component {
         return {
             type: "bar",
             data: {
-                labels: shifts.length ? shifts.map((s) => s.label) : ["No Shifts"],
+                labels: shifts.length ? shifts.map((s) => s.label) : [_t("No Shifts")],
                 datasets: [
                     {
-                        label: "Produced",
+                        label: _t("Produced"),
                         data: shifts.length ? shifts.map((s) => s.produced || 0) : [0],
                         backgroundColor: themeColors.primary,
                         borderRadius: 6,
                     },
                     {
-                        label: "Waste",
+                        label: _t("Waste"),
                         data: shifts.length ? shifts.map((s) => s.waste || 0) : [0],
                         backgroundColor: "#D9534F",
                         borderRadius: 6,

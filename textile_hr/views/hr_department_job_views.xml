@@ -31,7 +31,7 @@
                 <sheet>
                     <div class="oe_button_box" name="button_box" invisible="not id">
                         <button class="oe_stat_button" name="action_employee_from_department" type="object"
-                                icon="group" icon_class="oi-filled">
+                                icon="fa-users">
                             <field string="Employees" name="total_employee" widget="statinfo"/>
                         </button>
                     </div>
@@ -46,7 +46,7 @@
                         <group>
                             <field name="code" placeholder="e.g. KNIT"/>
                             <field name="manager_id" widget="many2one_avatar_employee" string="Department Head"/>
-                            <field name="parent_id" domain="[('is_textile_department', '=', True)]"
+                            <field name="parent_id"
                                    context="{'default_is_textile_department': True}"/>
                         </group>
                         <group>
@@ -57,7 +57,7 @@
                     </group>
                     <notebook>
                         <page string="Job Positions" name="job_positions">
-                            <field name="jobs_ids" domain="[('is_textile_job', '=', True)]"
+                            <field name="jobs_ids"
                                    context="{'default_is_textile_job': True, 'default_department_id': id}">
                                 <list editable="bottom">
                                     <field name="is_textile_job" column_invisible="True"/>
@@ -127,7 +127,7 @@
                         <field name="manager_id" widget="many2one_avatar_employee" options="{'display_avatar_name': True}" readonly="1" class="text-muted ms-2"/>
                         <field name="shift_ids" widget="many2many_tags" class="ms-2 mt-1"/>
                         <div class="small mt-1 ms-2" groups="base.group_multi_company">
-                            <i class="oi" data-icon="business" role="img" aria-label="Company" title="Company"/> <field name="company_id"/>
+                            <i class="fa fa-building-o" role="img" aria-label="Company" title="Company"/> <field name="company_id"/>
                         </div>
                         <div class="row g-0 mt-3 mb-2 ms-2" t-if="!selection_mode">
                             <div class="col-12">
@@ -169,7 +169,6 @@
         <field name="res_model">hr.department</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="textile_department_search"/>
-        <field name="domain">[('is_textile_department', '=', True)]</field>
         <field name="context">{'default_is_textile_department': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
@@ -212,8 +211,8 @@
                 <field name="sequence" widget="handle"/>
                 <field name="code"/>
                 <field name="name"/>
-                <field name="department_id" domain="[('is_textile_department', '=', True)]"/>
-                <field name="employee_type_id" optional="show"/>
+                <field name="department_id"/>
+                <field name="contract_type_id" optional="show"/>
                 <field name="no_of_employee" string="Employees" groups="hr.group_hr_user"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </list>
@@ -239,9 +238,9 @@
                     <group>
                         <group>
                             <field name="code" placeholder="e.g. KMO"/>
-                            <field name="department_id" domain="[('is_textile_department', '=', True)]"
+                            <field name="department_id"
                                    context="{'default_is_textile_department': True}"/>
-                            <field name="employee_type_id"/>
+                            <field name="contract_type_id"/>
                         </group>
                         <group>
                             <field name="no_of_employee" string="Current Employees" groups="hr.group_hr_user"/>
@@ -286,7 +285,7 @@
                 <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
                 <group>
                     <filter string="Department" name="group_department" context="{'group_by': 'department_id'}"/>
-                    <filter string="Employee Type" name="group_employee_type" context="{'group_by': 'employee_type_id'}"/>
+                    <filter string="Employment Type" name="group_employee_type" context="{'group_by': 'contract_type_id'}"/>
                     <filter string="Company" name="group_company" context="{'group_by': 'company_id'}"
                             groups="base.group_multi_company"/>
                 </group>
@@ -299,7 +298,6 @@
         <field name="res_model">hr.job</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="textile_job_search"/>
-        <field name="domain">[('is_textile_job', '=', True)]</field>
         <field name="context">{'default_is_textile_job': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
@@ -323,22 +321,5 @@
         <field name="view_mode">form</field>
         <field name="view_id" ref="textile_job_form"/>
         <field name="act_window_id" ref="textile_job_action"/>
-    </record>
-
-    <!-- Restrict Employee form to Textile Departments and Job Positions -->
-    <record id="textile_employee_form_department_job" model="ir.ui.view">
-        <field name="name">hr.employee.form.textile.department.job</field>
-        <field name="model">hr.employee</field>
-        <field name="inherit_id" ref="hr.view_employee_form"/>
-        <field name="arch" type="xml">
-            <xpath expr="//group[@name='work']/field[@name='department_id']" position="attributes">
-                <attribute name="domain">[('is_textile_department', '=', True)]</attribute>
-                <attribute name="context">{'default_is_textile_department': True}</attribute>
-            </xpath>
-            <xpath expr="//group[@name='work']/field[@name='job_id']" position="attributes">
-                <attribute name="domain">[('is_textile_job', '=', True)]</attribute>
-                <attribute name="context">{'default_is_textile_job': True, 'default_department_id': department_id, 'default_no_of_recruitment': 0, 'default_is_favorite': False}</attribute>
-            </xpath>
-        </field>
     </record>
 </odoo>

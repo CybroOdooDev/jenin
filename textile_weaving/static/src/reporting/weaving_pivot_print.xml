@@ -7,7 +7,7 @@
                     class="btn btn-secondary ms-1"
                     t-on-click="() => this.onClickPrintWeaving()">
                 <i class="fa fa-print me-1"/>
-                PRINT
+                Print
             </button>
         </xpath>
     </t>

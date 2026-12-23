@@ -6,7 +6,7 @@ import { Dropdown } from "@web/core/dropdown/dropdown";
 patch(Dropdown.prototype, {
     onOpened() {
         super.onOpened(...arguments);
-        const menuEl = this.menuRef();
+        const menuEl = this.menuRef?.el;
         if (menuEl && !this._textileMenuLeaveCleanup) {
             const onMouseLeave = () => {
                 const nav = this.navigation;
