@@ -630,7 +630,7 @@ class TextileSpinningPlan(models.Model):
         elif self.planning_date:
             mo_vals['date_start'] = fields.Datetime.to_datetime(self.planning_date)
         if self.uom_id:
-            mo_uom_field = self._get_uom_field_name('mrp.production') or 'product_uom_id'
+            mo_uom_field = self._get_uom_field_name(self.env, 'mrp.production') or 'product_uom_id'
             mo_vals[mo_uom_field] = self.uom_id.id
 
         if self.env['textile.spinning.material.requisition']._is_material_requisition_enabled():

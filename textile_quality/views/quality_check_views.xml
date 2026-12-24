@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_quality_check_view_list" model="ir.ui.view">
+        <field name="name">textile.quality.check.list</field>
+        <field name="model">textile.quality.check</field>
+        <field name="arch" type="xml">
+            <list string="Quality Checks"
+                  decoration-info="quality_state == 'none'"
+                  decoration-success="quality_state == 'pass'"
+                  decoration-danger="quality_state == 'fail'">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="test_type" optional="show"/>
+                <field name="product_id"/>
+                <field name="lot_ids" widget="many2many_tags" optional="show" groups="stock.group_production_lot"/>
+                <field name="picking_id" optional="show"/>
+                <field name="production_id" optional="show"/>
+                <field name="measure" optional="show"/>
+                <field name="team_id" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="control_date" optional="show"/>
+                <field name="quality_state" widget="badge"
+                       decoration-info="quality_state == 'none'"
+                       decoration-success="quality_state == 'pass'"
+                       decoration-danger="quality_state == 'fail'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_quality_check_view_form" model="ir.ui.view">
+        <field name="name">textile.quality.check.form</field>
+        <field name="model">textile.quality.check</field>
+        <field name="arch" type="xml">
+            <form string="Quality Check">
+                <header>
+                    <button name="do_measure"
+                            string="Validate Measure"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="quality_state != 'none' or test_type != 'measure'"
+                            groups="textile_quality.group_textile_qc_inspector"/>
+                    <button name="do_pass"
+                            string="Pass"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="quality_state != 'none' or test_type == 'measure'"
+                            groups="textile_quality.group_textile_qc_inspector"/>
+                    <button name="do_pass"
+                            string="Force Pass"
+                            type="object"
+                            invisible="quality_state != 'none' or test_type != 'measure'"
+                            groups="textile_quality.group_textile_qc_inspector"/>
+                    <button name="do_fail"
+                            string="Fail"
+                            type="object"
+                            invisible="quality_state != 'none'"
+                            groups="textile_quality.group_textile_qc_inspector"/>
+                    <button name="action_create_alert"
+                            string="Create Quality Alert"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="quality_state != 'fail'"/>
+                    <button name="action_create_alert"
+                            string="Create Alert"
+                            type="object"
+                            invisible="quality_state == 'fail'"/>
+                    <button name="do_reset_to_todo"
+                            string="Reset to To Do"
+                            type="object"
+                            invisible="quality_state == 'none'"
+                            groups="textile_quality.group_textile_qc_manager"/>
+                    <field name="quality_state" widget="statusbar" statusbar_visible="none,pass,fail"/>
+                </header>
+                <div class="alert alert-danger" role="alert" invisible="quality_state != 'fail' or not failure_message">
+                    <field name="failure_message"/>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button type="object" name="action_view_alerts" class="oe_stat_button" icon="fa-exclamation-triangle" invisible="alert_count == 0">
+                            <field name="alert_count" widget="statinfo" string="Alerts"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="title" placeholder="Inspection Check Title..." readonly="quality_state != 'none'"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group name="qc_target">
+                            <field name="product_tracking" invisible="1"/>
+                            <field name="show_lot_text" invisible="1"/>
+                            <field name="hide_picking_id" invisible="1"/>
+                            <field name="hide_production_id" invisible="1"/>
+                            <field name="product_id" readonly="quality_state != 'none'"/>
+                            <field name="lot_ids" widget="many2many_tags" readonly="quality_state != 'none'" invisible="product_tracking == 'none'" groups="stock.group_production_lot"/>
+                            <field name="lot_name" invisible="not show_lot_text" groups="stock.group_production_lot"/>
+                            <field name="qty_tested"/>
+                            <field name="test_type" readonly="quality_state != 'none'"/>
+                            <field name="point_id" readonly="quality_state != 'none'"/>
+                            <field name="measure_on" readonly="quality_state != 'none'"/>
+                            <field name="failure_location_id" invisible="quality_state != 'fail'"/>
+                        </group>
+                        <group name="qc_links">
+                            <field name="team_id"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="picking_id" invisible="hide_picking_id or not picking_id"/>
+                            <field name="production_id" invisible="hide_production_id or not production_id"/>
+                            <field name="partner_id" invisible="not partner_id"/>
+                            <field name="control_date" invisible="not control_date"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+
+                    <group string="Numeric Measurement" invisible="test_type != 'measure'">
+                        <group>
+                            <label for="measure"/>
+                            <div class="o_row">
+                                <field name="measure" readonly="quality_state != 'none'"/>
+                                <field name="norm_unit" readonly="1" class="oe_inline"/>
+                            </div>
+                            <field name="measure_success" widget="badge"
+                                   decoration-info="measure_success == 'none'"
+                                   decoration-success="measure_success == 'pass'"
+                                   decoration-danger="measure_success == 'fail'"/>
+                        </group>
+                        <group>
+                            <label for="tolerance_min" string="Allowed Range"/>
+                            <div class="o_row">
+                                <field name="tolerance_min" readonly="quality_state != 'none' or point_id"/>
+                                <span>to</span>
+                                <field name="tolerance_max" readonly="quality_state != 'none' or point_id"/>
+                            </div>
+                        </group>
+                    </group>
+
+                    <group string="Inspection Picture" invisible="test_type != 'picture'">
+                        <field name="picture" widget="image" class="oe_avatar" options="{'size': [260, 260]}" readonly="quality_state != 'none'"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Notes" name="notes">
+                            <group>
+                                <field name="note" readonly="1" invisible="not note"/>
+                                <field name="additional_note" placeholder="Additional remarks concerning this check..."/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="textile_quality_check_view_pivot" model="ir.ui.view">
+        <field name="name">textile.quality.check.pivot</field>
+        <field name="model">textile.quality.check</field>
+        <field name="arch" type="xml">
+            <pivot string="Quality Checks Analysis">
+                <field name="team_id" type="row"/>
+                <field name="quality_state" type="col"/>
+                <field name="qty_tested" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="textile_quality_check_view_graph" model="ir.ui.view">
+        <field name="name">textile.quality.check.graph</field>
+        <field name="model">textile.quality.check</field>
+        <field name="arch" type="xml">
+            <graph string="Quality Checks Analysis" type="bar">
+                <field name="quality_state"/>
+                <field name="team_id"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="textile_quality_check_view_search" model="ir.ui.view">
+        <field name="name">textile.quality.check.search</field>
+        <field name="model">textile.quality.check</field>
+        <field name="arch" type="xml">
+            <search string="Search Quality Checks">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="product_id"/>
+                <field name="lot_ids"/>
+                <field name="picking_id"/>
+                <field name="production_id"/>
+                <field name="point_id"/>
+                <field name="user_id"/>
+                <field name="team_id"/>
+                <filter name="todo" string="To Do" domain="[('quality_state', '=', 'none')]"/>
+                <filter name="passed" string="Passed" domain="[('quality_state', '=', 'pass')]"/>
+                <filter name="failed" string="Failed" domain="[('quality_state', '=', 'fail')]"/>
+                <separator/>
+                <filter name="measure" string="Measure" domain="[('test_type', '=', 'measure')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'quality_state'}"/>
+                    <filter name="group_test_type" string="Test Type" context="{'group_by': 'test_type'}"/>
+                    <filter name="group_team" string="Quality Team" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="textile_quality_check_action" model="ir.actions.act_window">
+        <field name="name">Quality Checks</field>
+        <field name="res_model">textile.quality.check</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+    </record>
+
+    <record id="textile_quality_check_report_action" model="ir.actions.act_window">
+        <field name="name">Quality Checks Analysis</field>
+        <field name="res_model">textile.quality.check</field>
+        <field name="view_mode">pivot,graph,list,form</field>
+    </record>
+</odoo>

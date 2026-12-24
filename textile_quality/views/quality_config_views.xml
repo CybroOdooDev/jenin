@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quality Teams (Overview Kanban + List + Form) -->
+    <record id="textile_quality_team_view_kanban" model="ir.ui.view">
+        <field name="name">textile.quality.team.kanban</field>
+        <field name="model">textile.quality.team</field>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color" class="oe_background_grey o_kanban_dashboard">
+                <field name="color"/>
+                <templates>
+                    <t t-name="menu">
+                        <div class="container">
+                            <div class="row">
+                                <div class="col-6">
+                                    <a role="menuitem" type="object" name="action_view_checks" class="dropdown-item">All Quality Checks</a>
+                                    <a role="menuitem" type="object" name="action_view_points" class="dropdown-item">Control Points</a>
+                                </div>
+                                <div class="col-6">
+                                    <a role="menuitem" type="open" class="dropdown-item">Configure Team</a>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <field name="color" widget="kanban_color_picker"/>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-name="card">
+                        <div class="px-2 py-1">
+                            <div class="d-flex justify-content-between align-items-baseline mb-2">
+                                <a type="object" name="action_view_checks" class="fw-bold fs-4">
+                                    <field name="name"/>
+                                </a>
+                                <span class="badge text-bg-secondary" title="Active Control Points">
+                                    <field name="point_count"/> QCPs
+                                </span>
+                            </div>
+                            <div class="row mt-3 g-2">
+                                <div class="col-6">
+                                    <button type="object" name="action_view_checks_todo" class="btn btn-primary w-100">
+                                        <span class="fw-bold"><field name="check_todo_count"/></span> Checks To Do
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button type="object" name="action_view_alerts_open" class="btn btn-secondary w-100">
+                                        <span class="fw-bold"><field name="alert_open_count"/></span> Open Alerts
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-2 text-muted small d-flex justify-content-between">
+                                <span>Failed Checks: <strong class="text-danger"><field name="check_fail_count"/></strong></span>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="textile_quality_team_view_list" model="ir.ui.view">
+        <field name="name">textile.quality.team.list</field>
+        <field name="model">textile.quality.team</field>
+        <field name="arch" type="xml">
+            <list string="Quality Teams">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="point_count"/>
+                <field name="check_todo_count"/>
+                <field name="alert_open_count"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_quality_team_view_form" model="ir.ui.view">
+        <field name="name">textile.quality.team.form</field>
+        <field name="model">textile.quality.team</field>
+        <field name="arch" type="xml">
+            <form string="Quality Team">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button type="object" name="action_view_checks" class="oe_stat_button" icon="fa-check-square-o">
+                            <field name="check_todo_count" widget="statinfo" string="Pending Checks"/>
+                        </button>
+                        <button type="object" name="action_view_alerts_open" class="oe_stat_button" icon="fa-exclamation-triangle">
+                            <field name="alert_open_count" widget="statinfo" string="Open Alerts"/>
+                        </button>
+                        <button type="object" name="action_view_points" class="oe_stat_button" icon="fa-sliders">
+                            <field name="point_count" widget="statinfo" string="Control Points"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Fabric Inspection &amp; Lab Team"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="member_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="textile_quality_overview_action" model="ir.actions.act_window">
+        <field name="name">Quality Overview</field>
+        <field name="res_model">textile.quality.team</field>
+        <field name="view_mode">kanban,form</field>
+    </record>
+
+    <record id="textile_quality_team_action" model="ir.actions.act_window">
+        <field name="name">Quality Teams</field>
+        <field name="res_model">textile.quality.team</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Failure Reasons -->
+    <record id="textile_quality_reason_view_list" model="ir.ui.view">
+        <field name="name">textile.quality.reason.list</field>
+        <field name="model">textile.quality.reason</field>
+        <field name="arch" type="xml">
+            <list string="Quality Failure Reasons" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="category"/>
+                <field name="description"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_quality_reason_action" model="ir.actions.act_window">
+        <field name="name">Failure Reasons</field>
+        <field name="res_model">textile.quality.reason</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Quality Tags -->
+    <record id="textile_quality_tag_view_list" model="ir.ui.view">
+        <field name="name">textile.quality.tag.list</field>
+        <field name="model">textile.quality.tag</field>
+        <field name="arch" type="xml">
+            <list string="Quality Tags" editable="bottom">
+                <field name="name"/>
+                <field name="color" widget="color_picker"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_quality_tag_action" model="ir.actions.act_window">
+        <field name="name">Quality Tags</field>
+        <field name="res_model">textile.quality.tag</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Alert Stages -->
+    <record id="textile_quality_alert_stage_view_list" model="ir.ui.view">
+        <field name="name">textile.quality.alert.stage.list</field>
+        <field name="model">textile.quality.alert.stage</field>
+        <field name="arch" type="xml">
+            <list string="Alert Stages" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="folded"/>
+                <field name="done"/>
+                <field name="cancelled"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="textile_quality_alert_stage_action" model="ir.actions.act_window">
+        <field name="name">Alert Stages</field>
+        <field name="res_model">textile.quality.alert.stage</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>
+
